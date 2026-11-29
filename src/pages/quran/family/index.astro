@@ -1,0 +1,275 @@
+---
+// Family: the parent dashboard (part of the Family plan). A parent links each child once with the child's own
+// classroom username and password, then sees each child's week: days active, ayahs read, recitations to the Sheikh
+// and how they went, the day streak and stars, against weekly goals the parent sets. Data from apps-script/Code.gs
+// (family, family-link, family-unlink, family-goal), which reads the child's saved progress. Accounts without the
+// Family plan see a clearly marked example and the way to join the waitlist.
+import Base from '../../../quran/layouts/Base.astro';
+import { site } from '../../../quran/lib/url.mjs';
+---
+<Base title="Family" active="family" description="Your children's week on Ta'aleem: reading, recitation to the Sheikh and weekly goals.">
+  <style is:global>
+    .fm.page { padding-top: 32px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 24px; }
+    .fm-kicker { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-text); }
+    .fm h1 { margin: 0; font-size: clamp(30px, 4vw, 42px); line-height: 1.1; }
+    .fm-lede { margin: 10px 0 0; max-width: 640px; color: var(--muted); font-size: 17px; line-height: 1.6; }
+    .fm-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .fm-week { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .fm-week button { border: 0; background: transparent; padding: 8px 14px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .fm-week button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+    .fm-range { color: var(--muted); font-size: 15px; }
+    .fm-note { border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--line)); background: var(--surface); border-radius: var(--r-surface); padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
+    .fm-note p { margin: 0; max-width: 640px; line-height: 1.55; }
+    .fm-kids { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 18px; }
+    .kid { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+    .kid.example::after { content: 'Example'; position: absolute; top: 18px; right: 20px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold-text); background: color-mix(in srgb, var(--gold) 16%, var(--surface)); padding: 3px 8px; border-radius: 6px; }
+    .kid-top { display: flex; gap: 14px; align-items: center; }
+    .kid-av { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); font-weight: 800; font-size: 19px; flex: none; }
+    .kid-top h2 { margin: 0; font-size: 22px; }
+    .kid-top p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+    .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .day { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+    .day i { width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; color: var(--accent-strong); }
+    .day.on i { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .day.today i { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .day.future i { opacity: .45; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .stat b { display: block; font-family: var(--font-display); font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 13px; color: var(--muted); }
+    .goals { display: grid; gap: 10px; }
+    .goal { display: grid; gap: 5px; }
+    .goal-l { display: flex; justify-content: space-between; font-size: 14px; }
+    .goal-l span { color: var(--muted); }
+    .bar { height: 9px; border-radius: 99px; background: var(--rule); overflow: hidden; }
+    .bar > span { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+    .bar.met > span { background: var(--gold); }
+    .kid h3 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-family: var(--font-ui); }
+    .recits { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .recits li { display: grid; grid-template-columns: 74px 1fr auto; gap: 10px; align-items: baseline; font-size: 14.5px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .recits li:last-child { border-bottom: 0; }
+    .recits .when { color: var(--muted); font-size: 13px; }
+    .recits .pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .help { margin: 0; font-size: 15px; line-height: 1.55; background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; }
+    .kid-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kid-acts .btn { min-height: 38px; font-size: 14px; }
+    .goal-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    .goal-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+    .goal-form .field { width: 120px; }
+    .add { background: var(--surface); border: 1px dashed var(--field); border-radius: var(--r-surface); padding: 22px 24px; display: grid; gap: 12px; max-width: 720px; }
+    .add h2 { margin: 0; font-size: 22px; }
+    .add p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .add form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    .add label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+    .fm-msg { margin: 0; font-size: 14.5px; } .fm-msg.err { color: var(--terracotta-text); } .fm-msg.ok { color: var(--accent-strong); font-weight: 600; }
+    .empty { color: var(--muted); }
+    @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kid { padding: 18px; } .recits li { grid-template-columns: 64px 1fr auto; } }
+  </style>
+
+  <div class="narrow page fm">
+    <div>
+      <p class="fm-kicker">Family</p>
+      <h1>Your children’s week</h1>
+      <p class="fm-lede">See what each child read and recited to the Sheikh, how the recitations went, and how close they are to the goals you set together.</p>
+    </div>
+    <div class="fm-note" id="fm-plan" hidden>
+      <p><b>The parent dashboard is part of the Family plan.</b> Family is not on sale yet. Below is an example of what you will see; join the waitlist to keep the founding price.</p>
+      <a class="btn btn-primary" href={site('plans/')}>See the Family plan</a>
+    </div>
+    <div class="fm-bar">
+      <div class="fm-week" role="group" aria-label="Week"><button type="button" data-w="0" aria-pressed="true">This week</button><button type="button" data-w="1" aria-pressed="false">Last week</button></div>
+      <span class="fm-range" id="fm-range"></span>
+    </div>
+    <p class="fm-msg" id="fm-load" role="status">Loading your family…</p>
+    <div class="fm-kids" id="fm-kids"></div>
+    <section class="add" id="fm-add" hidden>
+      <h2>Add a child</h2>
+      <p>Enter the username and password your child uses in the Ta’aleem classroom. We check them once to make sure you can see this child’s progress; the password is not kept. Up to six children.</p>
+      <form id="fm-form">
+        <label>Child’s username<input class="field" id="fm-user" autocomplete="off" autocapitalize="none" spellcheck="false" required /></label>
+        <label>Child’s password<input class="field" id="fm-pass" type="password" autocomplete="off" required /></label>
+        <button class="btn btn-primary" type="submit" id="fm-addbtn">Add child</button>
+      </form>
+      <p class="fm-msg" id="fm-msg" role="status"></p>
+    </section>
+  </div>
+
+  <script>
+    import { familyCall } from '../../../quran/lib/account.mjs';
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const pad = (n) => String(n).padStart(2, '0');
+    const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    // the week: Monday to Sunday, in the parent's own time
+    function weekOf(back) {
+      const d = new Date(); d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * back);
+      return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x; });
+    }
+    const fmtDay = (d) => d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    function ago(iso) {
+      if (!iso) return 'not yet active';
+      const days = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+      return days <= 0 ? 'active today' : days === 1 ? 'active yesterday' : `last active ${days} days ago`;
+    }
+    // what the Sheikh helped with most this week, in a parent's words
+    const HELP = {
+      prompt: 'remembering what comes next (the Sheikh gave the word)',
+      wrong: 'saying some words correctly',
+      hint: 'needing hints',
+      back: 'going back over words',
+      unclear: 'reciting clearly enough for the Sheikh to hear each word',
+    };
+
+    let week = 0, data = null, example = false;
+    function render() {
+      const days = weekOf(week), keys = days.map(dayKey), today = dayKey(new Date());
+      $('fm-range').textContent = `${fmtDay(days[0])} to ${fmtDay(days[6])}`;
+      const box = $('fm-kids');
+      box.replaceChildren();
+      const kids = data?.children ?? [];
+      if (!kids.length && !example) box.append(el('p', 'empty', 'No children on your dashboard yet. Add your first child below.'));
+      for (const c of kids) box.append(card(c, keys, today));
+    }
+
+    function card(c, keys, today) {
+      const k = el('article', 'kid' + (example ? ' example' : ''));
+      const top = el('div', 'kid-top');
+      top.append(el('div', 'kid-av', (c.name || c.username).trim().charAt(0).toUpperCase()));
+      const who = el('div');
+      who.append(el('h2', null, c.name), el('p', null, `${c.className} · ${ago(c.lastActivity)}`));
+      top.append(who);
+      k.append(top);
+
+      // the week's days: a day counts when the child read, recited or finished any activity
+      const recits = (c.recits ?? []).filter((r) => keys.includes(dayKey(new Date(r.at))));
+      const activeSet = new Set([...(c.active ?? []), ...Object.keys(c.reading ?? {}).filter((d) => c.reading[d] > 0), ...recits.map((r) => dayKey(new Date(r.at)))]);
+      const strip = el('div', 'days');
+      strip.setAttribute('aria-label', 'Days active this week');
+      keys.forEach((d, i) => {
+        const on = activeSet.has(d);
+        const x = el('div', 'day' + (on ? ' on' : '') + (d === today ? ' today' : '') + (d > today ? ' future' : ''));
+        const dot = el('i', null, on ? '✓' : ''); dot.setAttribute('aria-hidden', 'true');
+        x.append(dot, el('span', null, DOW[i]));
+        x.title = `${DOW[i]}: ${on ? 'active' : 'not active'}`;
+        strip.append(x);
+      });
+      k.append(strip);
+
+      const ayahs = keys.reduce((n, d) => n + (c.reading?.[d] ?? 0), 0);
+      const daysOn = keys.filter((d) => activeSet.has(d)).length;
+      const avg = recits.length ? Math.round(recits.reduce((n, r) => n + r.pct, 0) / recits.length) : null;
+      const stats = el('div', 'stats');
+      for (const [v, l] of [[ayahs, 'ayahs read'], [recits.length, recits.length === 1 ? 'recitation' : 'recitations'], [c.streak, c.streak === 1 ? 'day streak' : 'day streak'], [c.stars, 'stars']]) {
+        const s = el('div', 'stat'); s.append(el('b', null, String(v)), el('span', null, l)); stats.append(s);
+      }
+      k.append(stats);
+
+      // goals
+      const g = c.goal ?? {};
+      const goals = el('div', 'goals');
+      const bar = (label, have, want) => {
+        const w = el('div', 'goal'), l = el('div', 'goal-l');
+        l.append(el('b', null, label), el('span', null, want ? `${have} of ${want}` : 'no goal set'));
+        const b = el('div', 'bar' + (want && have >= want ? ' met' : '')), f = el('span');
+        f.style.width = `${want ? Math.min(100, Math.round((have / want) * 100)) : 0}%`;
+        b.append(f); b.setAttribute('role', 'progressbar'); b.setAttribute('aria-valuenow', String(have)); b.setAttribute('aria-valuemax', String(want || 0)); b.setAttribute('aria-label', label);
+        w.append(l, b); return w;
+      };
+      goals.append(bar('Ayahs read', ayahs, g.ayahs), bar('Days active', daysOn, g.days));
+      k.append(goals);
+
+      // recitations to the Sheikh
+      k.append(el('h3', null, 'Recited to the Sheikh'));
+      if (!recits.length) k.append(el('p', 'empty', 'No recitations this week.'));
+      else {
+        const ul = el('ul', 'recits');
+        for (const r of recits.slice().sort((a, b) => b.at - a.at).slice(0, 6)) {
+          const li = el('li');
+          li.append(el('span', 'when', new Date(r.at).toLocaleDateString('en-CA', { weekday: 'short', day: 'numeric' })), el('span', null, `${r.mode === 'hifz' ? 'Hifz test: ' : ''}${r.label}`), el('span', 'pct', `${r.pct}%`));
+          li.title = `${r.pct}% of words right the first time`;
+          ul.append(li);
+        }
+        k.append(ul);
+        // where to help
+        const sum = {};
+        for (const r of recits) for (const [key, n] of Object.entries(r.counts ?? {})) if (key in HELP) sum[key] = (sum[key] ?? 0) + (Number(n) || 0);
+        const most = Object.entries(sum).sort((a, b) => b[1] - a[1])[0];
+        const words = recits.reduce((n, r) => n + (Number(r.counts?.words) || 0), 0);
+        if (avg != null) k.append(el('p', 'help', most && most[1] > 0
+          ? `${avg}% of words were right the first time. To help at home: practise ${HELP[most[0]]}.`
+          : `${avg}% of words were right the first time across ${words} words, masha’Allah.`));
+      }
+
+      // actions
+      const acts = el('div', 'kid-acts');
+      const set = el('button', 'btn', 'Set weekly goals'); set.type = 'button';
+      const rm = el('button', 'btn', 'Remove'); rm.type = 'button';
+      acts.append(set, rm);
+      k.append(acts);
+      const form = el('form', 'goal-form'); form.hidden = true;
+      form.innerHTML = `<label>Ayahs a week<input class="field" type="number" min="0" max="6236" name="ayahs"></label><label>Days a week<input class="field" type="number" min="0" max="7" name="days"></label><button class="btn btn-primary" type="submit">Save goals</button>`;
+      form.ayahs.value = g.ayahs || ''; form.days.value = g.days || '';
+      k.append(form);
+      set.onclick = () => { form.hidden = !form.hidden; if (!form.hidden) form.ayahs.focus(); };
+      if (example) { set.disabled = true; rm.disabled = true; }
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const r = await familyCall('family-goal', { child: c.username, ayahs: Number(form.ayahs.value) || 0, days: Number(form.days.value) || 0 });
+        if (r.ok) { data = r; render(); } else alertIn(k, r.message);
+      };
+      rm.onclick = async () => {
+        if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = `Remove ${c.name.split(' ')[0]}? Tap again`; return; }
+        const r = await familyCall('family-unlink', { child: c.username });
+        if (r.ok) { data = r; render(); } else alertIn(k, r.message);
+      };
+      return k;
+    }
+    function alertIn(k, text) { const p = el('p', 'fm-msg err', text); p.setAttribute('role', 'alert'); k.append(p); setTimeout(() => p.remove(), 6000); }
+
+    // a clearly marked example for accounts without the Family plan (made from relative dates, so it always looks current)
+    function sample() {
+      const days = weekOf(0), keys = days.map(dayKey), today = dayKey(new Date());
+      const past = keys.filter((d) => d <= today);
+      const at = (i, h) => { const d = new Date(days[Math.min(i, past.length - 1)]); d.setHours(h); return d.getTime(); };
+      const reading = {}; past.forEach((d, i) => { if (i !== 2) reading[d] = [18, 25, 0, 31, 12, 20, 16][i]; });
+      return { plan: 'free', children: [
+        { name: 'Maryam', username: 'example-1', className: 'Level 3', lastActivity: new Date().toISOString(), streak: 6, stars: 214, reading, active: past.filter((_, i) => i !== 2),
+          recits: [{ at: at(0, 17), mode: 'reading', label: 'Al-Mulk 67:1–10', pct: 88, counts: { words: 120, prompt: 4, wrong: 2 } }, { at: at(3, 18), mode: 'hifz', label: 'An-Naba 78:1–16', pct: 74, counts: { words: 96, prompt: 9, wrong: 3, hint: 1 } }],
+          goal: { ayahs: 150, days: 5 } },
+        { name: 'Yusuf', username: 'example-2', className: 'Level 1', lastActivity: new Date(Date.now() - 864e5).toISOString(), streak: 2, stars: 58, reading: Object.fromEntries(past.slice(0, 3).map((d, i) => [d, [7, 0, 9][i]])), active: past.slice(0, 3),
+          recits: [{ at: at(1, 16), mode: 'reading', label: 'Al-Ikhlas 112:1–4', pct: 92, counts: { words: 15, wrong: 1 } }], goal: { ayahs: 40, days: 4 } },
+      ] };
+    }
+
+    document.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => {
+      week = Number(b.dataset.w);
+      document.querySelectorAll('[data-w]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      render();
+    }));
+
+    $('fm-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = $('fm-msg'), btn = $('fm-addbtn');
+      btn.disabled = true; msg.className = 'fm-msg'; msg.textContent = 'Checking…';
+      const r = await familyCall('family-link', { child: $('fm-user').value.trim().toLowerCase(), childPassword: $('fm-pass').value });
+      btn.disabled = false;
+      $('fm-pass').value = '';
+      if (!r.ok) { msg.className = 'fm-msg err'; msg.textContent = r.message; return; }
+      $('fm-user').value = '';
+      msg.className = 'fm-msg ok'; msg.textContent = 'Added, masha’Allah.';
+      data = r; render();
+      $('fm-add').hidden = (data.children?.length ?? 0) >= (data.max ?? 6);
+    });
+
+    (async () => {
+      const r = await familyCall('family');
+      $('fm-load').hidden = true;
+      if (r.ok && r.plan === 'family') { data = r; example = false; $('fm-add').hidden = (r.children?.length ?? 0) >= (r.max ?? 6); }
+      else if (r.ok || r.error === 'demo' || new URLSearchParams(location.search).has('example')) { data = sample(); example = true; $('fm-plan').hidden = false; }
+      else { $('fm-load').hidden = false; $('fm-load').className = 'fm-msg err'; $('fm-load').textContent = r.message ?? 'The dashboard could not load. Please try again.'; return; }
+      render();
+    })();
+  </script>
+</Base>

@@ -126,6 +126,10 @@ function doPost(e) {
     if (body.action === 'adult-progress') return json(adultProgress(body));
     if (body.action === 'adult-save-progress') return json(adultSaveProgress(body));
     if (body.action === 'adult-log') return json(adultLog(body));
+    if (body.action === 'family') return json(family(body));
+    if (body.action === 'family-link') return json(familyLink(body));
+    if (body.action === 'family-unlink') return json(familyUnlink(body));
+    if (body.action === 'family-goal') return json(familyGoal(body));
     return json({ ok: false, error: 'unknown-action' });
   } catch (err) {
     console.error(err);
@@ -1171,8 +1175,8 @@ const STARTER_QUESTIONS = [["Q001", "match", "pair", "Names of Allah", "1-4", "�
 // Both tabs are made the first time they are needed. To reset an adult's password, type a temporary one in the
 // "Reset password" column of the Adults tab, as for students.
 const ADULTS_TAB = 'Adults';
-const ADULT_HEADERS = ['Username', 'Full name', 'Gender', 'Joined', 'Last sign-in', 'Reset password', 'Password hash', 'Salt', 'Saved (bookmarks, last read, settings)', 'Hifz tests', 'Last activity'];
-const A = { user: 0, name: 1, gender: 2, joined: 3, last: 4, reset: 5, hash: 6, salt: 7, progress: 8, tests: 9, lastActivity: 10 };
+const ADULT_HEADERS = ['Username', 'Full name', 'Gender', 'Joined', 'Last sign-in', 'Reset password', 'Password hash', 'Salt', 'Saved (bookmarks, last read, settings)', 'Hifz tests', 'Last activity', 'Plan (free, plus or family)'];
+const A = { user: 0, name: 1, gender: 2, joined: 3, last: 4, reset: 5, hash: 6, salt: 7, progress: 8, tests: 9, lastActivity: 10, plan: 11 };
 const ADULT_LOG_TAB = 'Adult sessions';
 const ADULT_LOG_HEADERS = ['Time', 'Full name', 'Username', 'Gender', 'Session type', 'Passage', 'Questions', 'Words recited', 'Right first time (%)', 'Prompts', 'Hints used', 'Grade', 'Words to revise'];
 const ADULT_GENDER = { m: 'Brother', f: 'Sister' };
@@ -1191,6 +1195,11 @@ function adultsSheet() {
     sh.setFrozenRows(1);
     sh.getRange('D:E').setNumberFormat('yyyy-mm-dd hh:mm');
     sh.hideColumns(A.hash + 1, 2);
+  }
+  // sheets made before the Plan column existed get it now
+  if (String(sh.getRange(1, A.plan + 1).getValue()) !== ADULT_HEADERS[A.plan]) {
+    sh.getRange(1, A.plan + 1).setValue(ADULT_HEADERS[A.plan]).setFontWeight('bold').setBackground('#E6F2EC')
+      .setNote('Type family or plus to give this account a plan (blank = free). Paid plans are not on sale yet: the team turns them on by hand.');
   }
   return sh;
 }
@@ -1213,8 +1222,9 @@ function usernameTaken(username) {
 }
 
 function adultAccount(v) {
-  return { ok: true, username: String(v[A.user]), name: String(v[A.name]), gender: v[A.gender] === ADULT_GENDER.f ? 'f' : 'm', token: makeToken(ADULT_PREFIX + String(v[A.user]).toLowerCase()) };
+  return { ok: true, username: String(v[A.user]), name: String(v[A.name]), gender: v[A.gender] === ADULT_GENDER.f ? 'f' : 'm', plan: planOf(v), token: makeToken(ADULT_PREFIX + String(v[A.user]).toLowerCase()) };
 }
+function planOf(v) { const p = String(v[A.plan] || '').trim().toLowerCase(); return p === 'family' || p === 'plus' ? p : 'free'; }
 
 function adultRegister(body) {
   if (String(body.website || '')) return { ok: false, error: 'bad-request' };   // a field people never see: only robots fill it in
@@ -1321,4 +1331,120 @@ function adultLog(body) {
     num(t.questions), num(t.words), num(t.rightPct), num(t.prompts), num(t.hints), cut(t.grade, 40), cut(t.revise, 1000)]);
   r.sh.getRange(r.ad.row, A.tests + 1, 1, 2).setValues([[Number(r.ad.v[A.tests] || 0) + 1, new Date()]]);
   return { ok: true };
+}
+
+// ── Family: a parent's dashboard (taaleem.ca/quran/family/) ─────────────
+// A parent with an adult account on the Family plan links each child once, with the child's own username and password
+// (so only someone who already has the child's sign-in can see their progress). The "Families" tab keeps one row per
+// parent and child, with the weekly goals the parent sets. The dashboard reads the child's saved progress (the Students
+// tab): reading per day, recitations to the Sheikh, stars, active days. Nothing else about the child is shared.
+const FAMILIES_TAB = 'Families';
+const FAMILY_HEADERS = ['Parent', 'Child', 'Added', 'Goal: ayahs a week', 'Goal: days a week'];
+const F = { parent: 0, child: 1, added: 2, ayahs: 3, days: 4 };
+const FAMILY_MAX = 6;            // the Family plan: up to six learners
+const LINK_TRIES = 10;           // wrong child passwords allowed per parent in 15 minutes
+
+function familiesSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(FAMILIES_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(FAMILIES_TAB);
+    sh.appendRow(FAMILY_HEADERS);
+    sh.getRange(1, 1, 1, FAMILY_HEADERS.length).setFontWeight('bold').setBackground('#E6F2EC');
+    sh.setFrozenRows(1);
+    sh.getRange('C:C').setNumberFormat('yyyy-mm-dd hh:mm');
+  }
+  return sh;
+}
+function familyRows(sh, parent) {
+  const rows = sh.getDataRange().getValues(), out = [];
+  for (let r = 1; r < rows.length; r++) if (String(rows[r][F.parent]).toLowerCase() === parent) out.push({ row: r + 1, v: rows[r] });
+  return out;
+}
+function familyParent(body) {
+  const r = adult(body);
+  if (r.error) return r;
+  r.parent = String(r.ad.v[A.user]).toLowerCase();
+  r.plan = planOf(r.ad.v);
+  return r;
+}
+// how many ayahs a reading record has ever marked (its bitset, base64)
+function ayahsEver(bits) {
+  if (!bits) return 0;
+  let n = 0;
+  try { Utilities.base64Decode(String(bits)).forEach(function (b) { b = b & 255; while (b) { n += b & 1; b >>= 1; } }); } catch (err) { return 0; }
+  return n;
+}
+function childView(stv, goal) {
+  let p = {};
+  try { p = JSON.parse(String(stv[S.progress] || '{}')); } catch (err) { p = {}; }
+  const cls = findClass(stv[S.cls]);
+  const since = Date.now() - 22 * 864e5;   // three weeks: this week, last week and a little more
+  const rd = p.reading || {}, rw = p.rewards || {}, days = {};
+  Object.keys(rd.days || {}).forEach(function (d) { if (new Date(d + 'T12:00:00').getTime() >= since) days[d] = Number(rd.days[d]) || 0; });
+  const recits = (Array.isArray(p.recits) ? p.recits : []).filter(function (x) { return x && x.at >= since; }).map(function (x) {
+    return { at: x.at, mode: x.mode || '', label: String(x.label || ''), pct: Number(x.pct) || 0, counts: x.counts || {} };
+  });
+  const last = stv[S.lastActivity] || stv[S.last];
+  return {
+    username: String(stv[S.user]), name: String(stv[S.name]), gender: genderCode(stv[S.gender]), className: cls ? cls.name : String(stv[S.cls] || ''),
+    stars: Number(stv[S.stars]) || Number(rw.stars) || 0, streak: Number(rw.streak) || 0, badges: Object.keys(rw.badges || {}).length,
+    lastActivity: last ? new Date(last).toISOString() : '',
+    reading: days, ayahsEver: ayahsEver(rd.bits), active: (rw.days || []).slice(-30), recits: recits,
+    surahs: Array.isArray(p.surahs) ? p.surahs : [],
+    goal: { ayahs: Number(goal[F.ayahs]) || 0, days: Number(goal[F.days]) || 0 },
+  };
+}
+function family(body) {
+  const r = familyParent(body);
+  if (r.error) return { ok: false, error: r.error };
+  if (r.plan !== 'family') return { ok: true, plan: r.plan, children: [] };
+  const st = studentsSheet(), children = [];
+  familyRows(familiesSheet(), r.parent).forEach(function (f) {
+    const c = findStudent(st, f.v[F.child]);
+    if (c) children.push(childView(c.v, f.v));
+  });
+  return { ok: true, plan: r.plan, children: children, max: FAMILY_MAX };
+}
+function familyLink(body) {
+  const r = familyParent(body);
+  if (r.error) return { ok: false, error: r.error };
+  if (r.plan !== 'family') return { ok: false, error: 'no-plan' };
+  const cache = CacheService.getScriptCache(), key = 'family-tries-' + r.parent.slice(0, 40);
+  const tries = Number(cache.get(key) || 0);
+  if (tries >= LINK_TRIES) return { ok: false, error: 'too-many' };
+  const c = findStudent(studentsSheet(), body.child);
+  const ok = c && c.v[S.hash] && hashPassword(String(body.childPassword || ''), String(c.v[S.salt])) === String(c.v[S.hash]);
+  if (!ok) { cache.put(key, String(tries + 1), 900); return { ok: false, error: 'child-login' }; }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = familiesSheet(), mine = familyRows(sh, r.parent), child = String(c.v[S.user]).toLowerCase();
+    if (mine.some(function (f) { return String(f.v[F.child]).toLowerCase() === child; })) return { ok: false, error: 'already-linked' };
+    if (mine.length >= FAMILY_MAX) return { ok: false, error: 'family-full' };
+    sh.appendRow([r.parent, child, new Date(), '', '']);
+  } finally {
+    lock.releaseLock();
+  }
+  return family(body);
+}
+function familyUnlink(body) {
+  const r = familyParent(body);
+  if (r.error) return { ok: false, error: r.error };
+  const sh = familiesSheet(), child = String(body.child || '').toLowerCase();
+  const f = familyRows(sh, r.parent).filter(function (x) { return String(x.v[F.child]).toLowerCase() === child; })[0];
+  if (f) sh.deleteRow(f.row);
+  return family(body);
+}
+function familyGoal(body) {
+  const r = familyParent(body);
+  if (r.error) return { ok: false, error: r.error };
+  if (r.plan !== 'family') return { ok: false, error: 'no-plan' };
+  const sh = familiesSheet(), child = String(body.child || '').toLowerCase();
+  const f = familyRows(sh, r.parent).filter(function (x) { return String(x.v[F.child]).toLowerCase() === child; })[0];
+  if (!f) return { ok: false, error: 'not-linked' };
+  const ayahs = Math.max(0, Math.min(6236, Math.round(Number(body.ayahs) || 0)));
+  const days = Math.max(0, Math.min(7, Math.round(Number(body.days) || 0)));
+  sh.getRange(f.row, F.ayahs + 1, 1, 2).setValues([[ayahs || '', days || '']]);
+  return family(body);
 }

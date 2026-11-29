@@ -122,3 +122,25 @@ export async function logTest(test) {
   if (!a || a.demo) return;
   try { await post({ action: 'adult-log', token: a.token, test }, { timeout: 30000 }); } catch {}
 }
+
+// The Family dashboard (/quran/family/): a parent's linked children and their week (apps-script/Code.gs, "Families").
+const FAMILY_MESSAGES = {
+  'no-plan': 'The parent dashboard is part of the Family plan.',
+  'child-login': 'That child’s username or password is not right. Use the sign-in your child uses in the classroom.',
+  'already-linked': 'That child is already on your dashboard.',
+  'family-full': 'A Family plan has up to six learners.',
+  'not-linked': 'That child is not on your dashboard.',
+};
+export async function familyCall(action, extra = {}) {
+  const a = me();
+  if (!a) { expired(); return { ok: false }; }
+  if (a.demo) return { ok: false, error: 'demo', message: 'The parent dashboard needs the class server; this copy of the site has none.' };
+  try {
+    const r = await post({ action, token: a.token, ...extra }, { timeout: 30000 });
+    if (r.ok) return r;
+    if (r.error === 'signed-out') expired();
+    return { ...r, message: FAMILY_MESSAGES[r.error] ?? MESSAGES[r.error] ?? 'That did not work. Please try again.' };
+  } catch {
+    return { ok: false, message: OFFLINE };
+  }
+}
