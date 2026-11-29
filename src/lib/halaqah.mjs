@@ -82,8 +82,11 @@ export function mountHalaqah(root, opts = {}) {
   // the surah's first page, and the ayahs of a run of pages
   const pageOf = (s) => { let p = 1; meta.pages.forEach((x, i) => { if (x.s < s || (x.s === s && x.a <= 1)) p = i + 1; }); return p; };
   const before = (s, a) => (a > 1 ? { s, a: a - 1 } : s > 1 ? { s: s - 1, a: meta.surahs[s - 2].ayahs } : { s: 1, a: 1 });
+  // the surah the reader chose: reading starts at its first ayah, not at the top of a page it shares with the surah
+  // before it (cleared when the page number is typed by hand)
+  const startOn = (p) => (last.start && pageOf(last.start.s) === p ? last.start : null);
   function rangeOf(p, n) {
-    const a = meta.pages[p - 1];
+    const a = startOn(p) ?? meta.pages[p - 1];
     const next = meta.pages[p - 1 + n];
     const b = next ? before(next.s, next.a) : { s: 114, a: 6 };
     return { s1: a.s, a1: a.a, s2: b.s, a2: b.a };
@@ -93,10 +96,16 @@ export function mountHalaqah(root, opts = {}) {
     const p = Math.min(604, Math.max(1, Number(pageIn.value) || 1)), n = Number(pagesSel.value);
     const r = rangeOf(p, Math.min(n, 605 - p));
     where.textContent = `Page ${p}${n > 1 ? `–${Math.min(604, p + n - 1)}` : ''}: ${nameOf(r.s1)} ${r.s1}:${r.a1} to ${r.s1 === r.s2 ? '' : nameOf(r.s2) + ' '}${r.s2}:${r.a2}`;
-    const s = meta.pages[p - 1].s; if (Number(surahSel.value) !== s) surahSel.value = String(s);
+    if (Number(surahSel.value) !== r.s1) surahSel.value = String(r.s1);
   }
-  surahSel.addEventListener('change', () => { pageIn.value = String(pageOf(Number(surahSel.value))); describe(); });
-  pageIn.addEventListener('input', describe); pagesSel.addEventListener('change', describe);
+  surahSel.addEventListener('change', () => {
+    const s = Number(surahSel.value);
+    last.start = { s, a: 1 };
+    pageIn.value = String(pageOf(s));
+    describe();
+  });
+  pageIn.addEventListener('input', () => { last.start = null; describe(); });
+  pagesSel.addEventListener('change', describe);
   back.addEventListener('click', () => onExit?.());
   pick(last.listen);
   getJson('meta.json').then((m) => {

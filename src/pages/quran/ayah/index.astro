@@ -200,7 +200,7 @@ import Player from '../../../quran/components/Player.astro';
       facts.append(el('h3', {}, 'Where it is'));
       const fdl = el('dl');
       [['Surah', `${sura.n}. ${sura.en} (${sura.meaning})`], ['Juz', ay.juz], ['Mushaf page', ay.page]].forEach(([k, v]) => fdl.append(el('dt', {}, k), el('dd', {}, String(v))));
-      facts.append(fdl, el('a', { href: u(`page/${ay.page}/`), style: 'display:inline-block;margin-top:8px;font-weight:600;padding:8px 0' }, 'Open this page in the mushaf'));
+      facts.append(fdl, el('a', { href: u(`page/${ay.page}/?k=${s}:${a}`), style: 'display:inline-block;margin-top:8px;font-weight:600;padding:8px 0' }, 'Open this page in the mushaf'));
       trs.append(facts);
 
       root.replaceChildren(view);

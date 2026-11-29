@@ -106,7 +106,7 @@ const resources = [
           const s = meta.surahs[j.s - 1];
           const page = meta.pages.findLast((p) => p.s < j.s || (p.s === j.s && p.a <= j.a));
           return (
-            <a class="card juz" href={u(`page/${page.n}/`)}>
+            <a class="card juz" href={u(`page/${page.n}/?k=${j.s}:${j.a}`)}>
               <b>Juz {j.n}</b><span class="small">Starts at {s.en} {j.s}:{j.a}</span>
             </a>
           );
@@ -169,7 +169,7 @@ const resources = [
         document.getElementById('resume-ar').textContent = qpc(ay.ar.split(' ').slice(0, 6).join(' '));
         document.getElementById('resume-meta').textContent = `${s.en}, ${lr.s}:${lr.a}, page ${ay.page}`;
         document.getElementById('resume-link').href = u(`surah/${lr.s}/#a${lr.a}`);
-        document.getElementById('resume-page').href = u(`page/${ay.page}/`);
+        document.getElementById('resume-page').href = u(`page/${ay.page}/?k=${lr.s}:${lr.a}`);
         document.getElementById('resume').hidden = false;
       }).catch(() => {});
     }
