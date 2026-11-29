@@ -12,7 +12,7 @@ import Base from '../../../quran/layouts/Base.astro';
   </style>
   <div class="narrow page">
     <h1>About and sources</h1>
-    <p style="margin:0;font-size:17px">This is a free, open website for reading and studying the Quran. It has no server and no database: a GitHub Action gathers open datasets, turns them into small JSON files, and GitHub Pages hosts the result. Your bookmarks and settings stay in your browser.</p>
+    <p style="margin:0;font-size:17px">Ta'aleem is for reading, hearing and learning the Qur'an. Everything here is free, and the Qur'an text, translations, tafsir and recitations will never be part of a paid plan (<a href="/plans/">Plans</a> add tools around them). The site is built from the open sources below and hosted on Cloudflare. Your bookmarks and settings stay in your browser.</p>
 
     <h2>Sources and licences</h2>
     <div class="card src">
@@ -36,16 +36,20 @@ Please check updates at: http://tanzil.net/updates/</div>
       <p>Version 0.4, copyright (C) 2011 Kais Dukes. Licence: GNU General Public License. <a href="https://corpus.quran.com" rel="noopener">corpus.quran.com</a></p>
     </div>
     <div class="card src">
+      <b>Translation: Saheeh International</b>
+      <p>The English translation of the meanings, © Abul-Qasim Publishing House (Dar Abul-Qasim), distributed by Al-Muntada Al-Islami. Shown unchanged. The same translation is published by Noor International Center on <a href="https://quranenc.com/en/browse/english_saheeh" rel="noopener">QuranEnc.com</a>.</p>
+    </div>
+    <div class="card src">
       <b>Translations and metadata: AlQuran.cloud</b>
-      <p>Translation text and mushaf page, juz and sajdah boundaries. <a href="https://alquran.cloud" rel="noopener">alquran.cloud</a></p>
+      <p>The translation text and the mushaf page, juz and sajdah boundaries were gathered from <a href="https://alquran.cloud" rel="noopener">alquran.cloud</a>.</p>
     </div>
     <div class="card src">
       <b>Letters and makharij notes: Huroof</b>
       <p>Letter forms, makhraj and short-vowel notes, adapted from Huroof by Abdalrahman Alhamod (MIT licence). <a href="https://github.com/Abdalrahman-Alhamod/Huroof" rel="noopener">github.com/Abdalrahman-Alhamod/Huroof</a></p>
     </div>
     <div class="card src">
-      <b>Recitations: EveryAyah</b>
-      <p>Ayah-by-ayah audio, streamed directly or saved on your device for offline listening. <a href="https://everyayah.com" rel="noopener">everyayah.com</a></p>
+      <b>Recitations: EveryAyah and mp3quran</b>
+      <p>Ayah-by-ayah audio by Mishary Rashid Alafasy, Mahmoud Khalil al-Husary, Abdul Basit ʿAbd al-Samad and Mohamed Siddiq al-Minshawi, streamed from <a href="https://everyayah.com" rel="noopener">everyayah.com</a> or saved on your device for offline listening. Recitations in the other riwāyāt come from EveryAyah and <a href="https://mp3quran.net" rel="noopener">mp3quran.net</a>. Every recitation belongs to its reciter and stays free on Ta'aleem.</p>
     </div>
     <div class="card src">
       <b>Tafsir Ibn Kathir: Quran.com (Quran Foundation)</b>
@@ -54,7 +58,7 @@ Please check updates at: http://tanzil.net/updates/</div>
     <div class="card src">
       <b>Tafsir Ibn ʿUthaymin: tafsir.app</b>
       <p lang="ar" dir="rtl" style="text-align:right">تفسير القرآن الكريم، لفضيلة الشيخ محمد بن صالح العثيمين رحمه الله</p>
-      <p>Shown verbatim for free, non-commercial study. The rights belong to the Shaykh Muhammad ibn Salih al-ʿUthaymin Charitable Foundation; the text was taken from <a href="https://tafsir.app/ibn-uthaymeen" rel="noopener">tafsir.app</a> (Nuqayah). The Shaykh did not explain the whole Qur'an, so some surahs have no passage.</p>
+      <p>Shown verbatim for free, non-commercial study, and never part of a paid plan. The rights belong to the Shaykh Muhammad ibn Salih al-ʿUthaymin Charitable Foundation; the text was taken from <a href="https://tafsir.app/ibn-uthaymeen" rel="noopener">tafsir.app</a> (Nuqayah). The Shaykh did not explain the whole Qur'an, so some surahs have no passage.</p>
     </div>
     <div class="card src">
       <b>Word timings: Quran.com (Quran Foundation)</b>
@@ -73,8 +77,24 @@ Please check updates at: http://tanzil.net/updates/</div>
       <p>KFGQPC HAFS Uthmanic Script, version 2.2, used unmodified under the Complex’s free end-user licence. To suit this font, a few marks are shown with the code points it uses for the same signs (for example the round sign over a silent letter); the Tanzil text itself is not changed.</p>
     </div>
     <div class="card src">
+      <b>Riwāyāt texts and fonts: King Fahd Complex</b>
+      <p>The Warsh, Qālūn, ad-Dūrī, as-Sūsī, Shuʿbah, al-Bazzī and Qunbul texts and their KFGQPC fonts, used unmodified, gathered through the open <a href="https://github.com/fawazahmed0/quran-api" rel="noopener">fawazahmed0 Quran API</a>.</p>
+    </div>
+    <div class="card src">
+      <b>Quran Foundation</b>
+      <p>Tafsir, word timings and word-by-word data come from the Quran Foundation (Quran.com) API. <a href="https://quran.foundation" rel="noopener">quran.foundation</a></p>
+    </div>
+    <div class="card src">
+      <b>The Sheikh's ears and voice</b>
+      <p>The voices of the Sheikh and the storytellers are computer-generated (VoxCPM2 by OpenBMB, Kokoro and Piper), not recordings of real people. Tajweed checking uses HisnLabs tajweed-v2 (Apache 2.0); it helps practice and is not a grade or an ijazah. The Sheikh's understanding of questions uses all-MiniLM-L6-v2 (Apache 2.0), and the look-away check uses Google MediaPipe Face Landmarker (Apache 2.0). All of them run on your device.</p>
+    </div>
+    <div class="card src">
+      <b>Seerah: Ibn Kathir, al-Bidaya wa'l-Nihaya</b>
+      <p>The Arabic text from the OpenITI corpus (<a href="https://doi.org/10.5281/zenodo.3082463" rel="noopener">doi:10.5281/zenodo.3082463</a>); the English is Ta'aleem's own translation, checked by a teacher.</p>
+    </div>
+    <div class="card src">
       <b>Other fonts</b>
-      <p>Manrope, Lora and Amiri (via Fontsource) and Amiri Quran (fallback, via Google Fonts), under the SIL Open Font Licence.</p>
+      <p>Manrope, Lora, Geist, Noto Naskh Arabic and Amiri (via Fontsource and Google Fonts) and Amiri Quran, under the SIL Open Font Licence.</p>
     </div>
     <p class="muted" style="margin:0">If you notice an error in any text, please report it to the original source so every app that uses it benefits.</p>
   </div>

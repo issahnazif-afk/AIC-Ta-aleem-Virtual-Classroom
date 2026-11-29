@@ -414,7 +414,9 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
         const q = new URLSearchParams(location.search); q.delete('k');
         history.replaceState(null, '', u(`page/${n}/`) + (q.toString() ? `?${q}` : ''));
       }
-      const first = box.querySelector('.paper:not(.partner) [data-k]') ?? box.querySelector('[data-k]');
+      // where you are: the ayah you chose (the menu, a link, a tap) when it is on this page, else the top of the page
+      const chosen = typeof startKey === 'string' && startKey ? box.querySelector(`.paper [data-k="${startKey}"]`) : null;
+      const first = chosen ?? box.querySelector('.paper:not(.partner) [data-k]') ?? box.querySelector('[data-k]');
       if (first) {
         const [s, a] = first.dataset.k.split(':').map(Number);
         const sura = await getJson(`surah/${pad(s)}.json`);

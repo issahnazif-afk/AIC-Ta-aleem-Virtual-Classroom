@@ -1,0 +1,302 @@
+---
+// Plans: Free forever, Ta'aleem Plus, Family, and plans for masjids and schools. The Qur'an itself (text, translation,
+// tafsir, recitations) is never part of a paid plan: plans add tools around it (see docs/LICENCES.md for why).
+// Paid plans are not on sale yet: their buttons join a waitlist (cloudflare/worker.js, /api/request, D1 taaleem-plans)
+// with the founding-member price. Free access and Sponsor a student use the same form.
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/500.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/manrope/700.css';
+import '@fontsource/lora/500.css';
+import '@fontsource/lora/600.css';
+import '@fontsource/amiri/400.css';
+import cfg from '../../../site.config.mjs';
+import { u } from '../../lib/url.mjs';
+
+const free = [
+  'The mushaf, one clear page at the size you choose',
+  'Listen to four reciters, each word lit as it is recited',
+  'Translation and tafsir (Ibn Kathir, Ibn ʿUthaymin)',
+  'Recite to the Sheikh: he listens on your device and corrects you',
+  'Hifz tests and learning with the Sheikh',
+  'The children’s classroom, Levels 1 to 4, with stories, Arabic, salah and games',
+  'Reading tracker and khatm quest',
+  'Save surahs offline, sync your progress, leaderboards',
+];
+const plus = [
+  'Everything in Free forever',
+  'Hifz review planner: what to revise each day, so memorised surahs stay strong',
+  'Your full mistake history, and a monthly progress report',
+  'Certificates when you complete a khatm or a juz',
+  'Priority help from the Ta’aleem team',
+];
+const family = [
+  'Everything in Ta’aleem Plus, for up to 6 learners',
+  'A parent dashboard: what each child read, recited and memorised this week',
+  'Weekly goals for each child',
+  'A progress email to parents every week',
+];
+const masjid = [
+  ['halaqah', 'Halaqah', 'Up to 40 students', 249],
+  ['madrasah', 'Madrasah', 'Up to 200 students', 799],
+  ['institution', 'Institution', 'Unlimited students, several teachers', 1499],
+];
+const masjidHas = ['Teacher accounts and classes', 'Assign surahs and pages to a class', 'Class reports for each student', 'Leaderboards private to your class', 'Your own riwayah and checking defaults'];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Plans | {cfg.appName}</title>
+  <meta name="description" content="Reading, listening and learning the Qur'an on Ta'aleem are free forever. Families, teachers and masjids can choose a plan for extra tools." />
+  <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
+  <style>
+    :root {
+      --forest: #173D32; --forest-deep: #0F2A22; --sage-soft: #EEF3EC; --white: #FFFFFF; --page: #FFFFFF; --panel: #F6F8F6;
+      --ink: #1F2420; --muted: #5C625B; --line: #E2E6E1; --gold-text: #7A6232;
+      --display: 'Lora', Georgia, serif; --ui: 'Manrope', system-ui, sans-serif;
+      font-family: var(--ui); color: var(--ink); color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); }
+    a { color: var(--forest); }
+    .wrap { max-width: 1160px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+    header.top { border-bottom: 1px solid var(--line); }
+    header.top .wrap { display: flex; align-items: center; gap: 22px; height: 68px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: 18px; }
+    .brand i { width: 34px; height: 34px; border-radius: 10px; background: var(--forest); color: #fff; display: grid; place-items: center; font: 400 20px 'Amiri', serif; font-style: normal; }
+    header nav { margin-left: auto; display: flex; gap: 18px; font-weight: 600; font-size: 15px; }
+    header nav a { text-decoration: none; color: var(--ink); }
+    header nav a[aria-current] { color: var(--forest); text-decoration: underline; text-underline-offset: 6px; }
+
+    .hero { padding-block: 56px 28px; text-align: center; }
+    .hero .ar { font: 400 22px 'Amiri', serif; color: var(--gold-text); margin: 0 0 8px; }
+    h1 { font: 600 clamp(32px, 4.6vw, 48px)/1.12 var(--display); margin: 0 auto; max-width: 18ch; text-wrap: balance; color: var(--forest-deep); }
+    .lede { font-size: 18px; line-height: 1.6; color: var(--muted); max-width: 62ch; margin: 16px auto 0; }
+    .bill { display: inline-flex; margin-top: 26px; padding: 4px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
+    .bill button { border: 0; background: transparent; padding: 9px 18px; border-radius: 999px; font: 600 14px var(--ui); color: var(--muted); cursor: pointer; }
+    .bill button[aria-pressed="true"] { background: var(--white); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .bill small { color: var(--forest); font-weight: 700; }
+
+    .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding-block: 24px 16px; align-items: stretch; }
+    .plan { border: 1px solid var(--line); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 14px; background: var(--white); }
+    .plan.free { border-color: var(--forest); box-shadow: 0 0 0 1px var(--forest); }
+    .plan .tag { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--forest); background: var(--sage-soft); padding: 4px 10px; border-radius: 999px; }
+    .plan h2 { font: 600 24px var(--display); margin: 0; color: var(--forest-deep); }
+    .price { display: flex; align-items: baseline; gap: 6px; }
+    .price b { font-size: 40px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .price span { color: var(--muted); font-size: 15px; }
+    .plan p.for { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; min-height: 3em; }
+    .plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; line-height: 1.45; }
+    .plan li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; }
+    .plan li::before { content: ''; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; background: var(--sage-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23173D32' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/11px no-repeat; }
+    .plan .go { margin-top: auto; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 48px; border-radius: 10px; border: 1px solid var(--forest); background: var(--white); color: var(--forest); font: 700 15px var(--ui); cursor: pointer; text-decoration: none; }
+    .btn.pri { background: var(--forest); color: #fff; }
+    .btn:focus-visible, .bill button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #7FB79F; outline-offset: 2px; }
+    .soon { font-size: 13px; color: var(--muted); text-align: center; margin: 8px 0 0; }
+    .promise { text-align: center; color: var(--muted); font-size: 15px; margin: 6px auto 0; max-width: 70ch; }
+
+    section.band { padding-block: 56px; border-top: 1px solid var(--line); }
+    h3 { font: 600 30px/1.2 var(--display); margin: 0; color: var(--forest-deep); text-wrap: balance; }
+    .sub { color: var(--muted); margin: 10px 0 0; max-width: 62ch; line-height: 1.6; }
+    .tiers { margin-top: 26px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .tier { border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 6px; }
+    .tier b { font-size: 18px; } .tier span { color: var(--muted); font-size: 14px; }
+    .tier .amt { font-size: 28px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; } .tier .amt small { font-size: 14px; color: var(--muted); font-weight: 500; }
+    .has { margin: 22px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+    .has li { font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
+    .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .box { border: 1px solid var(--line); border-radius: 16px; padding: 26px; display: flex; flex-direction: column; gap: 10px; }
+    .box h4 { font: 600 22px var(--display); margin: 0; color: var(--forest-deep); }
+    .box p { margin: 0; color: var(--muted); line-height: 1.6; }
+    .box .btn { width: auto; padding: 0 22px; align-self: flex-start; margin-top: 8px; }
+    .faq { display: grid; gap: 10px; margin-top: 22px; max-width: 820px; }
+    details { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+    summary { font-weight: 700; cursor: pointer; }
+    details p { margin: 10px 0 0; color: var(--muted); line-height: 1.6; }
+    footer { border-top: 1px solid var(--line); padding-block: 26px 40px; color: var(--muted); font-size: 14px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; }
+
+    /* the form */
+    dialog { border: 0; border-radius: 18px; padding: 0; width: min(520px, calc(100vw - 24px)); box-shadow: 0 24px 60px rgba(0,0,0,.25); color: var(--ink); }
+    dialog::backdrop { background: rgba(15, 42, 34, .45); }
+    form.req { padding: 26px; display: grid; gap: 14px; }
+    form.req h5 { font: 600 22px var(--display); margin: 0; color: var(--forest-deep); }
+    form.req p.why { margin: -6px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+    label.f { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+    label.f input, label.f textarea, label.f select { font: 15px var(--ui); padding: 11px 12px; border-radius: 10px; border: 1px solid #C9D0C8; background: #fff; color: var(--ink); }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .acts { display: flex; gap: 10px; justify-content: flex-end; }
+    .acts .btn { width: auto; padding: 0 20px; height: 44px; }
+    .msg { font-size: 14.5px; margin: 0; } .msg.err { color: #9A2B1F; } .msg.ok { color: var(--forest); font-weight: 600; }
+    [hidden] { display: none !important; }
+    @media (max-width: 900px) { .plans, .tiers, .row2 { grid-template-columns: 1fr; } header nav .opt { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="top"><div class="wrap">
+    <a class="brand" href={u()}><i>ت</i>Ta'aleem</a>
+    <nav aria-label="Main"><a class="opt" href={u()}>Classroom</a><a href={u('quran/')}>Quran Library</a><a href={u('plans/')} aria-current="page">Plans</a></nav>
+  </div></header>
+
+  <main>
+    <section class="hero wrap">
+      <p class="ar" lang="ar">تَعَلَّمِ ٱلْقُرْآنَ</p>
+      <h1>The Qur'an on Ta'aleem is free, and always will be</h1>
+      <p class="lede">Reading, listening, reciting to the Sheikh and the whole children's classroom stay free for everyone. Families, teachers and masjids can choose a plan for extra tools, and their support keeps Ta'aleem free for those who cannot pay.</p>
+      <div class="bill" role="group" aria-label="Billing"><button type="button" data-bill="monthly" aria-pressed="false">Monthly</button><button type="button" data-bill="yearly" aria-pressed="true">Yearly <small>save about a third</small></button></div>
+    </section>
+
+    <div class="wrap">
+      <div class="plans">
+        <article class="plan free">
+          <span class="tag">Free forever</span>
+          <h2>Free</h2>
+          <div class="price"><b>$0</b><span>for everyone</span></div>
+          <p class="for">Everything you need to read, hear and learn the Qur'an.</p>
+          <ul>{free.map((x) => <li>{x}</li>)}</ul>
+          <div class="go"><a class="btn pri" href={u('quran/')}>Start reading</a></div>
+        </article>
+        <article class="plan">
+          <span class="tag">For one learner</span>
+          <h2>Ta’aleem Plus</h2>
+          <div class="price"><b data-m="$4.99" data-y="$39">$39</b><span data-m="a month" data-y="a year (CAD)">a year (CAD)</span></div>
+          <p class="for">For adults and students memorising or keeping a regular khatm.</p>
+          <ul>{plus.map((x) => <li>{x}</li>)}</ul>
+          <div class="go"><button class="btn" type="button" data-open="waitlist" data-plan="plus">Join the waitlist</button><p class="soon">Not on sale yet. Join now to keep the founding price for life.</p></div>
+        </article>
+        <article class="plan">
+          <span class="tag">For families</span>
+          <h2>Family</h2>
+          <div class="price"><b data-m="$8.99" data-y="$69">$69</b><span data-m="a month" data-y="a year (CAD)">a year (CAD)</span></div>
+          <p class="for">For parents learning with their children, up to six learners.</p>
+          <ul>{family.map((x) => <li>{x}</li>)}</ul>
+          <div class="go"><button class="btn" type="button" data-open="waitlist" data-plan="family">Join the waitlist</button><p class="soon">Not on sale yet. Join now to keep the founding price for life.</p></div>
+        </article>
+      </div>
+      <p class="promise">No plan will ever put the Qur'an, its translation, tafsir or recitations behind a payment. No ads, ever. Ta'aleem never records or keeps anyone's voice.</p>
+    </div>
+
+    <section class="band" id="masjids"><div class="wrap">
+      <h3>For masjids, madrasahs and Islamic schools</h3>
+      <p class="sub">Run your Qur'an classes on Ta'aleem: teachers set the work, students recite to the Sheikh at home, and you see each student's progress. Billed once a year.</p>
+      <div class="tiers">{masjid.map(([id, name, who, amt]) => (
+        <div class="tier"><b>{name}</b><span>{who}</span><div class="amt">{id === 'institution' ? 'from ' : ''}${amt.toLocaleString('en-CA')}<small> a year</small></div></div>
+      ))}</div>
+      <ul class="has">{masjidHas.map((x) => <li>{x}</li>)}</ul>
+      <div style="margin-top:22px"><button class="btn pri" style="width:auto;padding:0 24px" type="button" data-open="masjid" data-plan="madrasah">Talk to us about your masjid</button></div>
+    </div></section>
+
+    <section class="band"><div class="wrap row2">
+      <div class="box" id="sponsor">
+        <h4>Sponsor a student</h4>
+        <p>For $30 a year you give a family that cannot afford it the Family plan. Many people give this as sadaqah, for a child learning the Qur'an.</p>
+        <button class="btn" type="button" data-open="sponsor">I would like to sponsor</button>
+      </div>
+      <div class="box" id="free-access">
+        <h4>Can’t afford a plan?</h4>
+        <p>Ask, and you will have it. We do not ask for proof. Sponsors pay for it, so nobody misses out.</p>
+        <button class="btn" type="button" data-open="free">Ask for free access</button>
+      </div>
+    </div></section>
+
+    <section class="band"><div class="wrap">
+      <h3>Questions</h3>
+      <div class="faq">
+        <details><summary>Will reading or listening to the Qur'an ever cost money?</summary><p>No. The Qur'an text, translations, tafsir and recitations, and everything in Free forever today, stay free. Plans add tools around them: planning, reports, dashboards and classes.</p></details>
+        <details><summary>I already use Ta'aleem. Do I lose anything?</summary><p>No. Nothing that is free now will move into a paid plan.</p></details>
+        <details><summary>When can I buy a plan?</summary><p>Paid plans are not on sale yet. Join the waitlist and we will write to you first; you keep the founding price for as long as you stay subscribed.</p></details>
+        <details><summary>Are certificates a tajweed grade or an ijazah?</summary><p>No. A certificate records that you completed a khatm or a juz on Ta'aleem. Only a qualified teacher can grade recitation or give an ijazah.</p></details>
+        <details><summary>Does the Sheikh record my children?</summary><p>No. The Sheikh listens on your own device. Ta'aleem never records, uploads or keeps anyone's voice.</p></details>
+        <details><summary>What does the money pay for?</summary><p>Hosting, the Sheikh's speech models, new lessons and books, and keeping Ta'aleem free for families who cannot pay.</p></details>
+      </div>
+    </div></section>
+  </main>
+
+  <footer><div class="wrap"><span>Prices in Canadian dollars. Taxes may apply.</span><span><a href={u('quran/about/')}>About and sources</a> · <a href={u('quran/privacy/')}>Privacy</a></span></div></footer>
+
+  <dialog id="dlg" aria-labelledby="dlg-h">
+    <form class="req" id="req" novalidate>
+      <h5 id="dlg-h">Join the waitlist</h5>
+      <p class="why" id="dlg-why"></p>
+      <label class="f" data-for="waitlist">Plan
+        <select name="plan" id="f-plan"><option value="plus">Ta’aleem Plus</option><option value="family">Family</option></select>
+      </label>
+      <label class="f" data-for="waitlist">Billing
+        <select name="billing" id="f-billing"><option value="yearly">Yearly</option><option value="monthly">Monthly</option></select>
+      </label>
+      <div class="two"><label class="f">Your name<input name="name" id="f-name" autocomplete="name" required /></label><label class="f">Email<input name="email" id="f-email" type="email" autocomplete="email" required /></label></div>
+      <label class="f" data-for="masjid">Masjid or school<input name="org" id="f-org" /></label>
+      <label class="f" data-for="masjid family free sponsor">How many <span id="f-size-l">students</span>?<input name="size" id="f-size" type="number" min="1" max="100000" /></label>
+      <label class="f">Anything you would like us to know (optional)<textarea name="note" id="f-note" rows="3"></textarea></label>
+      <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" id="f-website" tabindex="-1" autocomplete="off" /></label></div>
+      <p class="msg" id="f-msg" role="status"></p>
+      <div class="acts"><button class="btn" type="button" id="f-cancel">Close</button><button class="btn pri" type="submit" id="f-send">Send</button></div>
+    </form>
+  </dialog>
+
+  <script>
+    // monthly / yearly prices
+    const bill = (b) => {
+      document.querySelectorAll('[data-bill]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.bill === b)));
+      document.querySelectorAll('[data-m]').forEach((x) => { x.textContent = b === 'monthly' ? x.dataset.m : x.dataset.y; });
+      (document.getElementById('f-billing') as HTMLSelectElement).value = b;
+    };
+    document.querySelectorAll<HTMLButtonElement>('[data-bill]').forEach((x) => x.addEventListener('click', () => bill(x.dataset.bill!)));
+
+    // the requests go to the Worker on Cloudflare (same site once taaleem.ca is served from Cloudflare)
+    const API = location.hostname.endsWith('workers.dev') || location.hostname === 'localhost' ? '/api' : 'https://taaleem.issahnazif.workers.dev/api';
+    const TEXT: Record<string, [string, string, string]> = {
+      waitlist: ['Join the waitlist', 'Paid plans are not on sale yet, and nothing is charged now. We will write to you first, and you keep the founding price for life.', 'learners'],
+      masjid: ['Talk to us about your masjid', 'Tell us about your classes and we will set them up with you. Nothing is charged until you agree a plan.', 'students'],
+      sponsor: ['Sponsor a student', 'Sponsorship is not open for payment yet. We will write to you when it is, with how many students your gift can cover.', 'students would you like to sponsor'],
+      free: ['Ask for free access', 'You will have it when plans open. We do not ask for proof.', 'learners in your family'],
+    };
+    const dlg = document.getElementById('dlg') as HTMLDialogElement;
+    const form = document.getElementById('req') as HTMLFormElement;
+    const msg = document.getElementById('f-msg')!;
+    let kind = 'waitlist';
+    document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((b) => b.addEventListener('click', () => {
+      kind = b.dataset.open!;
+      const [h, why, sizeL] = TEXT[kind];
+      document.getElementById('dlg-h')!.textContent = h;
+      document.getElementById('dlg-why')!.textContent = why;
+      document.getElementById('f-size-l')!.textContent = sizeL;
+      document.querySelectorAll<HTMLElement>('[data-for]').forEach((x) => { x.hidden = !x.dataset.for!.split(' ').includes(kind); });
+      if (b.dataset.plan && kind === 'waitlist') (document.getElementById('f-plan') as HTMLSelectElement).value = b.dataset.plan;
+      msg.textContent = ''; msg.className = 'msg';
+      (document.getElementById('f-send') as HTMLButtonElement).disabled = false;
+      dlg.showModal();
+      (document.getElementById('f-name') as HTMLInputElement).focus();
+    }));
+    document.getElementById('f-cancel')!.addEventListener('click', () => dlg.close());
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(form);
+      const body: Record<string, string> = { kind };
+      for (const [k, v] of f.entries()) body[k] = String(v);
+      if (kind === 'masjid') body.plan = 'madrasah';
+      else if (kind !== 'waitlist') { body.plan = ''; delete body.billing; }
+      if (!body.name?.trim()) { msg.textContent = 'Please write your name.'; msg.className = 'msg err'; return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email ?? '')) { msg.textContent = 'Please write a valid email address.'; msg.className = 'msg err'; return; }
+      const send = document.getElementById('f-send') as HTMLButtonElement;
+      send.disabled = true; msg.textContent = 'Sending…'; msg.className = 'msg';
+      try {
+        const r = await fetch(`${API}/request`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'The request could not be sent.');
+        msg.textContent = kind === 'free' ? 'Received. We will write to you when plans open.' : 'Received, jazakum Allahu khayran. We will write to you soon.';
+        msg.className = 'msg ok';
+        form.reset();
+        setTimeout(() => dlg.close(), 2200);
+      } catch (err) {
+        msg.textContent = `${(err as Error).message} Please try again in a moment.`;
+        msg.className = 'msg err'; send.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
