@@ -6,7 +6,7 @@ import cfg from '../../../quran/config.mjs';
 import { getMeta } from '../../../quran/lib/data.mjs';
 const meta = getMeta();
 ---
-<Base title="Hifz test" active="test" description="The Sheikh recites a random ayah. You continue from it, from memory, until he asks you to stop.">
+<Base title="Hifz test" active="test" paid="The Hifz test" description="The Sheikh recites a random ayah. You continue from it, from memory, until he asks you to stop.">
   <style is:global>
     .practice .w { position: relative; }
     .practice .w.live::after { content: ''; position: absolute; right: 0; bottom: -1px; height: 4px; width: 100%; transform: scaleX(var(--p, 0)); transform-origin: right; background: var(--accent); opacity: .9; /* moved about 8 times a second: no transition, which restyled it every frame */ border-radius: 2px; pointer-events: none; }

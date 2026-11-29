@@ -10,7 +10,7 @@ import { RIWAYAT, course } from '../../../quran/lib/riwayat/course.mjs';
 import cfg from '../../../quran/config.mjs';
 const rws = Object.keys(RIWAYAT).map((id) => ({ id, ...RIWAYAT[id], name: cfg.riwayat.find((r) => r.id === id)?.name ?? id, topics: course(id).length }));
 ---
-<Base title="Riwāyah classroom" description="Learn the riwāyāt of the Quran with the Sheikh: Warsh, Qālūn, ad-Dūrī, as-Sūsī, Shuʿbah and al-Bazzī, topic by topic on the board, with real reciters, practice and tests." active="riwayat">
+<Base title="Riwāyah classroom" paid="The Riwāyāt classroom" description="Learn the riwāyāt of the Quran with the Sheikh: Warsh, Qālūn, ad-Dūrī, as-Sūsī, Shuʿbah and al-Bazzī, topic by topic on the board, with real reciters, practice and tests." active="riwayat">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Caveat:wght@500;700&display=swap" />
   <div class="rc" id="rc" data-rws={JSON.stringify(rws)}>
     <aside class="rc-left">

@@ -19,8 +19,9 @@ import AppBar from '../components/AppBar.astro';
 import { getMeta, getSurah } from '../lib/data.mjs';
 import { qpc } from '../../lib/recite.mjs';
 
-interface Props { title?: string; description?: string; active?: string; app?: boolean; open?: boolean; }
-const { title, description = 'Read, listen to and study the Quran from open, authentic sources.', active = '', app = false, open = false } = Astro.props;
+interface Props { title?: string; description?: string; active?: string; app?: boolean; open?: boolean; paid?: string; }
+// paid: the name of a study tool that needs Ta'aleem Plus or Family (once the adults' subscriptions are switched on)
+const { title, description = 'Read, listen to and study the Quran from open, authentic sources.', active = '', app = false, open = false, paid = '' } = Astro.props;
 const localAsr = getMeta().localAsr ? '1' : '';   // the Qāf model is published with the site
 const fullTitle = title ? `${title} | ${cfg.appName}` : cfg.appName;
 const signin = u('signin/');
@@ -138,7 +139,16 @@ const more = [
     </div>
   </header>
   <AppBar />
-  <main id="main">
+  <main id="main" data-paid={paid || undefined}>
+    {paid && (
+      <section class="narrow ql-paywall" id="ql-paywall" hidden aria-labelledby="ql-pw-h">
+        <p class="ql-pw-kicker">Ta'aleem Plus</p>
+        <h1 id="ql-pw-h">{paid} is part of Ta'aleem Plus</h1>
+        <p>Reading the mushaf, listening, translation and tafsir, searching and reciting to the Sheikh stay free for everyone. Plus adds the study tools: the Hifz test, Learn with the Sheikh, the Tajweed and Riwāyāt courses and the khatm quest.</p>
+        <p class="ql-pw-small">Can't afford it? Ask for free access on the Plans page; we do not ask for proof.</p>
+        <div class="ql-pw-acts"><a class="btn btn-primary" href={site('plans/')}>See Ta'aleem Plus</a><a class="btn" href={u('app/')}>Back to the Quran Library</a></div>
+      </section>
+    )}
     <slot />
     <!-- page kinds as classes on body, set once (a body:has() rule made the browser restyle the whole page on every
          change inside it, several times a second while the reader recited) -->
@@ -152,7 +162,20 @@ const more = [
   </footer>
   <script>
     import { u } from '../lib/url.mjs';
-    import { me, save, signOut, logTest } from '../lib/account.mjs';
+    import { me, save, signOut, logTest, locked, refreshAccess } from '../lib/account.mjs';
+    // a paid study tool on the free tier: the Plus screen instead of the page (checked again once per visit)
+    {
+      const main = document.getElementById('main');
+      const gate = () => {
+        if (!main?.dataset.paid || !locked()) return;
+        for (const x of main.children) if (x.id !== 'ql-paywall') x.hidden = true;
+        document.getElementById('ql-paywall').hidden = false;
+        document.documentElement.classList.add('ql-locked');
+        document.body.classList.remove('q-desk', 'q-practice', 'q-mushaf');   // the plain page, not the recitation desk
+      };
+      gate();
+      refreshAccess().then(gate);
+    }
     import { read as readAyahs } from '../lib/reading.mjs';
     // the welcome fades away by itself (CSS); a tap closes it at once
     {

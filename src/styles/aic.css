@@ -1036,3 +1036,11 @@ body[data-paper="night"] .stage .w.live { background-image: linear-gradient(to l
   .room-dock .controls .btn { min-height: 38px; padding: 5px 9px; font-size: 13px; white-space: nowrap; }
   .room-dock .controls .mic { min-width: 0; height: 40px; }
 }
+
+/* the subscription screen (Levels 1 to 4): what a child sees on a paid activity */
+.pw-box { max-width: 620px; margin: 40px auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-large, 18px); padding: 32px; text-align: center; display: grid; gap: 14px; }
+.pw-box .pw-ar { margin: 0; font-family: var(--font-ar-ui); font-size: 26px; color: var(--gold-text); }
+.pw-box h2 { margin: 0; font-family: var(--font-display); font-size: clamp(24px, 3.4vw, 32px); line-height: 1.2; color: var(--forest-deep, var(--ink)); text-wrap: balance; }
+.pw-box p { margin: 0; line-height: 1.6; color: var(--ink); }
+.pw-box .pw-parent { color: var(--muted); font-size: 15px; }
+.pw-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }

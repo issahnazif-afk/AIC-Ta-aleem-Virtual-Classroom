@@ -20,6 +20,17 @@ surah page in view 4 s, an ayah heard to its end in Listen, and pages logged by 
 synced with their account; page /quran/reading/ and the quest card on the home. Children: progress.reading (60 days of
 history, to stay under the class log's 40,000 characters), the "My Qur'an" screen (src/lib/my-quran.mjs).
 
+## Plans and subscriptions
+
+/plans/ lists Free forever, Ta'aleem Plus, Family and the masjid plans (not on sale yet: buttons join a waitlist in
+Cloudflare D1, cloudflare/worker.js). Access is decided by apps-script/Code.gs (childAccess, adultAccess) from the
+Settings tab switches ("Children's subscriptions", "Adults' subscriptions", Off until people can pay), the Plan
+columns (Students, Adults, Classes), Family links, and the existing-accounts dates. Free: the Qur'an for everyone
+(reading, listening, translation, tafsir, reciting to the Sheikh), plus for children My Qur'an, the first 3 Alif Ba
+lessons and stories, and daily missions. Paid: the rest of Levels 1 to 4 (index.astro: locked(), paywall(), s-paywall);
+the adults' Hifz test, Learn with the Sheikh, Tajweed, Riwayat and khatm quest (Base.astro paid="…"). Never put
+Qur'an text, translation, tafsir or recitations themselves behind a payment (docs/LICENCES.md).
+
 ## Before any visual change
 
 Read `docs/DESIGN_SYSTEM.md` and follow it. In short:

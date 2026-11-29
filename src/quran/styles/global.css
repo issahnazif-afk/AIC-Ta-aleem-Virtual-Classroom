@@ -664,3 +664,13 @@ html.welcome-on .welcome { position: fixed; inset: 0; z-index: 100; display: gri
   .welcome-bism, .welcome-rule, .welcome-line { animation: none; }
   html.welcome-on .welcome { animation: welcome-out .01s linear 2.9s forwards; }
 }
+
+/* the Plus screen on a paid study tool (src/quran/layouts/Base.astro, paid="…") */
+.ql-paywall { padding-top: 56px; padding-bottom: 72px; display: grid; gap: 14px; max-width: 720px; }
+.ql-paywall .ql-pw-kicker { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-text); }
+.ql-paywall h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; text-wrap: balance; }
+.ql-paywall p { margin: 0; font-size: 17px; line-height: 1.6; }
+.ql-paywall .ql-pw-small { font-size: 15px; color: var(--muted); }
+.ql-pw-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+html.ql-locked .app-dock, html.ql-locked .qbar { display: none !important; }
+html.ql-locked body { background: var(--bg) !important; color: var(--ink); }

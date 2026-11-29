@@ -30,8 +30,8 @@ const FOLDER_ID = 'PASTE_YOUR_FOLDER_ID_HERE';
 const CLASSES_TAB = 'Classes';
 const CLASS_HEADERS = ['Class code', 'Class name', 'Class password', 'Teacher', 'Log sheet'];
 const STUDENTS_TAB = 'Students';
-const STUDENT_HEADERS = ['Username', 'Full name', 'Class', 'Joined', 'Last sign-in', 'Reset password', 'Password hash', 'Salt', 'Gender', 'Progress (games, Alif Ba, rewards)', 'Stars', 'Badges', 'Day streak', 'Last activity'];
-const S = { user: 0, name: 1, cls: 2, joined: 3, last: 4, reset: 5, hash: 6, salt: 7, gender: 8, progress: 9, stars: 10, badges: 11, streak: 12, lastActivity: 13 };   // column positions
+const STUDENT_HEADERS = ['Username', 'Full name', 'Class', 'Joined', 'Last sign-in', 'Reset password', 'Password hash', 'Salt', 'Gender', 'Progress (games, Alif Ba, rewards)', 'Stars', 'Badges', 'Day streak', 'Last activity', 'Plan (family or school)'];
+const S = { user: 0, name: 1, cls: 2, joined: 3, last: 4, reset: 5, hash: 6, salt: 7, gender: 8, progress: 9, stars: 10, badges: 11, streak: 12, lastActivity: 13, plan: 14 };   // column positions
 const QUESTIONS_TAB = 'Question bank';
 const QUESTION_HEADERS = ['ID', 'Approved', 'Game', 'Kind', 'Topic', 'Levels', 'Question / card A', 'Answer / card B', 'Wrong answers (separate with |)', 'Explanation', 'Teacher notes'];
 const GENDER = { m: 'Male', f: 'Female' };
@@ -126,6 +126,7 @@ function doPost(e) {
     if (body.action === 'adult-progress') return json(adultProgress(body));
     if (body.action === 'adult-save-progress') return json(adultSaveProgress(body));
     if (body.action === 'adult-log') return json(adultLog(body));
+    if (body.action === 'adult-access') return json(adultAccessAction(body));
     if (body.action === 'family') return json(family(body));
     if (body.action === 'family-link') return json(familyLink(body));
     if (body.action === 'family-unlink') return json(familyUnlink(body));
@@ -144,10 +145,16 @@ function json(obj) {
 // ── classes ─────────────────────────────────────────────────────
 const key = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+const CLASS_PLAN_HEADER = 'Plan (halaqah, madrasah or institution)';
 function classRows() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CLASSES_TAB);
   if (!sh) throw new Error('Run setup() first');
-  return { sh, rows: sh.getDataRange().getValues() };
+  const rows = sh.getDataRange().getValues();
+  if (rows.length && String(rows[0][5] || '') !== CLASS_PLAN_HEADER) {
+    sh.getRange(1, 6).setValue(CLASS_PLAN_HEADER).setFontWeight('bold').setBackground('#E6F2EC')
+      .setNote('A masjid or school plan for this class: every child in it gets the full classroom. Blank = no plan.');
+  }
+  return { sh, rows };
 }
 
 // "Level 1", "level-1", "LEVEL1" all find the class LEVEL-1
@@ -156,7 +163,7 @@ function findClass(code) {
   const want = key(code);
   for (let r = 1; r < rows.length; r++) {
     if (want && (key(rows[r][0]) === want || key(rows[r][1]) === want)) {
-      return { row: r + 1, code: String(rows[r][0]).trim(), name: String(rows[r][1] || rows[r][0]), password: String(rows[r][2]), logUrl: String(rows[r][4] || ''), sheet: sh };
+      return { row: r + 1, code: String(rows[r][0]).trim(), name: String(rows[r][1] || rows[r][0]), password: String(rows[r][2]), logUrl: String(rows[r][4] || ''), plan: String(rows[r][5] || '').trim(), sheet: sh };
     }
   }
   return null;
@@ -173,6 +180,10 @@ function studentsSheet() {
   if (!sh) throw new Error('Run setup() first');
   if (String(sh.getRange(1, S.gender + 1).getValue()) !== 'Gender') sh.getRange(1, S.gender + 1).setValue('Gender').setFontWeight('bold');
   if (String(sh.getRange(1, S.progress + 1).getValue()) !== STUDENT_HEADERS[S.progress]) sh.getRange(1, S.progress + 1, 1, STUDENT_HEADERS.length - S.progress).setValues([STUDENT_HEADERS.slice(S.progress)]);
+  if (String(sh.getRange(1, S.plan + 1).getValue()) !== STUDENT_HEADERS[S.plan]) {
+    sh.getRange(1, S.plan + 1).setValue(STUDENT_HEADERS[S.plan]).setFontWeight('bold').setBackground('#E6F2EC')
+      .setNote('Type family (or school) to give this child the full classroom. Children are also covered by their class\'s plan (Classes tab) or a parent on the Family plan (Families tab).');
+  }
   return sh;
 }
 
@@ -244,7 +255,7 @@ function register(body) {
   } finally {
     lock.releaseLock();
   }
-  return { ok: true, username, name, gender, classCode: cls.code, className: cls.name, token: makeToken(username) };
+  return { ok: true, username, name, gender, classCode: cls.code, className: cls.name, token: makeToken(username), access: childAccess(null, cls) };
 }
 
 function login(body) {
@@ -265,7 +276,7 @@ function login(body) {
   sh.getRange(st.row, S.last + 1).setValue(new Date());
   const cls = findClass(st.v[S.cls]);
   if (!cls) return { ok: false, error: 'class-removed' };
-  return { ok: true, username: String(st.v[S.user]), name: String(st.v[S.name]), gender: genderCode(st.v[S.gender]), classCode: cls.code, className: cls.name, token: makeToken(st.v[S.user]) };
+  return { ok: true, username: String(st.v[S.user]), name: String(st.v[S.name]), gender: genderCode(st.v[S.gender]), classCode: cls.code, className: cls.name, token: makeToken(st.v[S.user]), access: childAccess(st.v, cls) };
 }
 
 // "Male" / "Female" in the sheet → "m" / "f" for the website ("" if not set yet)
@@ -384,7 +395,7 @@ function getProgress(body) {
   if (r.error) return { ok: false, error: r.error };
   let progress = {};
   try { progress = JSON.parse(String(r.st.v[S.progress] || '{}')); } catch (err) { progress = {}; }
-  return { ok: true, progress };
+  return { ok: true, progress, access: childAccess(r.st.v) };
 }
 
 function saveProgress(body) {
@@ -1222,7 +1233,7 @@ function usernameTaken(username) {
 }
 
 function adultAccount(v) {
-  return { ok: true, username: String(v[A.user]), name: String(v[A.name]), gender: v[A.gender] === ADULT_GENDER.f ? 'f' : 'm', plan: planOf(v), token: makeToken(ADULT_PREFIX + String(v[A.user]).toLowerCase()) };
+  return { ok: true, username: String(v[A.user]), name: String(v[A.name]), gender: v[A.gender] === ADULT_GENDER.f ? 'f' : 'm', plan: planOf(v), access: adultAccess(v), token: makeToken(ADULT_PREFIX + String(v[A.user]).toLowerCase()) };
 }
 function planOf(v) { const p = String(v[A.plan] || '').trim().toLowerCase(); return p === 'family' || p === 'plus' ? p : 'free'; }
 
@@ -1447,4 +1458,68 @@ function familyGoal(body) {
   const days = Math.max(0, Math.min(7, Math.round(Number(body.days) || 0)));
   sh.getRange(f.row, F.ayahs + 1, 1, 2).setValues([[ayahs || '', days || '']]);
   return family(body);
+}
+
+// ── Subscriptions: the children's classroom (Levels 1 to 4) and the adults' Quran Library ─────────
+// The Qur'an itself is free everywhere: reading, listening, translation, tafsir and reciting to the Sheikh. In the
+// children's classroom the free tier also has a starter set (the first Alif Ba lessons and stories, daily missions);
+// everything else needs a subscription: the child's own Plan column, their class's plan (Classes tab), or a parent on
+// the Family plan who has linked them. In the Quran Library, the study tools (the Hifz test, Learn with the Sheikh,
+// the Tajweed and Riwāyāt courses, the khatm quest) need Plus or Family (the Adults tab's Plan column).
+// Each side has a switch in the Settings tab; while it is Off (until people can pay), everyone has everything.
+// Accounts made before "Existing accounts: joined before" keep everything until "Existing accounts: full access until".
+const SUB_SETTINGS = {
+  kids: ['Children\'s subscriptions', 'Off', 'On: Levels 1 to 4 need a subscription beyond the free starter set. Keep Off until parents can pay.'],
+  adults: ['Adults\' subscriptions', 'Off', 'On: the Quran Library study tools (Hifz test, Learn with the Sheikh, Tajweed, Riwayat, khatm quest) need Plus or Family. Keep Off until people can pay.'],
+  before: ['Existing accounts: joined before', '', 'A date (yyyy-mm-dd). Children and adults who joined before it keep everything until the date below.'],
+  until: ['Existing accounts: full access until', '', 'A date (yyyy-mm-dd), told to parents, teachers and members in advance.'],
+};
+function settingsMap() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let st = ss.getSheetByName(SETTINGS_TAB);
+  if (!st) { setupSettings(ss); st = ss.getSheetByName(SETTINGS_TAB); }
+  const rows = st.getDataRange().getValues(), map = {};
+  rows.forEach(function (r) { map[String(r[0]).trim()] = r[1]; });
+  Object.keys(SUB_SETTINGS).forEach(function (k) { const s = SUB_SETTINGS[k]; if (!(s[0] in map)) { st.appendRow(s); map[s[0]] = s[1]; } });
+  return map;
+}
+function settingDate(v) { if (!v) return null; const d = v instanceof Date ? v : new Date(String(v).trim() + 'T23:59:59'); return isNaN(d.getTime()) ? null : d; }
+function switchOn(set, k) { return /^(on|yes|true)$/i.test(String(set[SUB_SETTINGS[k][0]] || '').trim()); }
+// joined before the cut-off, and the full-access period not over yet
+function existing(set, joined) {
+  const before = settingDate(set[SUB_SETTINGS.before[0]]), until = settingDate(set[SUB_SETTINGS.until[0]]);
+  const j = joined ? new Date(joined) : null;
+  return until && Date.now() <= until.getTime() && before && j && j < before ? Utilities.formatDate(until, Session.getScriptTimeZone(), 'yyyy-MM-dd') : '';
+}
+function childAccess(stv, cls) {
+  const set = settingsMap();
+  if (!switchOn(set, 'kids')) return { access: 'full', why: 'open' };
+  if (stv && String(stv[S.plan] || '').trim()) return { access: 'full', why: 'plan' };
+  const c = cls || (stv ? findClass(stv[S.cls]) : null);
+  if (c && c.plan) return { access: 'full', why: 'class' };
+  if (stv) {
+    const child = String(stv[S.user]).toLowerCase();
+    const ss = SpreadsheetApp.getActiveSpreadsheet(), fam = ss.getSheetByName(FAMILIES_TAB), ad = ss.getSheetByName(ADULTS_TAB);
+    if (fam && ad) {
+      const parents = fam.getDataRange().getValues().filter(function (r) { return String(r[F.child]).toLowerCase() === child; }).map(function (r) { return String(r[F.parent]).toLowerCase(); });
+      const sh = adultsSheet();
+      if (parents.some(function (p) { const a = findAdult(sh, p); return a && planOf(a.v) === 'family'; })) return { access: 'full', why: 'family' };
+    }
+    const until = existing(set, stv[S.joined]);
+    if (until) return { access: 'full', why: 'existing', until: until };
+  }
+  return { access: 'free' };
+}
+function adultAccess(v) {
+  const set = settingsMap();
+  if (!switchOn(set, 'adults')) return { access: 'full', why: 'open' };
+  if (v && planOf(v) !== 'free') return { access: 'full', why: 'plan' };
+  const until = v ? existing(set, v[A.joined]) : '';
+  if (until) return { access: 'full', why: 'existing', until: until };
+  return { access: 'free' };
+}
+function adultAccessAction(body) {
+  const r = adult(body);
+  if (r.error) return { ok: false, error: r.error };
+  return { ok: true, plan: planOf(r.ad.v), access: adultAccess(r.ad.v) };
 }

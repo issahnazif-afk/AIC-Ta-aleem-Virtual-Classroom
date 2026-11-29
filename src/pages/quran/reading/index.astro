@@ -125,6 +125,8 @@ const names = getMeta().surahs.map((s) => ({ en: s.en, ar: s.ar }));
   <script>
     import * as R from '../../../lib/reading.mjs';
     import { record, activeQuest, quest as storedQuest, startQuest, endQuest, readPages } from '../../../quran/lib/reading.mjs';
+    import { locked } from '../../../quran/lib/account.mjs';
+    import { site } from '../../../quran/lib/url.mjs';
     import { u } from '../../../quran/lib/url.mjs';
 
     const NAMES = JSON.parse(document.querySelector('.rd').dataset.names);
@@ -142,6 +144,12 @@ const names = getMeta().surahs.map((s) => ({ en: s.en, ar: s.ar }));
     function drawQuest() {
       const box = $('quest'), q = activeQuest();
       box.replaceChildren();
+      // the khatm quest is a Ta'aleem Plus tool (your reading above stays free)
+      if (locked()) {
+        const a = el('a', { className: 'btn btn-primary', href: site('plans/') }, 'See Ta\'aleem Plus');
+        box.append(el('h2', { id: 'q-h' }, 'Complete the Qur\'an: a khatm quest'), el('p', { className: 'rd-meta' }, 'A daily and weekly page plan to complete the whole Qur\'an in 1 to 12 months is part of Ta\'aleem Plus. Everything you read is still counted above, for free.'), el('div', { className: 'rd-row' }, a));
+        return;
+      }
       if (!q) {
         const past = storedQuest()?.history ?? [];
         box.append(el('h2', { id: 'q-h' }, 'Complete the Qur\'an: a khatm quest'),

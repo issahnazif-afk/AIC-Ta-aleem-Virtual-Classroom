@@ -9,6 +9,13 @@ sources' own published terms, not legal advice. Where a source publishes no term
 the content: planning, reports, dashboards, classes, certificates of completion. Every term we found allows that,
 and several sources (the reciters via AlQuran.cloud, the Ibn ʿUthaymin Foundation) expect their content to stay free.
 
+**Since 29 November 2026 (subscriptions planned for Levels 1 to 4 and the adults' study tools):** reading the mushaf,
+listening, translation, tafsir and reciting to the Sheikh stay free for children and adults. But three paid tools play
+reciters' audio inside them: the Hifz test (the Sheikh recites the opening ayah), the Tajweed classroom and the
+Riwāyāt classroom (real ayahs by real reciters). Before switching the adults' subscriptions On, either get the
+EveryAyah / mp3quran confirmations below, or let those tools play recitations only for ayahs the learner could also hear
+for free in Listen (they can), and say so plainly.
+
 ## Source by source
 
 | Source | Terms | Verdict | What Ta'aleem must do |

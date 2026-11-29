@@ -1,6 +1,7 @@
 ---
-// Plans: Free forever, Ta'aleem Plus, Family, and plans for masjids and schools. The Qur'an itself (text, translation,
-// tafsir, recitations) is never part of a paid plan: plans add tools around it (see docs/LICENCES.md for why).
+// Plans: Free forever, Ta'aleem Plus, Family, and plans for masjids and schools. The Qur'an itself (reading, listening,
+// translation, tafsir, reciting to the Sheikh) is free for everyone (see docs/LICENCES.md for why). The children's
+// classroom beyond its starter set, and the adults' study tools, need a plan (apps-script/Code.gs: childAccess, adultAccess).
 // Paid plans are not on sale yet: their buttons join a waitlist (cloudflare/worker.js, /api/request, D1 taaleem-plans)
 // with the founding-member price. Free access and Sponsor a student use the same form.
 import '@fontsource/manrope/400.css';
@@ -15,26 +16,22 @@ import { u } from '../../lib/url.mjs';
 
 const free = [
   'The mushaf, one clear page at the size you choose',
-  'Listen to four reciters, each word lit as it is recited',
-  'Translation and tafsir (Ibn Kathir, Ibn ʿUthaymin)',
+  'Listen to every reciter, each word lit as it is recited',
+  'Translation and tafsir (Ibn Kathir, Ibn ʿUthaymin), and search',
   'Recite to the Sheikh: he listens on your device and corrects you',
-  'Hifz tests and learning with the Sheikh',
-  'The children’s classroom, Levels 1 to 4, with stories, Arabic, salah and games',
-  'Reading tracker and khatm quest',
-  'Save surahs offline, sync your progress, leaderboards',
+  'Your reading tracker and saved ayahs',
+  'For children: reciting to the Sheikh, My Qur’an, the first Alif Ba lessons and stories, and daily missions',
 ];
 const plus = [
-  'Everything in Free forever',
-  'Hifz review planner: what to revise each day, so memorised surahs stay strong',
-  'Your full mistake history, and a monthly progress report',
-  'Certificates when you complete a khatm or a juz',
-  'Priority help from the Ta’aleem team',
+  'For an adult: the Hifz test, Learn with the Sheikh, the Tajweed and Riwāyāt classrooms, and the khatm quest',
+  'Or for a child: the whole classroom, Levels 1 to 4 (all lessons, stories and books, Seerah, My Deen, games, leaderboards, Noor Trail)',
+  'Coming: a hifz review planner, a monthly progress report and certificates of completion',
 ];
 const family = [
-  'Everything in Ta’aleem Plus, for up to 6 learners',
+  'Ta’aleem Plus for up to 6 learners, children and parents',
+  'The whole children’s classroom for every child',
   'A parent dashboard: what each child read, recited and memorised this week',
   'Weekly goals for each child',
-  'A progress email to parents every week',
 ];
 const masjid = [
   ['halaqah', 'Halaqah', 'Up to 40 students', 249],
@@ -146,7 +143,7 @@ const masjidHas = ['Teacher accounts and classes', 'Assign surahs and pages to a
     <section class="hero wrap">
       <p class="ar" lang="ar">تَعَلَّمِ ٱلْقُرْآنَ</p>
       <h1>The Qur'an on Ta'aleem is free, and always will be</h1>
-      <p class="lede">Reading, listening, reciting to the Sheikh and the whole children's classroom stay free for everyone. Families, teachers and masjids can choose a plan for extra tools, and their support keeps Ta'aleem free for those who cannot pay.</p>
+      <p class="lede">Reading the mushaf, listening, translation and tafsir, and reciting to the Sheikh are free for everyone, children and adults. The children's full classroom and the adults' study tools come with a plan, and every plan helps keep Ta'aleem open to families who cannot pay.</p>
       <div class="bill" role="group" aria-label="Billing"><button type="button" data-bill="monthly" aria-pressed="false">Monthly</button><button type="button" data-bill="yearly" aria-pressed="true">Yearly <small>save about a third</small></button></div>
     </section>
 
@@ -156,7 +153,7 @@ const masjidHas = ['Teacher accounts and classes', 'Assign surahs and pages to a
           <span class="tag">Free forever</span>
           <h2>Free</h2>
           <div class="price"><b>$0</b><span>for everyone</span></div>
-          <p class="for">Everything you need to read, hear and learn the Qur'an.</p>
+          <p class="for">Everything you need to read, hear and recite the Qur'an.</p>
           <ul>{free.map((x) => <li>{x}</li>)}</ul>
           <div class="go"><a class="btn pri" href={u('quran/')}>Start reading</a></div>
         </article>
@@ -164,7 +161,7 @@ const masjidHas = ['Teacher accounts and classes', 'Assign surahs and pages to a
           <span class="tag">For one learner</span>
           <h2>Ta’aleem Plus</h2>
           <div class="price"><b data-m="$4.99" data-y="$39">$39</b><span data-m="a month" data-y="a year (CAD)">a year (CAD)</span></div>
-          <p class="for">For adults and students memorising or keeping a regular khatm.</p>
+          <p class="for">For one learner: an adult memorising and studying, or one child.</p>
           <ul>{plus.map((x) => <li>{x}</li>)}</ul>
           <div class="go"><button class="btn" type="button" data-open="waitlist" data-plan="plus">Join the waitlist</button><p class="soon">Not on sale yet. Join now to keep the founding price for life.</p></div>
         </article>
@@ -178,6 +175,7 @@ const masjidHas = ['Teacher accounts and classes', 'Assign surahs and pages to a
         </article>
       </div>
       <p class="promise">No plan will ever put the Qur'an, its translation, tafsir or recitations behind a payment. No ads, ever. Ta'aleem never records or keeps anyone's voice.</p>
+      <p class="promise">Paid plans are not on sale yet. Everyone keeps everything until they open, and anyone who already has an account keeps everything for a while after; we will write well before.</p>
     </div>
 
     <section class="band" id="masjids"><div class="wrap">
@@ -206,8 +204,8 @@ const masjidHas = ['Teacher accounts and classes', 'Assign surahs and pages to a
     <section class="band"><div class="wrap">
       <h3>Questions</h3>
       <div class="faq">
-        <details><summary>Will reading or listening to the Qur'an ever cost money?</summary><p>No. The Qur'an text, translations, tafsir and recitations, and everything in Free forever today, stay free. Plans add tools around them: planning, reports, dashboards and classes.</p></details>
-        <details><summary>I already use Ta'aleem. Do I lose anything?</summary><p>No. Nothing that is free now will move into a paid plan.</p></details>
+        <details><summary>Will reading or listening to the Qur'an ever cost money?</summary><p>No. The Qur'an text, translations, tafsir and recitations, and reciting to the Sheikh, stay free for children and adults. Plans open the children's full classroom and the adults' study tools.</p></details>
+        <details><summary>I already use Ta'aleem. What changes for me?</summary><p>Nothing yet. When plans open, anyone who already has an account keeps everything for a set time, and we will tell parents, teachers and members well in advance. Children in a masjid class are covered when their masjid takes a class plan.</p></details>
         <details><summary>When can I buy a plan?</summary><p>Paid plans are not on sale yet. Join the waitlist and we will write to you first; you keep the founding price for as long as you stay subscribed.</p></details>
         <details><summary>Are certificates a tajweed grade or an ijazah?</summary><p>No. A certificate records that you completed a khatm or a juz on Ta'aleem. Only a qualified teacher can grade recitation or give an ijazah.</p></details>
         <details><summary>Does the Sheikh record my children?</summary><p>No. The Sheikh listens on your own device. Ta'aleem never records, uploads or keeps anyone's voice.</p></details>

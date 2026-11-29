@@ -49,7 +49,7 @@ async function account(body) {
   }
   try {
     const r = await post(body);
-    if (r.ok) return r;
+    if (r.ok) { keepAccess(r.username, r.access); return r; }
     return { ok: false, error: r.error, message: MESSAGES[r.error] ?? 'That did not work. Try again.' };
   } catch {
     return { ok: false, message: OFFLINE };
@@ -97,6 +97,13 @@ export async function flushOutbox() {
 export const pendingCount = () => outbox().length;
 
 // ── Alif Ba progress and game results ─────────────────────────
+// Subscriptions (apps-script/Code.gs, childAccess): 'full' or 'free'. While the paywall is off, or for a child with a
+// plan, a class plan, a parent on the Family plan or an existing account's full-access period, it is 'full'. Kept on
+// this device per child, so a lost connection never locks anyone out (no answer = full).
+const accessKey = (username) => 'access-' + String(username || '').toLowerCase();
+function keepAccess(username, access) { if (username && access?.access) store.set(accessKey(username), access); }
+export const accessOf = (username) => store.get(accessKey(username), { access: 'full' });
+
 // Progress lives in the student's row of the admin sheet, so it follows them to any computer.
 // A copy is kept in the browser too, so nothing is lost if the connection drops.
 const localKey = (username) => 'progress-' + username;
@@ -106,6 +113,7 @@ export async function getProgress({ token, username }) {
   try {
     const r = await post({ action: 'progress', token });
     if (!r.ok) return local;
+    keepAccess(username, r.access);
     const remote = r.progress || {};
     return (remote.updated || 0) >= (local.updated || 0) ? remote : local;
   } catch { return local; }

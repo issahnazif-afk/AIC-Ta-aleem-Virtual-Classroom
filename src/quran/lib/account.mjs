@@ -62,7 +62,7 @@ const lastSent = () => { try { return sessionStorage.getItem(SENT) || ''; } catc
 const markSent = (s) => { try { sessionStorage.setItem(SENT, s); } catch {} };
 
 async function signedIn(r) {
-  const a = { username: r.username, name: r.name, gender: r.gender, token: r.token, demo: !!r.demo };
+  const a = { username: r.username, name: r.name, gender: r.gender, token: r.token, demo: !!r.demo, plan: r.plan || 'free', access: r.access || { access: 'full' } };
   // the account's own bookmarks and settings replace whatever another person left on this device
   if (!a.demo) {
     try {
@@ -143,4 +143,19 @@ export async function familyCall(action, extra = {}) {
   } catch {
     return { ok: false, message: OFFLINE };
   }
+}
+
+// Subscriptions (apps-script/Code.gs, adultAccess): the Quran Library's study tools need Plus or Family once the
+// adults' switch is On. 'full' unless the server says otherwise (so a lost connection never locks anyone out).
+export const locked = () => me()?.access?.access === 'free';
+export async function refreshAccess() {
+  const a = me();
+  if (!a || a.demo) return a;
+  try {
+    if (sessionStorage.getItem('ql-access-checked') === a.username) return a;
+    const r = await post({ action: 'adult-access', token: a.token }, { timeout: 15000 });
+    if (r.ok) { a.plan = r.plan; a.access = r.access; keep(a); sessionStorage.setItem('ql-access-checked', a.username); }
+    else if (r.error === 'signed-out') expired();
+  } catch {}
+  return me();
 }
