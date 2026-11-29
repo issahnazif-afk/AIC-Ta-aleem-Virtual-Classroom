@@ -201,14 +201,14 @@ body.cr { font-family: var(--font-ui); background: var(--bg); color: var(--ink);
    readable on every paper. The list and names are in src/lib/themes.mjs. */
 body[data-paper] { --q-ink: var(--ink); }
 body[data-paper="cream"] { --paper: #FFFBF0; --paper-line: #B99A5B; --paper-ink: #6E5420; --q-ink: #1A1A17; }
-body[data-paper="white"] { --paper: #FFFFFF; --paper-line: #B8963E; --paper-ink: #5E4A1E; --q-ink: #111111; }
+body[data-paper="white"] { --paper: #FFFFFF; --paper-line: #D4D4D4; --paper-ink: #525252; --q-ink: #0A0A0A; }
 body[data-paper="sepia"] { --paper: #F0E0C0; --paper-line: #9C7633; --paper-ink: #5B3F17; --q-ink: #2A1C0C; }
 body[data-paper="green"] { --paper: #E6F1E8; --paper-line: #5E8F6C; --paper-ink: #2E5A3C; --q-ink: #12241A; }
 body[data-paper="blue"] { --paper: #E4EEF8; --paper-line: #5C7FA8; --paper-ink: #24456E; --q-ink: #0F1E33; }
 body[data-paper="contrast"] { --paper: #FFFFFF; --paper-line: #000000; --paper-ink: #000000; --q-ink: #000000; --q-bold: .022em; }
 body[data-paper="yellow"] { --paper: #000000; --paper-line: #FFE95C; --paper-ink: #FFE95C; --q-ink: #FFE95C; --marker: #FFE95C; --q-bold: .018em; }
 body[data-paper="cb"] { --paper: #FFFBF0; --paper-line: #B99A5B; --paper-ink: #6E5420; --q-ink: #1A1A17; }
-body[data-paper="night"] { --paper: #14201A; --paper-line: #9A7F45; --paper-ink: #D8C38E; --q-ink: #EEE7D4; --marker: #D8B867; }
+body[data-paper="night"] { --paper: #0A0A0A; --paper-line: #3A3A3A; --paper-ink: #A3A3A3; --q-ink: #EDEDED; --marker: #D4D4D4; }
 /* the marks: read (--good), mistake (--bad), hint (--gold), the word being read (--accent) */
 body[data-paper="sepia"] :is(.stage, .legend) { --good: #0F6E42; --bad: #A3221A; --gold: #7A4E0C; }
 body[data-paper="blue"] :is(.stage, .legend) { --good: #0E6B3E; --bad: #A61E1E; --gold: #7A4E0C; --accent: #2C5C9A; --accent-soft: #CFE0F3; }

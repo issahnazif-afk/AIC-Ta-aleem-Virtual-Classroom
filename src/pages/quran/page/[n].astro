@@ -81,7 +81,77 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
     body.focus .mushaf-v2 .paper { max-height: calc(100vh - 16px); }
     .mushaf-v2 .exit-focus { position: fixed; top: 10px; left: 10px; z-index: 40; display: none; }
     body.focus .mushaf-v2 .exit-focus { display: inline-flex; }
+
+    /* ── The reader (chosen design "E", after Vercel's Geist): the page is plain white with black text, or black with
+       white text; no paper tint, frame or shadow. One page; on a laptop it is set at a large size the reader chooses
+       (A− / A+) and scrolls; on a phone the whole page fits the screen as before. Pages turn with a real page curl
+       that follows the finger. ── */
+    html.ereader {
+      --e-bg: #FFFFFF; --e-fg: #0A0A0A; --e-muted: #666666; --e-border: #EBEBEB; --e-soft: #F5F5F5;
+      --e-tool: #0A0A0A; --e-tool-fg: #EDEDED; --e-accent: #0068D6; --e-hl: #E6F0FF;
+      --paper: var(--e-bg); --paper-line: var(--e-border); --paper-ink: var(--e-muted); --marker: var(--e-fg); --q-ink: var(--e-fg);
+    }
+    @media (prefers-color-scheme: dark) { html.ereader:not([data-theme="light"]):not([data-paper="white"]):not([data-paper="contrast"]) { --e-bg: #0A0A0A; --e-fg: #EDEDED; --e-muted: #A1A1A1; --e-border: #2E2E2E; --e-soft: #1A1A1A; --e-tool: #EDEDED; --e-tool-fg: #0A0A0A; --e-accent: #52A8FF; --e-hl: rgba(82, 168, 255, .2); } }
+    html.ereader[data-theme="dark"]:not([data-paper="white"]):not([data-paper="contrast"]), html.ereader[data-paper="night"] { --e-bg: #0A0A0A; --e-fg: #EDEDED; --e-muted: #A1A1A1; --e-border: #2E2E2E; --e-soft: #1A1A1A; --e-tool: #EDEDED; --e-tool-fg: #0A0A0A; --e-accent: #52A8FF; --e-hl: rgba(82, 168, 255, .2); --paper: var(--e-bg); --q-ink: var(--e-fg); --marker: var(--e-fg); --paper-line: var(--e-border); --paper-ink: var(--e-muted); }
+    html.ereader body, html.ereader[data-app] body { background: var(--e-bg) !important; color: var(--e-fg); }
+    html.ereader .mushaf-v2 .paper.mp { background: var(--e-bg) !important; color: var(--e-fg); border: 0 !important; box-shadow: none !important; border-radius: 0; }
+    html.ereader .paper.mp::before, html.ereader .paper.mp::after, html.ereader .mp .mp-banner::before, html.ereader .mp .mp-banner::after { content: none !important; display: none !important; }
+    html.ereader .mp .mp-head { border-bottom: 0; font-family: 'Noto Naskh Arabic', var(--font-ar-ui); font-size: 14px; color: var(--e-muted); }
+    html.ereader .mp .mp-banner { border: 1px solid var(--e-border) !important; border-radius: 8px !important; background: var(--e-soft) !important; box-shadow: none !important; color: var(--e-fg); margin: .2em 0; font-size: .74em; line-height: 2.2; }
+    html.ereader .mp .mp-folio { border: 0; box-shadow: none; color: var(--e-muted); font-family: 'Noto Naskh Arabic', var(--font-ar-ui); }
+    html.ereader .mp .mp-lines { color: var(--e-fg) !important; }
+    html.ereader .mp .mk { color: var(--e-fg); opacity: .72; }
+    html.ereader .mushaf-v2 .mp-line .playing { background: transparent; color: var(--e-accent); }
+    html.ereader .mushaf-v2 .mp-line .word-on { background: var(--e-hl); box-shadow: none; color: var(--e-accent); }
+    html.ereader .mushaf-v2 .mp-line .sel { background: var(--e-soft); }
+    html.ereader .mushaf-v2 .info { background: var(--e-bg); border: 1px solid var(--e-border); box-shadow: none; }
+    html.ereader .mushaf-v2 .bar { background: var(--e-bg); border-bottom: 1px solid var(--e-border); font-family: Geist, var(--font-ui); }
+    html.ereader .mushaf-v2 .bar .btn { border-radius: 6px; border: 1px solid var(--e-border); background: var(--e-bg); color: var(--e-fg); box-shadow: none; min-height: 36px; font-weight: 500; }
+    html.ereader .mushaf-v2 .bar .btn-primary { background: var(--e-fg); color: var(--e-bg); border-color: var(--e-fg); }
+    html.ereader .mushaf-v2 .hintline { color: var(--e-muted); }
+    /* app: the top bar and the controls take the reader's colours; the controls are a black toolbar */
+    html.ereader[data-app] .appbar { background: var(--e-bg) !important; color: var(--e-fg) !important; border-bottom: 1px solid var(--e-border) !important; }
+    html.ereader[data-app] .appbar :is(a, button) { color: var(--e-fg) !important; }
+    html.ereader[data-app] .appbar .ab-card { background: var(--e-bg) !important; border-color: var(--e-border) !important; font-family: Geist, var(--font-ui); }
+    html.ereader[data-app] .appbar .ab-text b { color: var(--e-fg) !important; }
+    html.ereader[data-app] .appbar .ab-text span { color: var(--e-muted) !important; }
+    html.ereader[data-app] .appbar .ab-mark { color: var(--e-border) !important; }
+    html.ereader[data-app] .appbar .ab-mark[aria-pressed="true"] { color: var(--e-fg) !important; }
+    html.ereader[data-app] .app-dock { background: var(--e-tool) !important; color: var(--e-tool-fg); border-top: 0 !important; font-family: Geist, var(--font-ui); }
+    html.ereader .app-dock :is(.pill, .qp, .dk-btn) { background: transparent !important; color: var(--e-tool-fg) !important; border: 1px solid color-mix(in srgb, var(--e-tool-fg) 22%, transparent) !important; box-shadow: none !important; }
+    html.ereader .app-dock :is(.pill, .qp)[aria-pressed="true"] { background: var(--e-tool-fg) !important; color: var(--e-tool) !important; }
+    html.ereader .app-dock .dk-btn:disabled { opacity: .35; }
+    html.ereader .app-dock .fab { background: var(--e-tool-fg) !important; color: var(--e-tool) !important; box-shadow: none !important; }
+    html.ereader .app-dock :is(.dock-hint, .dock-l, .dock-r) { color: color-mix(in srgb, var(--e-tool-fg) 60%, transparent) !important; }
+    html.ereader .mushaf-v2 .trbox { background: var(--e-bg); color: var(--e-fg); border: 1px solid var(--e-border); box-shadow: 0 8px 24px rgba(0, 0, 0, .1); }
+    /* text size (laptops and tablets in landscape) */
+    .esize { display: none; align-items: center; gap: 4px; }
+    html.ereader.ebig .esize { display: inline-flex; }
+    .esize button { min-width: 36px; height: 34px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--e-border); background: var(--e-bg); color: var(--e-fg); font: 600 14px Geist, var(--font-ui); cursor: pointer; }
+    .esize b { min-width: 40px; text-align: center; font: 500 12.5px 'Geist Mono', ui-monospace, monospace; color: var(--e-muted); }
+    .app-dock .esize button { background: transparent; color: var(--e-tool-fg); border-color: color-mix(in srgb, var(--e-tool-fg) 22%, transparent); }
+    .app-dock .esize b { color: color-mix(in srgb, var(--e-tool-fg) 60%, transparent); }
+    /* one large page on a laptop: the page is as wide as its longest line at the chosen size, and scrolls */
+    html.ereader .mushaf-v2 .spread { -webkit-user-select: none; user-select: none; }
+    html.ereader.ebig .mushaf-v2 .spread { position: relative; perspective: 3200px; padding: 18px 16px 40px; }
+    html.ereader.ebig .mushaf-v2 .paper.mp { flex: none !important; aspect-ratio: auto !important; max-width: none !important; min-height: 0 !important; padding: 10px 0 24px !important; }
+    html.ereader.ebig .mushaf-v2 .paper.partner { display: none !important; }
+    html.ereader.ebig[data-app] .mushaf-v2 .spread { padding-bottom: 150px; }
+    html.ereader.ebig[data-app] .app-dock { left: 50%; right: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(820px, calc(100vw - 24px)); border-radius: 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, .22); }
+    html.ereader.ebig .app-dock .dock-top { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
+    html.ereader.ebig .app-dock .dock-hint { display: none; }
+    /* the page curl */
+    .eleaf { position: absolute; z-index: 6; transform-style: preserve-3d; transform-origin: right center; will-change: transform; pointer-events: none; }
+    .eface { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--e-bg);
+      box-shadow: 0 0 calc(var(--lift, 0) * 44px) rgba(0, 0, 0, calc(var(--lift, 0) * .22)); }
+    .eface > .paper { width: 100% !important; height: 100%; }
+    .eface.eback { transform: rotateY(180deg); background: var(--e-soft); }
+    .eface i { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, rgba(0, 0, 0, calc(var(--lift, 0) * .16)), transparent 35%, rgba(255, 255, 255, calc(var(--lift, 0) * .2)) 75%, rgba(0, 0, 0, calc(var(--lift, 0) * .12))); }
+    .eunder { position: absolute; z-index: 5; pointer-events: none; }
+    .eunder > .paper { width: 100% !important; height: 100%; }
   </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&family=Noto+Naskh+Arabic:wght@500;600&display=swap" />
 
   <div class="mushaf-v2" id="mushaf" data-n={n} data-total={total} data-right={right}>
     <div class="bar">
@@ -95,7 +165,8 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
         {n > 1 ? <a class="btn" href={u(`page/${n - 1}/`)} rel="prev" id="go-prev" aria-label="Previous page">Previous →</a> : <span class="btn" aria-disabled="true">Previous →</span>}
         <span class="muted" id="where">{enNames}, juz {here.layout.juz}</span>
         <span class="spacer"></span>
-        <label class="control" style="min-height:44px"><input type="checkbox" id="spread" style="width:18px;height:18px" /> Two pages</label>
+        <label class="control" style="min-height:44px" hidden><input type="checkbox" id="spread" style="width:18px;height:18px" /> Two pages</label>
+        <span class="esize" role="group" aria-label="Text size"><button type="button" data-sz="-1" aria-label="Smaller text">A−</button><b class="sz-l">40px</b><button type="button" data-sz="1" aria-label="Larger text">A+</button></span>
         <button class="btn" type="button" id="focus">Focus mode</button>
         <button class="btn btn-primary" type="button" id="play-page">Play page</button>
       </div>
@@ -156,6 +227,7 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
       <div class="qpills" id="dk-pills"></div>
       <button type="button" class="qp" id="dk-tr" aria-pressed="false" hidden>Translation</button>
       <button type="button" class="qp" id="dk-off" aria-pressed="false" hidden>Save offline</button>
+      <span class="esize" role="group" aria-label="Text size"><button type="button" data-sz="-1" aria-label="Smaller text">A−</button><b class="sz-l">40px</b><button type="button" data-sz="1" aria-label="Larger text">A+</button></span>
       <span class="dock-hint" id="dk-hint">Swipe right for the next page</span>
     </div>
     <div class="dock-main">
@@ -188,7 +260,6 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
     import { offlineButton } from '../../../quran/lib/offline-audio.mjs';
     import { wordCard } from '../../../quran/lib/word-audio.mjs';
     import { buildPaper, fitPaper, arNum } from '../../../quran/lib/mushaf.mjs';
-    import { attachSwipe } from '../../../quran/lib/swipe.mjs';
     import { dwell } from '../../../quran/lib/reading.mjs';
     import { u } from '../../../quran/lib/url.mjs';
     import { fullPage, mistakesSheet, trayPills } from '../../../quran/lib/fullpage.mjs';
@@ -204,24 +275,49 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
     const riwayah = () => document.documentElement.dataset.riwayah || 'hafs';
     const rightOf = (p) => (p % 2 ? p : p - 1);
 
-    // ── two-page spreads on wide screens ──────────────────────
-    spreadToggle.checked = store.get('spread', true);
-    // The app's full-page view is Madani Classic: one standard 15-line page, always whole on the screen and as large
-    // as the screen allows, on a phone, a tablet or a laptop alike (no two-page spread)
-    const full = document.documentElement.dataset.app === '1';
-    if (full) fullPage({ stage: box, bottoms: ['#dock'] });
-    const spreading = () => wide.matches && !full && spreadToggle.checked;
-    function applySpread() {
-      root.classList.toggle('can-spread', !full && spreadToggle.checked);
-      spreadToggle.closest('label').hidden = !wide.matches;
-      render(n, 0);
-    }
-    spreadToggle.addEventListener('change', () => { store.set('spread', spreadToggle.checked); applySpread(); });
-    wide.addEventListener?.('change', applySpread);
+    // ── one page ──────────────────────────────────────────────
+    // Readers found the two-page spread and the small fitted text hard on the eyes. Every screen now shows one page.
+    // On a laptop (or a tablet held sideways) the page is set at a large size the reader chooses and scrolls; on a
+    // phone the app's full-page view still fits the whole page on the screen (Madani Classic).
+    const html = document.documentElement;
+    html.classList.add('ereader');
+    const big = () => innerWidth >= 900;
+    html.classList.toggle('ebig', big());
+    const full = html.dataset.app === '1';
+    if (full && !big()) fullPage({ stage: box, bottoms: ['#dock'] });
+    const spreading = () => false;
+    spreadToggle.closest('label').hidden = true;
+    root.classList.remove('can-spread');
 
-    function fitAll() { box.querySelectorAll('.paper').forEach((p) => { if (p.offsetParent) fitPaper(p); }); }
+    // text size, A− / A+ (kept on this device)
+    const SIZES = [28, 32, 36, 40, 44, 48, 52];
+    let si = Math.min(SIZES.length - 1, Math.max(0, Number(store.get('esize', 3))));
+    const showSize = (fs) => document.querySelectorAll('.esize .sz-l').forEach((b) => (b.textContent = `${Math.round(fs)}px`));
+    // the page as wide as its longest line at the chosen size (smaller only if the screen is too narrow for it)
+    function sizePage(paper) {
+      const lines = paper.querySelector('.mp-lines');
+      if (!lines) return;
+      let fs = SIZES[si];
+      paper.style.setProperty('--mfs', `${fs}px`);
+      paper.querySelectorAll('.mp-line').forEach((l) => { l.style.fontSize = ''; });
+      lines.classList.add('mp-measure');
+      let widest = Math.max(1, ...[...lines.querySelectorAll('.mp-line:not(.mp-banner)')].map((l) => l.scrollWidth));
+      lines.classList.remove('mp-measure');
+      const room = Math.min(innerWidth - 120, 1500);
+      if (widest > room) { fs *= room / widest; widest = room; paper.style.setProperty('--mfs', `${fs}px`); }
+      paper.style.setProperty("width", `${Math.ceil(widest * 1.02)}px`, "important");   // (the app view sizes pages with !important rules)
+      showSize(fs);
+    }
+    const fitOne = (p) => (big() ? sizePage(p) : fitPaper(p));
+    document.querySelectorAll('.esize [data-sz]').forEach((b) => b.addEventListener('click', () => {
+      si = Math.min(SIZES.length - 1, Math.max(0, si + Number(b.dataset.sz)));
+      store.set('esize', si);
+      fitAll();
+    }));
+
+    function fitAll() { box.querySelectorAll('.paper').forEach((p) => { if (p.offsetParent) fitOne(p); }); }
     let rt;
-    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fitAll, 150); });
+    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { html.classList.toggle('ebig', big()); fitAll(); }, 150); });
 
     // ── drawing pages in the browser, so turning is instant ───
     async function papersFor(p) {
@@ -238,22 +334,69 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
       }).catch(() => {});
     }
 
+    // ── the page curl ─────────────────────────────────────────
+    // The mushaf reads right to left: the page lifts at its left edge and turns over the spine on its right.
+    // Going forward, the page on screen is the leaf and the next page lies beneath it; going back, the previous
+    // page comes back over the top (the same leaf, played in reverse).
+    const rectOf = (el) => ({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight });
+    const place = (el, r) => Object.assign(el.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    function leaf(front) {
+      const lf = document.createElement('div'); lf.className = 'eleaf';
+      const f = document.createElement('div'); f.className = 'eface';
+      const b = document.createElement('div'); b.className = 'eface eback';
+      f.append(front, document.createElement('i')); b.append(document.createElement('i'));
+      lf.append(f, b);
+      return lf;
+    }
+    // start a turn to page p: the new page goes on screen at once (sized), the old one becomes the leaf or the under page
+    async function beginTurn(p, dir) {
+      const old = box.querySelector('.paper:not(.partner)');
+      const was = old && old.offsetParent ? rectOf(old) : null;
+      const papers = await papersFor(p);
+      const prevN = n;
+      box.replaceChildren(...papers);
+      await Promise.all(papers.filter((x) => x.offsetParent).map((x) => fitOne(x)));
+      n = p;
+      const fresh = papers[0];
+      if (!was || reduceMotion || !dir) return { done: () => {}, cancel: null, pose: () => {}, dir };
+      let lf, under = null;
+      if (dir > 0) {
+        lf = leaf(old); place(lf, was); box.append(lf);
+      } else {
+        under = document.createElement('div'); under.className = 'eunder'; under.append(old); place(under, was); box.append(under);
+        lf = leaf(fresh.cloneNode(true)); place(lf, rectOf(fresh)); box.append(lf);
+        fresh.style.visibility = 'hidden';   // (after the copy, so the leaf itself shows)
+      }
+      const pose = (k) => {
+        const a = dir > 0 ? k : 1 - k;
+        lf.style.transform = `rotateY(${(180 * a).toFixed(2)}deg)`;
+        lf.style.setProperty('--lift', Math.sin(Math.PI * a).toFixed(3));
+      };
+      pose(0);
+      return {
+        dir, pose,
+        done: () => { lf.remove(); under?.remove(); fresh.style.visibility = ''; },
+        cancel: async () => { lf.remove(); under?.remove(); n = prevN; box.replaceChildren(old); fitOne(old); },
+      };
+    }
+    function animateTurn(t, from, to, ms) {
+      return new Promise((res) => {
+        if (reduceMotion) { t.pose(to); return res(); }
+        const t0 = performance.now(), dur = Math.max(140, ms * Math.abs(to - from));
+        const ease = (x) => 1 - Math.pow(1 - x, 3);
+        const frame = (now) => { const x = Math.min(1, (now - t0) / dur); t.pose(from + (to - from) * ease(x)); if (x < 1) requestAnimationFrame(frame); else res(); };
+        requestAnimationFrame(frame);
+      });
+    }
+
     let busy = false;
     async function render(p, dir) {
       if (busy) return;
       busy = true;
       try {
-        const papers = await papersFor(p);
-        n = p;
-        if (dir && !reduceMotion) {
-          box.classList.add('settle');
-          box.style.transform = `translateX(${dir > 0 ? 40 : -40}px)`;   // RTL: the next page comes in from the left
-          box.style.opacity = '0';
-        }
-        box.replaceChildren(...papers);
-        await Promise.all(papers.filter((x) => x.offsetParent).map((x) => fitPaper(x)));
-        requestAnimationFrame(() => { box.style.transform = ''; box.style.opacity = ''; });
-        setTimeout(() => box.classList.remove('settle'), 260);
+        const t = await beginTurn(p, dir);
+        if (t.cancel) { await animateTurn(t, 0, 1, 700); t.done(); }
+        if (dir && big()) scrollTo({ top: 0 });
         afterRender();
       } finally { busy = false; }
     }
@@ -304,7 +447,53 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
       if (e.key === 'Escape' && document.body.classList.contains('focus')) setFocus(false);
     });
     // the page follows your finger or mouse; let go past a short distance and it turns
-    attachSwipe(box, { target: box, onSwipe: (d) => go(d) });
+    // the page follows the finger (or mouse) as it turns; let go past a third of the way, or flick, and it turns over
+    box.style.touchAction = 'pan-y';
+    let drag = null, dragged = false;
+    box.addEventListener('pointerdown', (e) => {
+      if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      drag = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, k: 0, v: 0, last: [e.clientX, performance.now()], t: null };
+      dragged = false;
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on) {
+        if (Math.abs(dx) + Math.abs(dy) < 10) return;
+        if (Math.abs(dx) < Math.abs(dy) * 1.2) { drag = null; return; }
+        const dir = dx > 0 ? 1 : -1;               // right to left: pulling to the right brings the next page
+        const target = n + dir;
+        if (target < 1 || target > total) { drag = null; return; }
+        drag.on = true; drag.dir = dir; dragged = true; busy = true;
+        try { box.setPointerCapture(e.pointerId); } catch {}
+        const d = drag;
+        beginTurn(target, dir).then((t) => { d.t = t; if (drag === d) t.pose(d.k); else settle(d); });
+      }
+      e.preventDefault();
+      const w = box.querySelector('.paper')?.offsetWidth || box.clientWidth;
+      drag.k = Math.min(1, Math.max(0, (dx * drag.dir) / (w * 1.1)));
+      const now = performance.now();
+      drag.v = (e.clientX - drag.last[0]) / Math.max(1, now - drag.last[1]);
+      drag.last = [e.clientX, now];
+      drag.t?.pose(drag.k);
+    });
+    async function settle(d) {
+      if (!d.t) return;                              // still drawing the page: settle() runs again when it is ready
+      const turn = d.k > 0.33 || d.v * d.dir > 0.5;
+      if (!d.t.cancel) { afterRender(); busy = false; return; }
+      if (turn) { await animateTurn(d.t, d.k, 1, 560); d.t.done(); afterRender(); if (big()) scrollTo({ top: 0 }); }
+      else { await animateTurn(d.t, d.k, 0, 380); await d.t.cancel(); }
+      busy = false;
+    }
+    const release = (e) => {
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+      const d = drag; drag = null;
+      if (d.on) settle(d);
+    };
+    box.addEventListener('pointerup', release);
+    box.addEventListener('pointercancel', release);
+    // a drag should not also count as a tap on a word
+    box.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
 
     // ── focus mode ────────────────────────────────────────────
     function setFocus(on) {
@@ -355,7 +544,7 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
       const p = sura.ayahs[a - 1].page;
       if (p !== n) await render(p, p > n ? 1 : -1);
       select(`${s}:${a}`);
-      if (!full) box.querySelector(`[data-k="${s}:${a}"]`)?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+      if (!full || big()) box.querySelector(`[data-k="${s}:${a}"]`)?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
     });
     document.addEventListener('ql:script', () => render(n, 0));
     document.addEventListener('ql:riwayah', () => render(n, 0));
@@ -489,7 +678,7 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
         const elk = box.querySelector(`.playing`);
         if (!elk) return;
         const r = elk.getBoundingClientRect(), bottom = innerHeight - (document.getElementById('dock')?.offsetHeight ?? 0) - 16;
-        if (!full && (r.top < 70 || r.bottom > bottom)) scrollBy({ top: r.top - innerHeight * 0.3, behavior: reduceMotion ? 'auto' : 'smooth' });
+        if ((!full || big()) && (r.top < 70 || r.bottom > bottom)) scrollBy({ top: r.top - innerHeight * 0.3, behavior: reduceMotion ? 'auto' : 'smooth' });
       });
       const [s, a] = key.split(':').map(Number);
       const sura = await getJson(`surah/${pad(s)}.json`);
@@ -507,14 +696,14 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
     (async () => {
       const k = new URLSearchParams(location.search).get('k');
       // The first page is already in the HTML; redraw it only if it needs tajweed colours or the second page.
-      root.classList.toggle('can-spread', !full && spreadToggle.checked);
-      spreadToggle.closest('label').hidden = !wide.matches;
+      try { await document.fonts.load(`40px "KFGQPC Hafs"`); } catch {}   // measure the lines in the Qur'an font, not a fallback
+      document.fonts?.ready.then(() => fitAll(), () => {});
       if (script() === 'tajweed' || riwayah() !== 'hafs' || spreading()) await render(n, 0);
       else { fitAll(); afterRender(); }
       if (k) {
         await select(k);
         // in the app, opening at your place should not cover the page with a panel
-        if (document.documentElement.dataset.app === '1') { info.hidden = true; mark('sel', null); }
+        if (document.documentElement.dataset.app === "1") { info.hidden = true; mark("sel", null); if (big()) box.querySelector(`[data-k="${k}"]`)?.scrollIntoView({ block: "center" }); }
         else box.querySelector(`[data-k="${k}"]`)?.scrollIntoView({ block: 'center' });
       }
     })();

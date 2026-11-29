@@ -29,6 +29,10 @@ Read `docs/DESIGN_SYSTEM.md` and follow it. In short:
   (Levels 1 and 2: bright picture tiles, sound and bounce). Keep both; see the design guide.
 - No glass, emoji icons, glowing effects or "AI template" card grids in either style.
 - The home shows tiles only; details appear after a tile is opened.
+- The Qur'an reading page (/quran/page/, Mushaf and Listen) uses the reader chosen in November 2026 (design "E", after
+  Vercel's Geist): plain white with black text or black with white text, one page (no two-page spread), A− / A+ text
+  size on laptops, and a page curl that follows the finger. Reading themes are only Light, Dark and High contrast:
+  no cream, sepia, tinted or colour-blind papers.
 
 ## Religious content
 

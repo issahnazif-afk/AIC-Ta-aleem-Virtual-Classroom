@@ -50,7 +50,7 @@ const levels = [
   <link rel="preload" href={u('fonts/UthmanicHafs_V22.ttf')} as="font" type="font/ttf" crossorigin />
   <style is:inline set:html={`@font-face{font-family:"KFGQPC Hafs";src:url("${u('fonts/UthmanicHafs_V22.ttf')}") format("truetype");font-display:swap}`}></style>
 </head>
-<body class="cr" data-paper="cream" data-log-url={cfg.classLogUrl} data-local-asr={meta.localAsr ? '1' : ''} data-default-reciter={cfg.defaultReciter} data-surahs={JSON.stringify(meta.surahs.map(({ n, ar, en, ayahs }) => ({ n, ar, en, ayahs })))}>
+<body class="cr" data-paper="white" data-log-url={cfg.classLogUrl} data-local-asr={meta.localAsr ? '1' : ''} data-default-reciter={cfg.defaultReciter} data-surahs={JSON.stringify(meta.surahs.map(({ n, ar, en, ayahs }) => ({ n, ar, en, ayahs })))}>
 
   <!-- 1 · sign in ─────────────────────────────────────────── -->
   <section class="screen signin ln" id="s-signin" aria-labelledby="ln-h">
@@ -1878,7 +1878,7 @@ const levels = [
     }
     document.querySelectorAll('.paper-pick [data-paper]').forEach((b) => b.addEventListener('click', () => setPaper(b.dataset.paper)));
     document.querySelectorAll('.paper-pick [data-bold]').forEach((b) => b.addEventListener('click', () => setBold(!body.hasAttribute('data-bold'))));
-    setPaper(store.get('paper', 'cream') || 'cream');
+    setPaper(store.get("paper", "white") || "white");
     setBold(!!store.get('bold', ''));
 
     // ── how the Sheikh reads the letters ──

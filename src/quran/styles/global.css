@@ -15,9 +15,9 @@
   --gold-light: #DCC48E;
   --gold-text: #7A6232;
   --marker: #7A6232;
-  --paper: #FFFDF7;
-  --paper-line: #D9D1BC;
-  --paper-ink: #5E4A1E;
+  --paper: #FFFFFF;
+  --paper-line: #E0E0E0;
+  --paper-ink: #525252;
   --mark: #F3E3B5;
   --arabic-size: 32px;
   --r-control: 8px; --r-surface: 14px; --r-panel: 18px; --r-tag: 6px;
@@ -33,16 +33,16 @@
   :root:not([data-theme="light"]) {
     --bg: #0F1A16; --surface: #16241F; --ink: #ECE8DC; --muted: #B4BBB0; --line: #2A3A33;
     --field: #3D4F47; --accent: #DCC48E; --accent-ink: #0F2A22; --accent-soft: #22332C;
-    --accent-strong: #EBD9AE; --marker: #DCC48E; --gold-text: #DCC48E; --paper: #1B2420; --paper-line: #3A4A42;
-    --paper-ink: #E2C98F; --mark: #5B4A1A; color-scheme: dark;
+    --accent-strong: #EBD9AE; --marker: #DCC48E; --gold-text: #DCC48E; --paper: #0A0A0A; --paper-line: #333333;
+    --paper-ink: #A3A3A3; --mark: #5B4A1A; color-scheme: dark;
     --chrome: #16241F; --chrome-line: #2A3A33; --chrome-card: #1E2E28; --chrome-card-line: #33443C; --chrome-ink: #ECE8DC; --pill: #22332C; --pill-ink: #ECE8DC;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0F1A16; --surface: #16241F; --ink: #ECE8DC; --muted: #B4BBB0; --line: #2A3A33;
   --field: #3D4F47; --accent: #DCC48E; --accent-ink: #0F2A22; --accent-soft: #22332C;
-  --accent-strong: #EBD9AE; --marker: #DCC48E; --gold-text: #DCC48E; --paper: #1B2420; --paper-line: #3A4A42;
-  --paper-ink: #E2C98F; --mark: #5B4A1A; color-scheme: dark;
+  --accent-strong: #EBD9AE; --marker: #DCC48E; --gold-text: #DCC48E; --paper: #0A0A0A; --paper-line: #333333;
+  --paper-ink: #A3A3A3; --mark: #5B4A1A; color-scheme: dark;
   --chrome: #16241F; --chrome-line: #2A3A33; --chrome-card: #1E2E28; --chrome-card-line: #33443C; --chrome-ink: #ECE8DC; --pill: #22332C; --pill-ink: #ECE8DC;
 }
 
@@ -311,14 +311,14 @@ html.qfocus .practice .toolbar { top: 0; }
    the colours of the reading marks together, so the marks stay readable on every paper. With no theme chosen
    the page follows the light or dark site theme as before. The list and names are in src/lib/themes.mjs. */
 :root[data-paper="cream"] { --paper: #FFFBF0; --paper-line: #C29F4B; --paper-ink: #6E5420; --q-ink: #1A1A17; --marker: #A8792A; }
-:root[data-paper="white"] { --paper: #FFFFFF; --paper-line: #B8963E; --paper-ink: #5E4A1E; --q-ink: #111111; --marker: #A8792A; }
+:root[data-paper="white"] { --paper: #FFFFFF; --paper-line: #D4D4D4; --paper-ink: #525252; --q-ink: #0A0A0A; --marker: #0A0A0A; }
 :root[data-paper="sepia"] { --paper: #F0E0C0; --paper-line: #9C7633; --paper-ink: #5B3F17; --q-ink: #2A1C0C; --marker: #8A5F20; }
 :root[data-paper="green"] { --paper: #E6F1E8; --paper-line: #5E8F6C; --paper-ink: #2E5A3C; --q-ink: #12241A; --marker: #4E7A5B; }
 :root[data-paper="blue"] { --paper: #E4EEF8; --paper-line: #5C7FA8; --paper-ink: #24456E; --q-ink: #0F1E33; --marker: #3E6492; }
 :root[data-paper="contrast"] { --paper: #FFFFFF; --paper-line: #000000; --paper-ink: #000000; --q-ink: #000000; --marker: #000000; --q-bold: .022em; }
 :root[data-paper="yellow"] { --paper: #000000; --paper-line: #FFE95C; --paper-ink: #FFE95C; --q-ink: #FFE95C; --marker: #FFE95C; --q-bold: .018em; }
 :root[data-paper="cb"] { --paper: #FFFBF0; --paper-line: #C29F4B; --paper-ink: #6E5420; --q-ink: #1A1A17; --marker: #A8792A; }
-:root[data-paper="night"] { --paper: #14201A; --paper-line: #9A7F45; --paper-ink: #D8C38E; --q-ink: #EEE7D4; --marker: #D8B867; }
+:root[data-paper="night"] { --paper: #0A0A0A; --paper-line: #3A3A3A; --paper-ink: #A3A3A3; --q-ink: #EDEDED; --marker: #D4D4D4; }
 /* the reading surfaces take the theme's ink and marks: read (--good), mistake (--bad), hint (--gold), live word (--accent) */
 html[data-paper] :is(.paper, .mp, .surah-page .ayah, .surah-page .bism) { --ink: var(--q-ink); --muted: color-mix(in srgb, var(--q-ink) 62%, var(--paper)); background-color: var(--paper); color: var(--q-ink); border-color: var(--paper-line); }
 html[data-paper]:root .mp .mp-lines { color: var(--q-ink); }
