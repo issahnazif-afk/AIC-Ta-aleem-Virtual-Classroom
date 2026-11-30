@@ -303,6 +303,8 @@ function openStudent(username) {
   st.append(chips);
   box.append(sec('Give a class star', st));
 
+  box.append(sec('Parent link', parentLinkBox(s)));
+
   // password reset
   const form = el('form', 'sd-form');
   const inp = el('input', 'field'); inp.placeholder = 'Temporary password'; inp.minLength = 6; inp.required = true; inp.autocomplete = 'off';
@@ -322,6 +324,69 @@ function openStudent(username) {
   box.append(sec('Password', pw));
   $('student').showModal();
 }
+// the family's private link to this child's week: make, copy or share, replace, turn off
+function parentLinkBox(s) {
+  const box = el('div', 'pl'), note = el('p', 'empty'), row = el('div', 'sd-row'), msg = el('p', 'tc-msg');
+  msg.setAttribute('role', 'status');
+  const name = first(s.name);
+  const fmtUntil = (t) => new Date(t).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
+  const btn = (text, cls = 'btn tc-ghost') => { const b = el('button', cls, text); b.type = 'button'; return b; };
+  const say = (text, kind = '') => { msg.className = 'tc-msg ' + kind; msg.textContent = text; };
+  let link = '';
+  const greeting = () => `Assalamu alaykum. Here is ${name}’s private Ta’aleem page from ${data.className}. It shows what ${name} practised this week and what to practise together at home. Please keep this link private.`;
+
+  function draw() {
+    row.replaceChildren();
+    if (!s.parentLink) {
+      note.textContent = `Send ${name}’s family a private link to their child’s week. No account or password is needed. The link shows only ${name}, cannot change anything, and works for about four months.`;
+      const make = btn('Make parent link', 'btn btn-primary');
+      make.onclick = () => get(false, make);
+      row.append(make);
+      return;
+    }
+    note.textContent = `${name}’s family has a private link. It works until ${fmtUntil(s.parentLink)}.`;
+    const copy = btn('Copy link'), whole = btn('Copy message for parents'), share = btn('Share…'), renew = btn('Make a new link'), off = btn('Turn off');
+    copy.onclick = async () => { if (await ensure(copy)) copyText(link, 'Link copied. Paste it into a message to the family.'); };
+    whole.onclick = async () => { if (await ensure(whole)) copyText(`${greeting()}\n${link}`, 'Message copied, with the link.'); };
+    share.hidden = !navigator.share;
+    share.onclick = async () => { if (await ensure(share)) navigator.share({ title: `${name} on Ta’aleem`, text: greeting(), url: link }).catch(() => {}); };
+    renew.onclick = async () => {
+      if (!confirm(`Make a new link for ${name}? The link the family has now will stop working.`)) return;
+      await get(true, renew);
+    };
+    off.onclick = async () => {
+      if (!confirm(`Turn off ${name}’s parent link? The family will no longer be able to open it.`)) return;
+      off.disabled = true;
+      const r = await api.parentOff(s.username);
+      off.disabled = false;
+      if (!r.ok) return say(r.message, 'err');
+      s.parentLink = ''; link = ''; draw(); say('The link is turned off.', 'ok');
+    };
+    row.append(copy, whole, share, renew, off);
+  }
+  // the link itself is not kept in the dashboard data: asking for it again returns the same working link
+  const ensure = (b) => (link ? Promise.resolve(true) : get(false, b, true));
+  async function get(renew, b, quiet = false) {
+    b.disabled = true;
+    const r = await api.parentLink(s.username, renew);
+    b.disabled = false;
+    if (!r.ok) { say(r.message, 'err'); return false; }
+    link = api.parentUrl(r.link);
+    s.parentLink = r.expires;
+    draw();
+    if (r.example) say('Example only: this copy of the site is not connected, so the link opens an example page.', 'ok');
+    else if (!quiet) say(renew ? 'A new link is ready, and the old one no longer works. Copy it and send it to the family.' : 'The link is ready. Copy it, or copy a message with it, and send it to the family.', 'ok');
+    return true;
+  }
+  async function copyText(text, done) {
+    try { await navigator.clipboard.writeText(text); say(done, 'ok'); }
+    catch { prompt('Copy this:', text); }
+  }
+  box.append(note, row, msg);
+  draw();
+  return box;
+}
+
 function sec(title, content) { const d = el('section'); d.append(el('h3', null, title), content); return d; }
 
 function downloadCsv() {

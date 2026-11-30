@@ -1,0 +1,41 @@
+/* Parents: one child's week (/parent/). Built on teach.css (the same panels, numbers and lists). */
+.pr-main { padding-top: 28px; padding-bottom: 72px; max-width: 1040px; }
+#p-body { display: flex; flex-direction: column; gap: 18px; }
+.pr-msg { margin: 40px 0 0; font-size: 17px; line-height: 1.6; max-width: 620px; }
+.pr-help { max-width: 620px; color: var(--muted); font-size: 15.5px; line-height: 1.6; }
+.pr-help a { color: var(--accent-strong); font-weight: 700; }
+.pr-lead { margin: 0; font-size: 18px; line-height: 1.55; max-width: 720px; }
+
+/* the seven days */
+.pr-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; max-width: 560px; }
+.pd { display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.pd i { width: 100%; max-width: 56px; aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; font-style: normal; font-size: 20px; font-weight: 800; background: var(--surface); border: 1px solid var(--line); color: var(--accent-ink); }
+.pd.on i { background: var(--accent); border-color: var(--accent); }
+.pd.today span { color: var(--ink); }
+.pd.today i { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.pd.future i { border-style: dashed; background: transparent; }
+
+.pr-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+
+/* letters to practise: tap to hear */
+.pl-letter { cursor: pointer; color: var(--ink); font-family: var(--font-quran); }
+.pl-letter:hover:not(:disabled) { border-color: var(--accent); }
+.pl-letter:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pl-letter:disabled { cursor: default; }
+.tips { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.55; }
+
+.pr-foot { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 6px; }
+.pr-foot p { margin: 0; max-width: 680px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 760px) { .pr .tc-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .pr-main { padding-top: 18px; }
+  .pr-lead { font-size: 16.5px; }
+  .pr-days { gap: 5px; }
+  .pd i { border-radius: 9px; font-size: 16px; }
+  .pr .list li { grid-template-columns: 78px 1fr auto; }
+}
+@media print {
+  .pr-foot .tc-head-act, .tc-seg { display: none !important; }
+  .pr-main { padding: 0; }
+}

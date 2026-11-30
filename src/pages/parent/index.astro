@@ -1,0 +1,112 @@
+---
+// Parents: one child's week on Ta'aleem, read only, opened with the private link the child's teacher sends
+// (made in the teacher dashboard, /teach/). No account or password. Data: src/lib/parent/page.mjs → Code.gs parent-view.
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/manrope/700.css';
+import '@fontsource/manrope/800.css';
+import '../../styles/global.css';
+import '../../styles/teach.css';
+import '../../styles/parent.css';
+import cfg from '../../../site.config.mjs';
+import { u } from '../../lib/url.mjs';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Your child’s week | {cfg.appName}</title>
+  <meta name="description" content="For parents: your child's week on Ta'aleem, and what to practise together at home." />
+  <meta name="robots" content="noindex" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#0E6B4E" />
+  <link rel="icon" href={u('favicon-64.png')} type="image/png" />
+  <style is:inline set:html={`@font-face{font-family:"KFGQPC Hafs";src:url("${u('fonts/UthmanicHafs_V22.ttf')}") format("truetype");font-display:swap}`}></style>
+  <script is:inline>try { var t = localStorage.getItem('qc-parent-theme'); if (t) document.documentElement.dataset.theme = JSON.parse(t); } catch (e) {}</script>
+</head>
+<body class="tc pr" data-log-url={cfg.classLogUrl} data-base={u('')}>
+  <header class="tc-top">
+    <div class="tc-wrap tc-top-in">
+      <a class="tc-brand" href={u('')}><img src={u('img/taaleem-logo.webp')} alt="" width="34" height="36" /><span><b>Ta’aleem</b><small>Parents</small></span></a>
+      <div class="tc-who">
+        <label class="visually-hidden" for="kid-pick">Child</label>
+        <select class="field tc-cls" id="kid-pick" hidden></select>
+        <button class="btn tc-ghost" type="button" id="theme" aria-label="Switch light or dark">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="tc-wrap pr-main">
+    <p class="pr-msg" id="p-msg" role="status">Loading…</p>
+    <div class="pr-help" id="p-help" hidden>
+      <p>Your child’s teacher can send you a private link from Ta’aleem. Open it on this phone or computer, and this page will remember it.</p>
+      <p><a href={u('')}>Go to the Ta’aleem classroom</a></p>
+    </div>
+
+    <div id="p-body" hidden>
+      <div class="tc-example" id="example" hidden><b>Example child.</b> This copy of the site is not connected to Ta’aleem’s class server, so this child is made up. The link from your child’s teacher shows your own child.</div>
+
+      <div class="tc-head">
+        <div>
+          <p class="tc-kicker" id="p-kicker"></p>
+          <h1 id="p-title"></h1>
+          <p class="tc-range" id="p-range"></p>
+        </div>
+        <div class="tc-head-act">
+          <div class="tc-seg" role="group" aria-label="Week">
+            <button type="button" data-w="recent" aria-pressed="true">Last 7 days</button>
+            <button type="button" data-w="0" aria-pressed="false">This week</button>
+            <button type="button" data-w="1" aria-pressed="false">Last week</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="pr-lead" id="p-lead"></p>
+      <div class="pr-days" id="p-days" aria-label="Days with learning"></div>
+      <div class="kpis pr-kpis" id="p-kpis"></div>
+
+      <div class="tc-grid">
+        <section class="panel">
+          <h2>Practise together at home</h2>
+          <div id="p-practise"></div>
+        </section>
+        <section class="panel">
+          <h2>From the teacher</h2>
+          <div id="p-teacher"></div>
+        </section>
+        <section class="panel">
+          <h2>Recitations to the Sheikh</h2>
+          <ul class="list" id="p-recits"></ul>
+          <p class="tc-fine">The percentage is how many words were right the first time, without help from the Sheikh.</p>
+        </section>
+        <section class="panel">
+          <h2>Games</h2>
+          <ul class="list" id="p-games"></ul>
+        </section>
+        <section class="panel" id="p-mix-sec">
+          <h2>What they did in this week</h2>
+          <div class="sd-row" id="p-mix"></div>
+        </section>
+        <section class="panel" id="p-badges-sec">
+          <h2>Badges</h2>
+          <div class="sd-row" id="p-badges"></div>
+        </section>
+      </div>
+
+      <footer class="pr-foot">
+        <p>This private page shows only your child, and nothing here can be changed. Please don’t share the link. It works until <b id="p-until"></b>; the teacher can send a new one at any time. Children are never compared with classmates.</p>
+        <div class="tc-head-act">
+          <button class="btn" type="button" id="print">Print</button>
+          <button class="btn tc-ghost" type="button" id="forget">Remove from this device</button>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    import { boot } from '../../lib/parent/page.mjs';
+    boot();
+  </script>
+</body>
+</html>

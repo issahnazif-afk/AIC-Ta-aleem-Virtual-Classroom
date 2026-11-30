@@ -137,6 +137,9 @@ function doPost(e) {
     if (body.action === 'teacher-reset') return json(teacherReset(body));
     if (body.action === 'teacher-questions') return json(teacherQuestions(body));
     if (body.action === 'teacher-stars') return json(teacherStars(body));
+    if (body.action === 'teacher-parent-link') return json(teacherParentLink(body));
+    if (body.action === 'teacher-parent-off') return json(teacherParentOff(body));
+    if (body.action === 'parent-view') return json(parentView(body));
     return json({ ok: false, error: 'unknown-action' });
   } catch (err) {
     console.error(err);
@@ -1646,6 +1649,18 @@ function teacherClass(body) {
     c.badgeNames = String(v[S.badges] || '');
     return c;
   });
+  const links = parentLinkRows();
+  students.forEach(function (c) { const l = links.byUser[c.username.toLowerCase()]; c.parentLink = l && parentLinkLive(l.v) ? new Date(l.v[PL.expires]).toISOString() : ''; });
+  const act = classActivity(cls, users);
+  return {
+    ok: true, classCode: cls.code, className: cls.name, all: r.scope === '*', classes: teacherClassList(r.scope),
+    students: students, sessions: act.sessions, games: act.games, acts: act.acts, stars: act.stars,
+  };
+}
+
+// the class's recitations (Sessions), games, finished activities and class stars of the last five weeks, for the
+// students in `users` ({ username: 1 }): the teacher's whole class, or one child for the parent view
+function classActivity(cls, users) {
   let sessions = [], games = [];
   if (cls.logUrl) {
     try {
@@ -1665,12 +1680,108 @@ function teacherClass(body) {
     .filter(function (o) { return users[String(o['Username'] || '').toLowerCase()]; })
     .map(function (o) { return { u: String(o['Username']).toLowerCase(), at: o.at, act: String(o['Activity'] || '') }; });
   const stars = rowsSince(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TEACHER_STARS_TAB), 'When', TEACHER_LOOKBACK_DAYS)
-    .filter(function (o) { return key(o['Class']) === key(cls.name) || key(o['Class']) === key(cls.code); })
-    .map(function (o) { return { u: String(o['Username'] || '').toLowerCase(), at: o.at, stars: tnum(o['Stars']) || 0, why: String(o['For'] || '') }; });
-  return {
-    ok: true, classCode: cls.code, className: cls.name, all: r.scope === '*', classes: teacherClassList(r.scope),
-    students: students, sessions: sessions.filter(function (s) { return users[s.u]; }), games: games.filter(function (g) { return users[g.u]; }), acts: acts, stars: stars,
-  };
+    .filter(function (o) { return (key(o['Class']) === key(cls.name) || key(o['Class']) === key(cls.code)) && users[String(o['Username'] || '').toLowerCase()]; })
+    .map(function (o) { return { u: String(o['Username'] || '').toLowerCase(), at: o.at, stars: tnum(o['Stars']) || 0, why: String(o['For'] || ''), by: String(o['Given by'] || '') }; });
+  return { sessions: sessions.filter(function (s) { return users[s.u]; }), games: games.filter(function (g) { return users[g.u]; }), acts: acts, stars: stars };
+}
+
+// ── Parent links: a private, read-only page of one child's week (taaleem.ca/parent/#k=…) ─────────
+// The teacher makes the link from the student's page in the teacher dashboard and sends it to the family. No account
+// or password: whoever has the link sees that child's week, and nothing else. A link lasts PARENT_LINK_DAYS; the
+// teacher can turn it off or make a new one (the old one stops working), or delete the row in the Parent links tab.
+const PARENT_LINKS_TAB = 'Parent links';
+const PARENT_LINK_HEADERS = ['Username', 'Student', 'Class', 'Key', 'Made', 'Works until', 'Made by', 'Last opened', 'Times opened'];
+const PL = { user: 0, name: 1, cls: 2, key: 3, made: 4, expires: 5, by: 6, opened: 7, opens: 8 };
+const PARENT_LINK_DAYS = 120;           // about a school term
+
+function parentLinksSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(PARENT_LINKS_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(PARENT_LINKS_TAB);
+    sh.appendRow(PARENT_LINK_HEADERS);
+    sh.getRange(1, 1, 1, PARENT_LINK_HEADERS.length).setFontWeight('bold').setBackground('#FBE3A6');
+    sh.getRange(1, 1).setNote('Each row is a working parent link. Delete a row to turn that link off at once.');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function parentLinkRows() {
+  const sh = parentLinksSheet(), rows = sh.getDataRange().getValues(), byUser = {};
+  for (let r = 1; r < rows.length; r++) if (rows[r][PL.user]) byUser[String(rows[r][PL.user]).trim().toLowerCase()] = { row: r + 1, v: rows[r] };
+  return { sh: sh, byUser: byUser };
+}
+function parentLinkLive(v) { const t = new Date(v[PL.expires]).getTime(); return !!v[PL.key] && t > Date.now(); }
+function parentLinkToken(username, linkKey, expires) {
+  const payload = 'parent|' + String(username).toLowerCase() + '|' + linkKey + '|' + expires;
+  return Utilities.base64EncodeWebSafe(payload) + '.' + sign(payload);
+}
+// the teacher's student, checked against the class the teacher's sign-in opens
+function teacherStudent(body) {
+  const r = teacherClassFor(body);
+  if (r.error) return r;
+  const st = findStudent(studentsSheet(), body.username);
+  if (!st || (key(st.v[S.cls]) !== key(r.cls.code) && key(st.v[S.cls]) !== key(r.cls.name))) return { error: 'not-your-student' };
+  r.st = st;
+  return r;
+}
+// make (or, with renew, replace) a student's parent link; an existing working link is returned as it is
+function teacherParentLink(body) {
+  const r = teacherStudent(body);
+  if (r.error) return { ok: false, error: r.error };
+  const user = String(r.st.v[S.user]).trim().toLowerCase();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const links = parentLinkRows(), have = links.byUser[user];
+    if (have && parentLinkLive(have.v) && !body.renew) {
+      const exp = new Date(have.v[PL.expires]).getTime();
+      return { ok: true, link: parentLinkToken(user, String(have.v[PL.key]), exp), expires: new Date(exp).toISOString() };
+    }
+    const linkKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+    const exp = Date.now() + PARENT_LINK_DAYS * 864e5;
+    const row = [user, String(r.st.v[S.name]), r.cls.name, linkKey, new Date(), new Date(exp), String(body.teacher || '').slice(0, 60), '', 0];
+    if (have) links.sh.getRange(have.row, 1, 1, row.length).setValues([row]);
+    else links.sh.appendRow(row);
+    return { ok: true, link: parentLinkToken(user, linkKey, exp), expires: new Date(exp).toISOString(), made: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function teacherParentOff(body) {
+  const r = teacherStudent(body);
+  if (r.error) return { ok: false, error: r.error };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const links = parentLinkRows(), have = links.byUser[String(r.st.v[S.user]).trim().toLowerCase()];
+    if (have) links.sh.deleteRow(have.row);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
+}
+// the parent's page: one child, read only
+function parentView(body) {
+  const parts = String(body.link || '').split('.');
+  if (parts.length !== 2) return { ok: false, error: 'parent-link' };
+  let payload;
+  try { payload = Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString(); } catch (err) { return { ok: false, error: 'parent-link' }; }
+  if (sign(payload) !== parts[1]) return { ok: false, error: 'parent-link' };
+  const p = payload.split('|');
+  if (p.length !== 4 || p[0] !== 'parent') return { ok: false, error: 'parent-link' };
+  if (!(Number(p[3]) > Date.now())) return { ok: false, error: 'parent-link-old' };
+  const links = parentLinkRows(), have = links.byUser[p[1]];
+  if (!have || String(have.v[PL.key]) !== p[2] || !parentLinkLive(have.v)) return { ok: false, error: 'parent-link-off' };
+  const st = findStudent(studentsSheet(), p[1]);
+  if (!st) return { ok: false, error: 'parent-link-off' };
+  const cls = findClass(st.v[S.cls]) || { code: String(st.v[S.cls] || ''), name: String(st.v[S.cls] || ''), logUrl: '' };
+  const c = childView(st.v, [], cls.name, TEACHER_LOOKBACK_DAYS);
+  c.badgeNames = String(st.v[S.badges] || '');
+  const users = {}; users[p[1]] = 1;
+  const act = classActivity(cls, users);
+  try { links.sh.getRange(have.row, PL.opened + 1, 1, 2).setValues([[new Date(), (Number(have.v[PL.opens]) || 0) + 1]]); } catch (err) { /* a count only */ }
+  return { ok: true, className: cls.name, expires: new Date(Number(p[3])).toISOString(), student: c, sessions: act.sessions, games: act.games, acts: act.acts, stars: act.stars };
 }
 
 // a temporary password, used once by the student (the same as typing it in the Students tab's Reset password cell)

@@ -86,6 +86,17 @@ export async function questions() {
   return call('teacher-questions');
 }
 
+// parent links: a private read-only page of one child's week, sent to the family (taaleem.ca/parent/#k=…)
+export const parentUrl = (link) => new URL(`parent/#k=${link}`, new URL(document.body.dataset.base || '/', location.href)).href;
+export async function parentLink(username, renew = false) {
+  if (isDemo() || me()?.demo) return { ok: true, example: true, link: 'example', expires: new Date(Date.now() + 120 * 864e5).toISOString(), made: true };
+  return call('teacher-parent-link', { username, renew, teacher: me()?.name || '' });
+}
+export async function parentOff(username) {
+  if (isDemo() || me()?.demo) return { ok: true, example: true };
+  return call('teacher-parent-off', { username });
+}
+
 // class stars: kept on this device until the server has them, so a dropped connection loses nothing
 const OUT = 'teacher-stars-out';
 export const pendingStars = () => store.get(OUT, []);
