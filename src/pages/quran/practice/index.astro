@@ -4,7 +4,7 @@ import QuranBar from '../../../quran/components/QuranBar.astro';
 import { getMeta } from '../../../quran/lib/data.mjs';
 const meta = getMeta();
 ---
-<Base title="Recite from memory" active="practice" description="Recite the Quran onto a blank mushaf page. Each word appears only when you say it correctly.">
+<Base title="Recite Hifz’an" active="practice" description="Recite the Quran onto a blank mushaf page. Each word appears only when you say it correctly.">
   <style is:global>
     .practice .w { position: relative; }
     .practice .w.live::after { content: ''; position: absolute; right: 0; bottom: -1px; height: 4px; width: 100%; transform: scaleX(var(--p, 0)); transform-origin: right; background: var(--accent); opacity: .9; /* moved about 8 times a second: no transition, which restyled it every frame */ border-radius: 2px; pointer-events: none; }
@@ -141,7 +141,7 @@ const meta = getMeta();
 
   <div class="narrow page practice">
     <div style="display:flex;flex-direction:column;gap:6px" id="intro">
-      <h1>Recite from memory</h1>
+      <h1>Recite Hifz’an <span lang="ar" dir="rtl" style="font-weight:500">حِفْظًا</span></h1>
       <p class="muted" style="margin:0">The mushaf page starts blank. Each word is written onto the page as you recite it correctly.</p>
     </div>
 
@@ -853,11 +853,12 @@ const meta = getMeta();
       else say('This passage appears in more than one place. Keep reciting…');
     }
 
+    let offStreak = 0;   // wrong words in a row shown in red by the Sheikh (see ql:offtext below)
     const follower = createFollower({
       getFlat: () => flat,
       getPos: () => pos,
       threshold,
-      accept: (n, kind) => accept(n, kind === 'unclear' ? 'unclear' : false),
+      accept: (n, kind) => { if (kind !== 'unclear') offStreak = 0; accept(n, kind === 'unclear' ? 'unclear' : false); },
       wrong: (heard) => reject(heard),
       replay: (idx) => { markReplay(idx); say('Going back over it…', 'good'); },
       endReplay,
@@ -888,9 +889,24 @@ const meta = getMeta();
     // what the free-text model heard (not the tracker's timing, which is only for testing), written only when it changes
     let heardLast = '';
     window.addEventListener('ql:asr', (e) => { const t = e.detail.text || ''; if ((t.startsWith('Qāf tracker') && !window.__qaafDebug) || t === heardLast) return; heardLast = t; const h = document.getElementById('asr-heard'); if (h) h.textContent = t ? 'Model hears: ' + t : ''; });
-    // the Qāf tracker heard a few words that are not the next words (only a hint: a word is marked wrong once the
-    // reader goes on past it)
-    window.addEventListener('ql:offtext', () => { if (listening) say('That did not sound like the next words. Carry on from the highlighted word.', 'bad'); });
+    // The Qāf tracker heard the reader say something that is not the next word (a wrong word or ayah; not silence or
+    // noise). As a teacher would, the Sheikh shows the right word, written in red as a mistake, and listens for the one
+    // after it: word by word, in order. After two wrong words in a row he stops showing and waits on the next word,
+    // marked in red, until the reader recites it (or asks for a hint): talk nearby never runs through the passage.
+    window.addEventListener('ql:offtext', () => {
+      if (!listening) return;
+      const w = flat[pos];
+      if (!w) return;
+      if (!w.mistake) { w.mistake = true; onMistake({ key: w.item.key, word: w.display }); }
+      if (offStreak < 2) {
+        offStreak++;
+        accept(1, false, true);
+        say(`Not right. The word was “${w.display}”, shown in red. Recite the next word.`, 'bad');
+      } else {
+        if (w.el) { w.el.classList.add('current', 'wrong', 'missed'); setTimeout(() => w.el?.classList.remove('wrong'), 800); }
+        say('Recite the word marked in red, or press Hint to hear it.', 'bad');
+      }
+    });
     let live = null;
     let askedLocal = false;
     // ── the tajweed ear: judges each breath for the rules chosen, beside the word checker ──

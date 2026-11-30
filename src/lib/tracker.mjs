@@ -20,9 +20,14 @@
 //      wrong   true once when the reader has been saying something that is not the text for a few words
 //
 // Words only move the page on when they were really said: each letter of the word is looked for at its clearest
-// moment, and the word the reader lands on must score well. A wrong word or a wrong ayah therefore never turns
-// the page green; the words stay waiting until the reader recites them (or marked missed if they go on past).
+// moment, the word the reader lands on must score well, and nothing else may be heard inside it (two or more clear
+// letters that are not the word's own mean something else was said there: talk, noise, a wrong word or ayah). A
+// wrong word or a wrong ayah therefore never turns the page green, and the live cursor waits at the reader's place
+// while it is said; the words stay waiting until the reader recites them (or are marked missed if they go on past).
+// Jumping three or more words ahead needs three words said in a row.
 //   t.moveTo(i)               the page jumped (a new start point): follow from word i
+//   t.advance(k)              the page moved on k words by itself (a hint, or a wrong word shown in red): listening for
+//                             the next word starts afresh, so a second wrong word is caught too
 
 export function createTracker({ letters, blank, words = [], opts = {} }) {
   const o = {
@@ -38,6 +43,9 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
                          // in idgham or after a pause, measures -3 to -6.6 on real recitations)...
     rival: -0.5,         // ... and if another consonant was the model's first choice there, it is a wrong letter
     wrongAfter: 12,      // letters heard that are not the text (about two words) before the reader is told
+    foreign: 2,          // other letters clearly heard while the path sat in a word (a different word said there): not said
+    longWord: 40,        // frames (1.6 s): a word this long with one other letter in it is in doubt (see doubtful)
+    lead: 20,            // frames (0.8 s): a pause this long before a word's own first letter ends what came before it
     endBlanks: 5,        // blank frames after a word's last letter that end it (200 ms): the end of an ayah
     ...opts,
   };
@@ -160,22 +168,33 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
     for (let t = F - 1; t > 0; t--) path[t - 1] = bp[t * S + path[t]];
     const seen = new Map();    // word → { score, frames, letters: Set, lastT }
     const fillerBefore = new Map();   // word → filler frames just before the path reached it
+    const ownLetter = (w, c) => ids[w].includes(c) || [...meta[w].alt.values()].includes(c) || (ids[w - 1] || []).at(-1) === c || (ids[w + 1] || [])[0] === c;
     let blanksAtEnd = 0, fill = 0;
     for (let t = 0; t < F; t++) {
       const s = path[t]; if (s === 0) { fill++; continue; }
       if (fill) { const w = wOf[s]; fillerBefore.set(w, (fillerBefore.get(w) ?? 0) + fill); fill = 0; }
-      const w = wOf[s]; let r = seen.get(w); if (!r) seen.set(w, (r = { score: 0, n: 0, letters: new Set(), lb: new Map(), span: new Map(), firstT: t, lastT: t }));
+      const w = wOf[s]; let r = seen.get(w); if (!r) seen.set(w, (r = { score: 0, n: 0, letters: new Set(), lb: new Map(), span: new Map(), firstT: t, lastT: t, pk: [], prevPeak: -1 }));
       const f = frames[base + t], { eB, free } = emis(f);
       if (tok[s] >= 0) { r.score += em(f, s) - free; r.n++; r.letters.add(liOf[s]); const sp = r.span.get(liOf[s]); if (sp) sp[1] = t; else r.span.set(liOf[s], [t, t]); }
       // each letter's clearest moment anywhere while the reader was in this word (CTC may fold a letter into a
       // neighbour's frames, so it is looked for across the whole word, not only on its own frames)
       ids[w].forEach((id, li) => { const al = meta[w].alt.get(li); const m = (al === undefined ? f[id] : Math.max(f[id], f[al])) - free; if (m > (r.lb.get(li) ?? -Infinity)) r.lb.set(li, m); });
       r.lastT = t;
+      // the letters the model clearly hears here (its first choice, over half sure), each once: the word's own (or
+      // its neighbours', run into it), or other letters (long vowels and hamza seats aside: they come and go)
+      { let bc = -1, bv = f[blank]; for (let c = 0; c < C - 1; c++) if (c !== space && f[c] > bv) { bv = f[c]; bc = c; }
+        const peak = bc >= 0 && bv > -0.7 ? bc : -1;
+        if (peak >= 0 && peak !== r.prevPeak && !SOFT.has(peak)) r.pk.push([t, ownLetter(w, peak)]);
+        r.prevPeak = peak; }
     }
     for (let t = F - 1; t >= 0 && path[t] !== 0 && tok[path[t]] < 0; t--) blanksAtEnd++;
 
     // how well a word was said: each of its letters at its clearest moment (0 = the model's first choice), averaged
     // (the weakest letter is left out of longer words: a long vowel or a hamza is often folded into its neighbour)
+    // Where a word really starts: its own first clearly heard letter, and the speech running straight into it. Letters
+    // before a pause (0.8 s) ahead of it are the end of what was said before, not this word: the path often waits in a
+    // word's first letter through a pause.
+    const startOf = (w) => { const pk = seen.get(w)?.pk ?? []; let k = pk.findIndex((p) => p[1]); if (k < 0) return -Infinity; while (k > 0 && pk[k][0] - pk[k - 1][0] < o.lead) k--; return pk[k][0]; };
     const lsc = (w) => {
       const r = seen.get(w); if (!r?.n) return -10;
       const v = ids[w].map((_, i) => i).filter((i) => !meta[w].opt.has(i)).map((i) => Math.max(-8, r.lb.get(i) ?? -8)).sort((a, b) => a - b);
@@ -210,7 +229,8 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
     const rivalAt = (w, li, r) => {
       const sp = r.span.get(li); if (!sp) return null;
       const id = ids[w][li], al = meta[w].alt.get(li), near = new Set([ids[w][li - 1], ids[w][li + 1]]);
-      for (let t = Math.max(sp[0] - 1, -base); t <= Math.min(sp[1] + 1, F - 1); t++) {
+      const own0 = startOf(w);   // (not the sounds held before the word's own first letter, across a pause)
+      for (let t = Math.max(sp[0] - 1, -base, own0); t <= Math.min(sp[1] + 1, F - 1); t++) {
         const f = frames[base + t], { free } = emis(f);
         for (let c = 0; c < C - 1; c++) {
           if (c === space || c === id || c === al || near.has(c) || SOFT.has(c)) continue;
@@ -232,12 +252,23 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
       }
       return null;
     };
-    const said = (w) => { const r = seen.get(w); return r && r.n >= 2 && cover(w, r) >= 0.6 && lsc(w) >= o.weak; };
+    // Random speech laid over a word: each of the word's letters can be found somewhere in a long enough stretch of
+    // talk, so the letters alone are not proof. A word that was really said has (almost) no other letters in it: the
+    // model hears only its own letters there (and those of the words either side, run into it). Two or more clear
+    // letters that are not the word's own: something else was said in its place.
+    const foreignIn = (w) => { const pk = seen.get(w)?.pk ?? [], a = startOf(w); return pk.filter((p) => !p[1] && p[0] >= a).length; };
+    // a word said aloud has at least one of its own letters clearly heard (long vowels and hamza seats aside)
+    const heardOwn = (w) => (seen.get(w)?.pk ?? []).some((p) => p[1]) || ids[w].every((c) => SOFT.has(c));
+    const clean = (w) => foreignIn(w) < o.foreign;
+    // One other letter in a long stretch is in doubt: on its own it does not move the page on, and if the reader then
+    // clearly carries on, the word counts as unclear, never green (a slow reader is not marked wrong for it).
+    const doubtful = (w) => { const r = seen.get(w); return !!r && foreignIn(w) >= 1 && r.lastT - Math.max(r.firstT, startOf(w)) + 1 >= o.longWord; };
+    const said = (w) => { const r = seen.get(w); return r && r.n >= 2 && cover(w, r) >= 0.6 && lsc(w) >= o.weak && clean(w) && !doubtful(w) && heardOwn(w); };
     // The last word of the passage has no next word to confirm it, and some of its written letters are never heard
     // (the ل of ال before a sun letter: "aḍ-ḍāllīn"; a long madd held past the look-back). So once the reader has
     // paused in it, it is finished when fewer of its letters were heard, as long as those were heard well.
     const isLast = (w) => w === words.length - 1;
-    const saidLast = (w) => { const r = seen.get(w); return isLast(w) && r && r.n >= 2 && cover(w, r) >= 0.4 && lsc(w) >= o.weak; };
+    const saidLast = (w) => { const r = seen.get(w); return isLast(w) && r && r.n >= 2 && cover(w, r) >= 0.4 && lsc(w) >= o.weak && clean(w) && heardOwn(w); };
     // letters of a word the path did not go through, looked for between the words around it (and a little into them)
     const gapScore = (w) => {
       // (frames are counted from the look-back start; with no word before it on the path, it may have been said
@@ -267,11 +298,15 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
     // (remembered between looks: once silence follows, the alignment may change its mind about the last words)
     let voiced = 0, lastVoiced = -1;
     for (let t = 0; t < F; t++) if (path[t] && isLast(wOf[path[t]]) && frames[base + t][blank] < -0.7) { voiced++; lastVoiced = t; }
-    if (voiced >= 2) endSeen = Math.max(endSeen, dropped + base + lastVoiced);   // (the model's letters are short peaks: two frames of voice)
+    const lw = words.length - 1, nearEnd = pos >= lw - 1;
+    if (voiced >= 2 && nearEnd && clean(lw)) endSeen = Math.max(endSeen, dropped + base + lastVoiced);   // (the model's letters are short peaks: two frames of voice)
     let quiet = 0; for (let t = F - 1; t >= 0 && frames[base + t][blank] >= -0.7; t--) quiet++;
     const endOfPassage = endSeen >= 0 && pos < words.length && quiet >= o.endBlanks * 3 && dropped + base + F - quiet <= endSeen + 3;
     if (endOfPassage) doneUpTo = words.length - 1;
-    if (sNow > 0 && wNow <= pos + 3) live = frac >= 1 && doneUpTo === wNow ? { word: wNow + 1, frac: 0 } : { word: wNow, frac: Math.min(1, frac) };
+    // The live cursor only moves through a word while what is heard is that word (no other letters in it), and only
+    // past words the reader really said: talk or a wrong ayah leaves it waiting at the reader's place.
+    const liveOk = sNow > 0 && (wNow < pos || (clean(wNow) && !doubtful(wNow) && Array.from({ length: Math.max(0, wNow - pos) }, (_, k) => pos + k).every((k) => said(k))));
+    if (sNow > 0 && wNow <= pos + 3) live = !liveOk ? { word: pos, frac: 0 } : frac >= 1 && doneUpTo === wNow ? { word: wNow + 1, frac: 0 } : { word: wNow, frac: Math.min(1, frac) };
     // the reader may be behind the committed words (repeating): the cursor follows them back
 
     // commit, never backwards. Only words the reader really said move the page on: the word the path ends on
@@ -281,7 +316,8 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
     while (!endOfPassage && target >= pos && !said(target) && !(target === doneUpTo && saidLast(target))) target--;   // the last word that was really said
     if (target >= pos) {
       // landing beyond the next word: the two words it lands on must both be said, one after the other
-      const solid = target === pos || (said(target - 1) && target - 1 >= pos) || (target === pos + 1 && seen.get(pos)?.n) || endOfPassage;
+      // (three or more words on: three said in a row, so that a stray match far ahead never skips the reader's place)
+      const solid = endOfPassage || target === pos || (target === pos + 1 && seen.get(pos)?.n && clean(pos)) || (target - 1 >= pos && said(target - 1) && (target - pos < 3 || said(target - 2)));
       if (solid) for (let w = pos; w <= target; w++) {
         const r = seen.get(w);
         if (!r || !r.n) {
@@ -297,7 +333,8 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
           if (endOfPassage && kind !== 'read' && !said(w) && !saidLast(w)) kind = 'unclear';   // not followed letter by letter: worth checking
           // a look-alike word: one consonant said as another (خالدون for حاسدون) is a mistake, however close the rest
           const wl = wrongLetter(w);
-          if (wl) kind = 'missed';
+          if (wl || !clean(w)) kind = 'missed';
+          else if (kind === 'read' && doubtful(w)) kind = 'weak';
           events.push({ index: w, kind, score: sc, letter: wl ?? undefined });
         }
         pos = w + 1;
@@ -326,7 +363,7 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
   // The page supplies the words from its own position on. extend(): same place, more words (or corrected ones)
   // from the committed position; advance(k): the page moved on k words by itself (the Sheikh said them, a hint).
   function extend(list) { const n = words.length; words = words.slice(0, pos).concat(list); ids = words.map(toIds); meta = ids.map(metaOf); if (words.length !== n) endSeen = -1; }
-  function advance(k) { endSeen = -1; pos = Math.min(words.length, pos + k); live = { word: pos, frac: 0 }; const a = dropped + frames.length - 2; if (a > anchor) anchor = a; }
+  function advance(k) { endSeen = -1; offTold = false; pos = Math.min(words.length, pos + k); live = { word: pos, frac: 0 }; const a = dropped + frames.length - 2; if (a > anchor) anchor = a; }
   function reset(list) { endSeen = -1; words = list.slice(); ids = words.map(toIds); meta = ids.map(metaOf); pos = 0; dropped += frames.length; frames.length = 0; anchor = dropped; started = false; live = { word: 0, frac: 0 }; }
 
   return { push, write, update, moveTo, extend, advance, reset, get pos() { return pos; }, get words() { return words; } };

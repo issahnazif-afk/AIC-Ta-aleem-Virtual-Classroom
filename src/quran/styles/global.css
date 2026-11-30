@@ -480,6 +480,8 @@ html[data-app] .practice .paper.mp, html[data-app] .mushaf-v2 .paper.mp { paddin
 }
 /* a hidden word being waited for: only the gold line, no box */
 .practice .mp .w.current.hidden { background: none; }
+/* a word the Sheikh marked as a mistake stays red on the mushaf page too (the gold current-word mark is more specific) */
+.practice .mp .w.missed, .practice .mp .w.current.missed, .practice .mp .w.current.hidden.missed { background: rgba(179, 38, 30, .14); box-shadow: inset 0 -3px 0 var(--bad, #B3261E) !important; }
 /* the colour key sits on a strip of paper so its colours keep their contrast */
 .practice .legend { background: var(--paper); color: var(--muted); border-radius: 10px; padding: 8px 14px; }
 .practice .legend b { color: inherit; }
