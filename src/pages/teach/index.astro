@@ -1,0 +1,187 @@
+---
+// Teachers: the class dashboard and class mode. A teacher signs in with their class and its Teacher password
+// (Classes tab of the admin sheet), or the Head teacher password for every class (Settings tab).
+//   Class progress: each student's last seven days (or a calendar week): days active, ayahs read, recitations to the
+//                   Sheikh and how they went, games and accuracy, stars; who may need a nudge; what the class is
+//                   practising. A student's page has their recitations and games, class stars and a password reset.
+//   Teach in class: tools for the board or projector: Class Quiz (teams, from the approved Question bank), Letter
+//                   Flash, Listen & Repeat (an ayah at a time, the class repeats) and Name Picker.
+// Data: src/lib/teach/api.mjs → apps-script/Code.gs (teacher-*). Numbers: src/lib/teach/stats.mjs.
+import fs from 'node:fs';
+import path from 'node:path';
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/manrope/700.css';
+import '@fontsource/manrope/800.css';
+import '@fontsource/amiri/400.css';
+import '../../styles/global.css';
+import '../../styles/teach.css';
+import cfg from '../../../site.config.mjs';
+import { u } from '../../lib/url.mjs';
+
+const meta = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public/data/meta.json'), 'utf8'));
+const surahs = meta.surahs.map(({ n, ar, en, ayahs }) => ({ n, ar, en, ayahs }));
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Teachers | {cfg.appName}</title>
+  <meta name="description" content="For teachers: follow each student's learning and teach with Ta'aleem in class." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#0E6B4E" />
+  <link rel="icon" href={u('favicon-64.png')} type="image/png" />
+  <style is:inline set:html={`@font-face{font-family:"KFGQPC Hafs";src:url("${u('fonts/UthmanicHafs_V22.ttf')}") format("truetype");font-display:swap}`}></style>
+  <script is:inline>try { var t = localStorage.getItem('qc-teach-theme'); if (t) document.documentElement.dataset.theme = JSON.parse(t); } catch (e) {}</script>
+</head>
+<body class="tc" data-log-url={cfg.classLogUrl} data-reciters={JSON.stringify(cfg.reciters)} data-default-reciter={cfg.defaultReciter} data-surahs={JSON.stringify(surahs)} data-base={u('')}>
+  <header class="tc-top">
+    <div class="tc-wrap tc-top-in">
+      <a class="tc-brand" href={u('')}><img src={u('img/taaleem-logo.webp')} alt="" width="34" height="36" /><span><b>Ta’aleem</b><small>Teachers</small></span></a>
+      <nav class="tc-tabs" id="tabs" aria-label="Teacher tools" hidden>
+        <button type="button" data-tab="progress" aria-pressed="true">Class progress</button>
+        <button type="button" data-tab="class" aria-pressed="false">Teach in class</button>
+      </nav>
+      <div class="tc-who" id="who" hidden>
+        <label class="visually-hidden" for="cls-pick">Class</label>
+        <select class="field tc-cls" id="cls-pick"></select>
+        <button class="btn tc-ghost" type="button" id="theme" aria-label="Switch light or dark">◐</button>
+        <button class="btn tc-ghost" type="button" id="signout">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- sign in -->
+    <section class="tc-wrap tc-signin" id="v-signin" hidden>
+      <div class="tc-signin-card">
+        <p class="tc-kicker">For teachers</p>
+        <h1>Your class on Ta’aleem</h1>
+        <p class="tc-lede">See how each student is learning during the week, and teach with Ta’aleem on the board in class.</p>
+        <form id="signin" class="tc-form">
+          <label>Your class<select class="field" id="si-class" required></select></label>
+          <label>Teacher password<input class="field" id="si-pass" type="password" autocomplete="current-password" required /></label>
+          <label>Your name <span class="muted">(shown with the stars you give)</span><input class="field" id="si-name" autocomplete="name" placeholder="Ustadh / Ustadha …" /></label>
+          <button class="btn btn-primary" type="submit" id="si-go">Sign in</button>
+          <p class="tc-msg" id="si-msg" role="status"></p>
+        </form>
+        <p class="tc-fine" id="si-help">The teacher password for each class is in the <b>Classes</b> tab of the admin sheet (column <b>Teacher password</b>). The head teacher can use the <b>Head teacher password</b> from the Settings tab to open every class.</p>
+      </div>
+    </section>
+
+    <!-- class progress -->
+    <section class="tc-wrap tc-dash" id="v-progress" hidden>
+      <div class="tc-example" id="example" hidden><b>Example class.</b> This copy of the site is not connected to the class server, so these students are made up. On taaleem.ca you will see your own class.</div>
+      <div class="tc-head">
+        <div>
+          <p class="tc-kicker" id="d-kicker">Class progress</p>
+          <h1 id="d-title">Your class</h1>
+          <p class="tc-range" id="d-range"></p>
+        </div>
+        <div class="tc-head-act">
+          <div class="tc-seg" role="group" aria-label="Period">
+            <button type="button" data-w="recent" aria-pressed="true">Last 7 days</button>
+            <button type="button" data-w="0" aria-pressed="false">This week</button>
+            <button type="button" data-w="1" aria-pressed="false">Last week</button>
+          </div>
+          <button class="btn" type="button" id="refresh">Refresh</button>
+          <button class="btn" type="button" id="csv">Download CSV</button>
+          <button class="btn" type="button" id="print">Print</button>
+        </div>
+      </div>
+      <p class="tc-msg" id="d-msg" role="status">Loading your class…</p>
+      <div id="d-body" hidden>
+        <div class="kpis" id="kpis"></div>
+        <div class="tc-grid">
+          <section class="panel">
+            <h2>Students active each day</h2>
+            <div class="daily" id="daily"></div>
+          </section>
+          <section class="panel">
+            <h2>May need a nudge</h2>
+            <ul class="nudge" id="nudge"></ul>
+          </section>
+          <section class="panel">
+            <h2>What the class is practising</h2>
+            <div id="practise"></div>
+          </section>
+          <section class="panel">
+            <h2>What they did</h2>
+            <div class="mix" id="mix"></div>
+          </section>
+        </div>
+        <section class="panel roster-panel">
+          <div class="roster-head">
+            <h2>Students</h2>
+            <label class="visually-hidden" for="find">Find a student</label>
+            <input class="field" id="find" type="search" placeholder="Find a student" />
+          </div>
+          <div class="roster-scroll">
+            <table class="roster" id="roster">
+              <thead><tr>
+                <th><button type="button" data-sort="name">Student</button></th>
+                <th>Days active</th>
+                <th><button type="button" data-sort="last">Last active</button></th>
+                <th class="n"><button type="button" data-sort="ayahs">Ayahs read</button></th>
+                <th class="n"><button type="button" data-sort="recits">Recitations</button></th>
+                <th class="n"><button type="button" data-sort="games">Games</button></th>
+                <th class="n"><button type="button" data-sort="stars">Class stars</button></th>
+                <th class="n"><button type="button" data-sort="streak">Streak</button></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="tc-fine">Recitations show how many words were right the first time; games show accuracy. Students never see each other’s numbers.</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- teach in class -->
+    <section class="tc-wrap tc-class" id="v-class" hidden>
+      <div class="tc-head">
+        <div>
+          <p class="tc-kicker">Teach in class</p>
+          <h1>On the board</h1>
+          <p class="tc-lede">Open a tool on the classroom screen or projector. Each one fills the screen; press <kbd>Esc</kbd> to come back.</p>
+        </div>
+      </div>
+      <div class="tools">
+        <button type="button" class="tool" data-tool="quiz"><span class="tool-ic" aria-hidden="true">?</span><b>Class Quiz</b><span>Teams answer questions from your approved Question bank. You award the points.</span></button>
+        <button type="button" class="tool" data-tool="repeat"><span class="tool-ic ar" aria-hidden="true">ق</span><b>Listen &amp; Repeat</b><span>An ayah at a time: the class listens to the reciter, then repeats together.</span></button>
+        <button type="button" class="tool" data-tool="letters"><span class="tool-ic ar" aria-hidden="true">ب</span><b>Letter Flash</b><span>Big Arabic letters, with or without harakat. Reveal the name and hear it.</span></button>
+        <button type="button" class="tool" data-tool="picker"><span class="tool-ic" aria-hidden="true">★</span><b>Name Picker</b><span>Choose who answers next, fairly. Give a class star for a good answer.</span></button>
+      </div>
+    </section>
+  </main>
+
+  <!-- one student -->
+  <dialog class="sd" id="student" aria-labelledby="sd-name">
+    <div class="sd-in">
+      <header class="sd-top">
+        <div class="sd-av" id="sd-av" aria-hidden="true"></div>
+        <div><h2 id="sd-name"></h2><p id="sd-sub"></p></div>
+        <button class="btn tc-ghost sd-x" type="button" id="sd-close" aria-label="Close">✕</button>
+      </header>
+      <div id="sd-body"></div>
+    </div>
+  </dialog>
+
+  <!-- the board: class mode tools fill the screen -->
+  <div class="stage" id="stage" hidden>
+    <div class="stage-bar">
+      <b id="stage-title"></b>
+      <div class="stage-act">
+        <button type="button" class="sbtn" id="stage-full">Full screen</button>
+        <button type="button" class="sbtn" id="stage-close">Close</button>
+      </div>
+    </div>
+    <div class="stage-body" id="stage-body"></div>
+  </div>
+
+  <script>
+    import { boot } from '../../lib/teach/page.mjs';
+    boot();
+  </script>
+</body>
+</html>

@@ -74,6 +74,7 @@ function setup() {
 
   setupQuestionBank(ss);
   const teacherPassword = setupSettings(ss);
+  teacherSetup();                                 // Teacher password per class (Classes tab) and the Head teacher password
   secret();                                       // creates the signing key used for sign-ins
   DriveApp.getFolderById(FOLDER_ID).getName();   // asks for Drive access and checks the folder ID
   SpreadsheetApp.getUi().alert('Ready. The Classes tab lists Level 1 to Level 4 with their class passwords; students need these once, to create their accounts. ' +
@@ -131,6 +132,11 @@ function doPost(e) {
     if (body.action === 'family-link') return json(familyLink(body));
     if (body.action === 'family-unlink') return json(familyUnlink(body));
     if (body.action === 'family-goal') return json(familyGoal(body));
+    if (body.action === 'teacher-login') return json(teacherLogin(body));
+    if (body.action === 'teacher-class') return json(teacherClass(body));
+    if (body.action === 'teacher-reset') return json(teacherReset(body));
+    if (body.action === 'teacher-questions') return json(teacherQuestions(body));
+    if (body.action === 'teacher-stars') return json(teacherStars(body));
     return json({ ok: false, error: 'unknown-action' });
   } catch (err) {
     console.error(err);
@@ -1386,11 +1392,11 @@ function ayahsEver(bits) {
   try { Utilities.base64Decode(String(bits)).forEach(function (b) { b = b & 255; while (b) { n += b & 1; b >>= 1; } }); } catch (err) { return 0; }
   return n;
 }
-function childView(stv, goal) {
+function childView(stv, goal, className, lookback) {
   let p = {};
   try { p = JSON.parse(String(stv[S.progress] || '{}')); } catch (err) { p = {}; }
-  const cls = findClass(stv[S.cls]);
-  const since = Date.now() - 22 * 864e5;   // three weeks: this week, last week and a little more
+  const cls = className ? { name: className } : findClass(stv[S.cls]);
+  const since = Date.now() - (lookback || 22) * 864e5;   // three weeks: this week, last week and a little more
   const rd = p.reading || {}, rw = p.rewards || {}, days = {};
   Object.keys(rd.days || {}).forEach(function (d) { if (new Date(d + 'T12:00:00').getTime() >= since) days[d] = Number(rd.days[d]) || 0; });
   const recits = (Array.isArray(p.recits) ? p.recits : []).filter(function (x) { return x && x.at >= since; }).map(function (x) {
@@ -1522,4 +1528,209 @@ function adultAccessAction(body) {
   const r = adult(body);
   if (r.error) return { ok: false, error: r.error };
   return { ok: true, plan: planOf(r.ad.v), access: adultAccess(r.ad.v) };
+}
+
+// ── Teachers: the class dashboard and class mode (taaleem.ca/teach/) ─────────────
+// Each class has its own Teacher password (Classes tab, column G; made automatically, change it whenever you like).
+// The Head teacher password (Settings tab) opens every class. With it a teacher sees, for their class only:
+// each student's week (days active, ayahs read, recitations and how they went, games and accuracy, stars, streak),
+// who may need a nudge, and the class's practice list. They can reset a student's password and give class stars
+// (kept in the "Teacher stars" tab). Nothing here is shown to students, and students never see each other's stars.
+const TEACHER_PW_HEADER = 'Teacher password';
+const TEACHER_PW_COL = 7;               // column G of the Classes tab
+const HEAD_TEACHER_SETTING = 'Head teacher password';
+const TEACHER_DAYS = 14;                // a teacher's sign-in lasts two weeks on that device
+const TEACHER_TRIES = 10;               // wrong passwords per class in 15 minutes before a pause
+const TEACHER_STARS_TAB = 'Teacher stars';
+const TEACHER_STARS_HEADERS = ['When', 'Class', 'Username', 'Student', 'Stars', 'For', 'Given by'];
+const TEACHER_LOOKBACK_DAYS = 35;       // five weeks of rows for the dashboard
+
+// Makes the Teacher password column (one password per class) and the Head teacher password, if missing.
+function teacherSetup() {
+  const { sh, rows } = classRows();
+  if (String(sh.getRange(1, TEACHER_PW_COL).getValue()) !== TEACHER_PW_HEADER) {
+    sh.getRange(1, TEACHER_PW_COL).setValue(TEACHER_PW_HEADER).setFontWeight('bold').setBackground('#FBE3A6')
+      .setNote('Teachers sign in to the teacher dashboard (taaleem.ca/teach/) with their class and this password. Keep it from students. Change it whenever you like.');
+  }
+  for (let r = 1; r < rows.length; r++) {
+    if (rows[r][0] && !String(rows[r][TEACHER_PW_COL - 1] || '').trim()) sh.getRange(r + 1, TEACHER_PW_COL).setValue(newPassword());
+  }
+  const set = settingsMap();
+  if (!(HEAD_TEACHER_SETTING in set)) {
+    SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS_TAB)
+      .appendRow([HEAD_TEACHER_SETTING, newPassword(), 'Opens the teacher dashboard for every class (for the head teacher or principal). Change it whenever you like.']);
+  }
+}
+
+function teacherToken(scope) {
+  const payload = 'teacher|' + scope + '|' + (Date.now() + TEACHER_DAYS * 864e5);
+  return Utilities.base64EncodeWebSafe(payload) + '.' + sign(payload);
+}
+// the class code the token opens, or '*' for every class; null when not valid
+function readTeacher(token) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return null;
+  let payload;
+  try { payload = Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString(); } catch (err) { return null; }
+  if (sign(payload) !== parts[1]) return null;
+  const p = payload.split('|');
+  if (p.length !== 3 || p[0] !== 'teacher' || !(Number(p[2]) > Date.now())) return null;
+  return p[1];
+}
+function teacherClassFor(body) {
+  const scope = readTeacher(body.token);
+  if (!scope) return { error: 'teacher-signed-out' };
+  const cls = findClass(body.classCode || (scope === '*' ? '' : scope));
+  if (!cls) return { error: 'unknown-class' };
+  if (scope !== '*' && key(scope) !== key(cls.code)) return { error: 'not-your-class' };
+  return { cls: cls, scope: scope };
+}
+function teacherClassList(scope) {
+  return listClasses().classes.filter(function (c) { return scope === '*' || key(c.code) === key(scope); });
+}
+
+function teacherLogin(body) {
+  teacherSetup();
+  const pw = String(body.password || '').trim();
+  const code = String(body.classCode || '');
+  const cache = CacheService.getScriptCache(), tryKey = 'teacher-tries-' + (key(code) || 'any').slice(0, 40);
+  const tries = Number(cache.get(tryKey) || 0);
+  if (tries >= TEACHER_TRIES) return { ok: false, error: 'too-many' };
+  if (!pw) return { ok: false, error: 'teacher-login' };
+  const head = String(settingsMap()[HEAD_TEACHER_SETTING] || '').trim();
+  let scope = '';
+  if (head && pw === head) scope = '*';
+  else {
+    const cls = findClass(code);
+    if (cls) {
+      const own = String(cls.sheet.getRange(cls.row, TEACHER_PW_COL).getValue() || '').trim();
+      if (own && pw === own) scope = cls.code;
+    }
+  }
+  if (!scope) { cache.put(tryKey, String(tries + 1), 900); return { ok: false, error: 'teacher-login' }; }
+  const classes = teacherClassList(scope);
+  return { ok: true, token: teacherToken(scope), all: scope === '*', classes: classes, classCode: scope === '*' ? (findClass(code) || {}).code || (classes[0] || {}).code : scope };
+}
+
+// rows of a tab as objects by header name, newest last; only rows from the last `days`
+function rowsSince(sh, timeHeader, days, last) {
+  if (!sh || sh.getLastRow() < 2) return [];
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  const n = sh.getLastRow() - 1, take = Math.min(n, last || 4000);
+  const data = sh.getRange(sh.getLastRow() - take + 1, 1, take, head.length).getValues();
+  const since = Date.now() - days * 864e5, ti = head.indexOf(timeHeader);
+  const out = [];
+  data.forEach(function (v) {
+    const t = v[ti] instanceof Date ? v[ti].getTime() : new Date(v[ti]).getTime();
+    if (!(t >= since)) return;
+    const o = { at: t };
+    head.forEach(function (h, i) { if (h) o[h] = v[i] instanceof Date ? v[i].getTime() : v[i]; });
+    out.push(o);
+  });
+  return out;
+}
+const tnum = (v) => (typeof v === 'number' && isFinite(v) ? v : (v === '' || v == null || isNaN(Number(v)) ? null : Number(v)));
+
+function teacherClass(body) {
+  const r = teacherClassFor(body);
+  if (r.error) return { ok: false, error: r.error };
+  const cls = r.cls;
+  const rows = studentsSheet().getDataRange().getValues().slice(1);
+  const mine = rows.filter(function (v) { return v[S.user] && (key(v[S.cls]) === key(cls.code) || key(v[S.cls]) === key(cls.name)); });
+  const users = {};
+  const students = mine.map(function (v) {
+    const c = childView(v, [], cls.name, TEACHER_LOOKBACK_DAYS);
+    users[c.username.toLowerCase()] = 1;
+    c.joined = v[S.joined] ? new Date(v[S.joined]).toISOString() : '';
+    c.lastSignIn = v[S.last] ? new Date(v[S.last]).toISOString() : '';
+    c.badgeNames = String(v[S.badges] || '');
+    return c;
+  });
+  let sessions = [], games = [];
+  if (cls.logUrl) {
+    try {
+      const ss = SpreadsheetApp.openByUrl(cls.logUrl);
+      sessions = rowsSince(ss.getSheetByName('Sessions') || ss.getSheets()[0], 'Login time', TEACHER_LOOKBACK_DAYS).map(function (o) {
+        return { u: String(o['Username'] || '').toLowerCase(), at: o.at, minutes: tnum(o['Minutes spent']), type: String(o['Session type'] || ''), level: String(o['Difficulty'] || ''),
+          passage: String(o['Surahs recited'] || ''), ayahs: String(o['Ayahs'] || ''), words: tnum(o['Words recited']), pct: tnum(o['Right first time (%)']),
+          grade: String(o['Grade'] || ''), mistakes: tnum(o['Total mistakes']), top: String(o['Most observed mistakes'] || ''), review: String(o['Review'] || '') };
+      });
+      games = rowsSince(ss.getSheetByName('Games'), 'Time', TEACHER_LOOKBACK_DAYS).map(function (o) {
+        return { u: String(o['Username'] || '').toLowerCase(), at: o.at, game: String(o['Game'] || ''), lesson: String(o['Lesson'] || ''), accuracy: tnum(o['Accuracy (%)']),
+          practise: String(o['Letters to practise'] || ''), known: tnum(o['Letters known (of 28)']), minutes: tnum(o['Minutes']) };
+      });
+    } catch (err) { /* the class log was moved or deleted: show what the Students tab has */ }
+  }
+  const acts = rowsSince(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BOARD_TAB), 'When', TEACHER_LOOKBACK_DAYS, 6000)
+    .filter(function (o) { return users[String(o['Username'] || '').toLowerCase()]; })
+    .map(function (o) { return { u: String(o['Username']).toLowerCase(), at: o.at, act: String(o['Activity'] || '') }; });
+  const stars = rowsSince(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TEACHER_STARS_TAB), 'When', TEACHER_LOOKBACK_DAYS)
+    .filter(function (o) { return key(o['Class']) === key(cls.name) || key(o['Class']) === key(cls.code); })
+    .map(function (o) { return { u: String(o['Username'] || '').toLowerCase(), at: o.at, stars: tnum(o['Stars']) || 0, why: String(o['For'] || '') }; });
+  return {
+    ok: true, classCode: cls.code, className: cls.name, all: r.scope === '*', classes: teacherClassList(r.scope),
+    students: students, sessions: sessions.filter(function (s) { return users[s.u]; }), games: games.filter(function (g) { return users[g.u]; }), acts: acts, stars: stars,
+  };
+}
+
+// a temporary password, used once by the student (the same as typing it in the Students tab's Reset password cell)
+function teacherReset(body) {
+  const r = teacherClassFor(body);
+  if (r.error) return { ok: false, error: r.error };
+  const temp = String(body.temp || '').trim();
+  if (temp.length < 6) return { ok: false, error: 'short-password' };
+  const sh = studentsSheet(), st = findStudent(sh, body.username);
+  if (!st || (key(st.v[S.cls]) !== key(r.cls.code) && key(st.v[S.cls]) !== key(r.cls.name))) return { ok: false, error: 'not-your-student' };
+  sh.getRange(st.row, S.reset + 1).setValue(temp);
+  return { ok: true };
+}
+
+// approved questions for the class's level, for the class quiz on the board
+function teacherQuestions(body) {
+  const r = teacherClassFor(body);
+  if (r.error) return { ok: false, error: r.error };
+  const q = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(QUESTIONS_TAB);
+  if (!q) return { ok: true, questions: [] };
+  const out = [];
+  q.getDataRange().getValues().slice(1).forEach(function (v) {
+    if (String(v[1]).trim().toLowerCase() !== 'yes' || !String(v[6]).trim()) return;
+    out.push({ id: String(v[0]), game: String(v[2]).trim().toLowerCase(), kind: String(v[3]).trim().toLowerCase(), topic: String(v[4]).trim(),
+      levels: String(v[5]).trim() || '1-4', prompt: String(v[6]).trim(), answer: String(v[7]).trim(),
+      wrong: String(v[8]).split('|').map(function (x) { return x.trim(); }).filter(String), explain: String(v[9]).trim() });
+  });
+  return { ok: true, level: boardLevel(r.cls), questions: out };
+}
+
+// class stars given by the teacher during class: [{ username, stars (1 to 5), why }]
+function teacherStars(body) {
+  const r = teacherClassFor(body);
+  if (r.error) return { ok: false, error: r.error };
+  const list = Array.isArray(body.awards) ? body.awards.slice(0, 200) : [];
+  const sh0 = studentsSheet(), all = sh0.getDataRange().getValues().slice(1), byUser = {};
+  all.forEach(function (v) { byUser[String(v[S.user]).trim().toLowerCase()] = v; });
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(TEACHER_STARS_TAB);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (!sh) {
+      sh = ss.insertSheet(TEACHER_STARS_TAB);
+      sh.appendRow(TEACHER_STARS_HEADERS);
+      sh.getRange(1, 1, 1, TEACHER_STARS_HEADERS.length).setFontWeight('bold').setBackground('#FBE3A6');
+      sh.setFrozenRows(1);
+      sh.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm');
+    }
+    const by = String(body.teacher || '').slice(0, 60) || (r.scope === '*' ? 'Head teacher' : 'Class teacher');
+    const out = [];
+    list.forEach(function (a) {
+      const v = byUser[String(a.username || '').trim().toLowerCase()];
+      if (!v || (key(v[S.cls]) !== key(r.cls.code) && key(v[S.cls]) !== key(r.cls.name))) return;
+      const n = Math.max(1, Math.min(5, Math.round(Number(a.stars) || 1)));
+      out.push([a.at ? new Date(Number(a.at)) : new Date(), r.cls.name, String(v[S.user]), String(v[S.name]), n, String(a.why || '').slice(0, 80), by]);
+    });
+    if (out.length) sh.getRange(sh.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
+    return { ok: true, saved: out.length };
+  } finally {
+    lock.releaseLock();
+  }
 }

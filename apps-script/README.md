@@ -221,6 +221,32 @@ well under a cent. The daily limit caps the total. Delete the `ANTHROPIC_API_KEY
 Anthropic. Names, usernames and recordings are never sent. Students must be signed in to use it. Check with your
 board and tell parents before turning it on.
 
+## Teachers: the class dashboard and class mode (taaleem.ca/teach/)
+
+Each class has a **Teacher password** (Classes tab, column G), and the **Head teacher password** (Settings tab)
+opens every class. Both are made the first time a teacher signs in (or when you run `setup`); change them in the
+sheet whenever you like. Keep them from students: the class password lets students join, and the teacher password
+shows the whole class's progress.
+
+At **taaleem.ca/teach/** a teacher chooses their class, types the teacher password and their name, and sees:
+
+- **Class progress** for the last 7 days, this week or last week: students active, ayahs read, recitations to the
+  Sheikh (and how many words were right the first time), games played and their accuracy, minutes, class stars;
+  students active each day; who may need a nudge (not active for 7 days or more, or under 60% for two weeks);
+  the letters the class misses in games and where the Sheikh helped most; what the class did. A table of every
+  student, and a page for each one with their recitations, games, badges, **class stars** and a **temporary
+  password** (the same as typing it in the Reset password cell). Download CSV and Print give a weekly report.
+- **Teach in class**, for the board or projector: **Class Quiz** (teams; questions from the Question bank rows
+  approved for that level), **Listen & Repeat** (the reciter reads an ayah, the class repeats it together),
+  **Letter Flash** (letters or letters with harakat, with the letter-name recordings) and **Name Picker**
+  (everyone once before anyone twice; give a class star for a good answer). No music or sound effects.
+
+Class stars are kept in the **Teacher stars** tab (when, class, student, stars, for what, given by). Students never
+see each other's numbers. The dashboard only reads: it never changes a student's own progress.
+
+To switch it on in an existing set-up: replace `Code.gs`, then **Deploy → Manage deployments → Edit → New version**.
+Running `setup` is optional (the passwords are also made at the first teacher sign-in).
+
 ## Updating an existing set-up (for this version)
 
 1. Open the admin sheet → **Extensions → Apps Script**, replace everything with the new `Code.gs` (keep your folder
