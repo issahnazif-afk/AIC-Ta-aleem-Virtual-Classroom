@@ -63,18 +63,34 @@ import { site } from '../../../quran/lib/url.mjs';
     .add label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
     .fm-msg { margin: 0; font-size: 14.5px; } .fm-msg.err { color: var(--terracotta-text); } .fm-msg.ok { color: var(--accent-strong); font-weight: 600; }
     .empty { color: var(--muted); }
+    .add form { margin-top: 4px; }
+    .fm-why { flex-basis: 100%; font-size: 14.5px; }
+    .fm-year { width: 110px; }
+    .fm-h2 { margin: 0 0 10px; font-size: 22px; }
+    ul.fm-adults { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .fm-adult { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 14px 18px; }
+    .fm-adult .kid-av { width: 40px; height: 40px; font-size: 17px; }
+    .fm-adult .kid-av { flex: none; }
+    .fm-adult > div:not(.kid-av) { flex: 1; min-width: 180px; }
+    .fm-adult b { display: block; }
+    .fm-adult span { color: var(--muted); font-size: 14px; }
+    .kid-stage { font-size: 13.5px; color: var(--gold-text); font-weight: 700; }
     @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kid { padding: 18px; } .recits li { grid-template-columns: 64px 1fr auto; } }
   </style>
 
   <div class="narrow page fm">
     <div>
       <p class="fm-kicker">Family</p>
-      <h1>Your children’s week</h1>
-      <p class="fm-lede">See what each child read and recited to the Sheikh, how the recitations went, and how close they are to the goals you set together.</p>
+      <h1>Your family</h1>
+      <p class="fm-lede">Everyone in your home on Ta’aleem, each on their own path. See what each child read and recited to the Sheikh, how close they are to the goals you set together, and add children and other grown-ups.</p>
     </div>
     <div class="fm-note" id="fm-plan" hidden>
-      <p><b>The parent dashboard is part of the Family plan.</b> Family is not on sale yet. Below is an example of what you will see; join the waitlist to keep the founding price.</p>
+      <p><b>Family profiles are part of the Family plan.</b> Family is not on sale yet. Below is an example of what you will see; join the waitlist to keep the founding price.</p>
       <a class="btn btn-primary" href={site('plans/')}>See the Family plan</a>
+    </div>
+    <div class="fm-note" id="fm-device" hidden>
+      <p><b>Learn together on one device.</b> Set up your family’s tablet, phone or computer once. Then each person taps their own card in “Who’s learning?”: children go straight to their classroom, and grown-ups use your PIN.</p>
+      <a class="btn btn-primary" href={site('family/')}>Open “Who’s learning?”</a>
     </div>
     <div class="fm-bar">
       <div class="fm-week" role="group" aria-label="Week"><button type="button" data-w="0" aria-pressed="true">This week</button><button type="button" data-w="1" aria-pressed="false">Last week</button></div>
@@ -82,13 +98,39 @@ import { site } from '../../../quran/lib/url.mjs';
     </div>
     <p class="fm-msg" id="fm-load" role="status">Loading your family…</p>
     <div class="fm-kids" id="fm-kids"></div>
+    <section class="fm-adults" id="fm-adults-box" hidden>
+      <h2 class="fm-h2">Grown-ups</h2>
+      <ul class="fm-adults" id="fm-adults"></ul>
+    </section>
     <section class="add" id="fm-add" hidden>
-      <h2>Add a child</h2>
-      <p>Enter the username and password your child uses in the Ta’aleem classroom. We check them once to make sure you can see this child’s progress; the password is not kept. Up to six children.</p>
-      <form id="fm-form">
+      <h2>Add to your family</h2>
+      <p>Up to six members besides you: children and other grown-ups together.</p>
+      <div class="fm-week" role="tablist" aria-label="How to add">
+        <button type="button" role="tab" data-add="new" aria-pressed="true">New child account</button>
+        <button type="button" role="tab" data-add="link" aria-pressed="false">Child with a classroom login</button>
+        <button type="button" role="tab" data-add="adult" aria-pressed="false">Another grown-up</button>
+      </div>
+      <form id="fm-new" data-form="new">
+        <p class="fm-why">For a child who does not have a Ta’aleem login yet. They learn at home in the level for their age, and can also sign in with this username and password themselves.</p>
+        <label>Child’s name<input class="field" name="name" autocomplete="off" required /></label>
+        <label>Boy or girl<select class="field" name="gender" required><option value="">Choose</option><option value="m">Boy</option><option value="f">Girl</option></select></label>
+        <label>Year of birth<input class="field fm-year" name="birthYear" type="number" inputmode="numeric" min="2009" max="2030" required /></label>
+        <label>Username<input class="field" name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="e.g. yusuf.k" /></label>
+        <label>Password<input class="field" name="password" type="password" autocomplete="new-password" minlength="6" required /></label>
+        <button class="btn btn-primary" type="submit">Create account</button>
+      </form>
+      <form id="fm-form" data-form="link" hidden>
+        <p class="fm-why">For a child who already learns at a madrasah or weekend school on Ta’aleem. Enter the username and password they use in the classroom. We check them once; the password is not kept.</p>
         <label>Child’s username<input class="field" id="fm-user" autocomplete="off" autocapitalize="none" spellcheck="false" required /></label>
         <label>Child’s password<input class="field" id="fm-pass" type="password" autocomplete="off" required /></label>
         <button class="btn btn-primary" type="submit" id="fm-addbtn">Add child</button>
+      </form>
+      <form id="fm-adult" data-form="adult" hidden>
+        <p class="fm-why">A husband or wife, a grandparent, or an older brother or sister with their own Quran Library account. They type their own password here once, to agree. Each keeps their own bookmarks and progress.</p>
+        <label>Their username<input class="field" name="adult" autocomplete="off" autocapitalize="none" spellcheck="false" required /></label>
+        <label>Their password<input class="field" name="adultPassword" type="password" autocomplete="off" required /></label>
+        <label>Year of birth <span class="muted">(optional)</span><input class="field fm-year" name="birthYear" type="number" inputmode="numeric" min="1900" max="2030" /></label>
+        <button class="btn btn-primary" type="submit">Add grown-up</button>
       </form>
       <p class="fm-msg" id="fm-msg" role="status"></p>
     </section>
@@ -96,6 +138,7 @@ import { site } from '../../../quran/lib/url.mjs';
 
   <script>
     import { familyCall } from '../../../quran/lib/account.mjs';
+    import { stageOf, stageLine } from '../../../lib/family/stages.mjs';
     const $ = (id) => document.getElementById(id);
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const pad = (n) => String(n).padStart(2, '0');
@@ -122,15 +165,32 @@ import { site } from '../../../quran/lib/url.mjs';
       unclear: 'reciting clearly enough for the Sheikh to hear each word',
     };
 
-    let week = 0, data = null, example = false;
+    let week = 0, data = null, example = false, demoMode = false;
     function render() {
       const days = weekOf(week), keys = days.map(dayKey), today = dayKey(new Date());
       $('fm-range').textContent = `${fmtDay(days[0])} to ${fmtDay(days[6])}`;
       const box = $('fm-kids');
       box.replaceChildren();
       const kids = data?.children ?? [];
-      if (!kids.length && !example) box.append(el('p', 'empty', 'No children on your dashboard yet. Add your first child below.'));
+      if (!kids.length && !example) box.append(el('p', 'empty', 'No children in your family yet. Add your first child below.'));
       for (const c of kids) box.append(card(c, keys, today));
+      // the other grown-ups
+      const adults = data?.adults ?? [], ul = $('fm-adults');
+      ul.replaceChildren();
+      $('fm-adults-box').hidden = !adults.length;
+      for (const a of adults) {
+        const li = el('li', 'fm-adult'), info = el('div');
+        info.append(el('b', null, a.name), el('span', null, `${stageLine({ ...a, kind: 'adult' })} · ${ago(a.lastActivity)}`));
+        const rm = el('button', 'btn', 'Remove'); rm.type = 'button';
+        rm.onclick = async () => {
+          if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = `Remove ${a.name.split(' ')[0]}? Tap again`; return; }
+          const r = await familyCall('family-unlink', { child: a.username });
+          if (r.ok) { data = r; render(); }
+        };
+        li.append(el('div', 'kid-av', a.name.trim().charAt(0).toUpperCase()), info, rm);
+        ul.append(li);
+      }
+      $('fm-add').hidden = (example && !demoMode) || kids.length + adults.length >= (data?.max ?? 6);
     }
 
     function card(c, keys, today) {
@@ -139,6 +199,8 @@ import { site } from '../../../quran/lib/url.mjs';
       top.append(el('div', 'kid-av', (c.name || c.username).trim().charAt(0).toUpperCase()));
       const who = el('div');
       who.append(el('h2', null, c.name), el('p', null, `${c.className} · ${ago(c.lastActivity)}`));
+      const stage = stageOf(c.birthYear);
+      if (stage) who.append(el('p', 'kid-stage', `${stage.name}${stage.note ? ` (${stage.note})` : ''}`));
       top.append(who);
       k.append(top);
 
@@ -205,15 +267,27 @@ import { site } from '../../../quran/lib/url.mjs';
       // actions
       const acts = el('div', 'kid-acts');
       const set = el('button', 'btn', 'Set weekly goals'); set.type = 'button';
+      const age = el('button', 'btn', c.birthYear ? `Born ${c.birthYear}` : 'Year of birth'); age.type = 'button';
       const rm = el('button', 'btn', 'Remove'); rm.type = 'button';
-      acts.append(set, rm);
+      acts.append(set, age, rm);
       k.append(acts);
       const form = el('form', 'goal-form'); form.hidden = true;
       form.innerHTML = `<label>Ayahs a week<input class="field" type="number" min="0" max="6236" name="ayahs"></label><label>Days a week<input class="field" type="number" min="0" max="7" name="days"></label><button class="btn btn-primary" type="submit">Save goals</button>`;
       form.ayahs.value = g.ayahs || ''; form.days.value = g.days || '';
       k.append(form);
       set.onclick = () => { form.hidden = !form.hidden; if (!form.hidden) form.ayahs.focus(); };
-      if (example) { set.disabled = true; rm.disabled = true; }
+      if (example) { set.disabled = true; rm.disabled = true; age.disabled = true; }
+      // the year of birth gives the child's stage; for a child made at home it also chooses their level
+      const ageForm = el('form', 'goal-form'); ageForm.hidden = true;
+      ageForm.innerHTML = `<label>Year of birth<input class="field" type="number" inputmode="numeric" min="2009" max="2030" name="y" required></label><button class="btn btn-primary" type="submit">Save</button>`;
+      ageForm.y.value = c.birthYear || '';
+      k.append(ageForm);
+      age.onclick = () => { ageForm.hidden = !ageForm.hidden; if (!ageForm.hidden) ageForm.y.focus(); };
+      ageForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const r = await familyCall('family-age', { member: c.username, birthYear: Number(ageForm.y.value) });
+        if (r.ok) { data = r; render(); } else alertIn(k, r.message);
+      };
       form.onsubmit = async (e) => {
         e.preventDefault();
         const r = await familyCall('family-goal', { child: c.username, ayahs: Number(form.ayahs.value) || 0, days: Number(form.days.value) || 0 });
@@ -235,12 +309,12 @@ import { site } from '../../../quran/lib/url.mjs';
       const at = (i, h) => { const d = new Date(days[Math.min(i, past.length - 1)]); d.setHours(h); return d.getTime(); };
       const reading = {}; past.forEach((d, i) => { if (i !== 2) reading[d] = [18, 25, 0, 31, 12, 20, 16][i]; });
       return { plan: 'free', children: [
-        { name: 'Maryam', username: 'example-1', className: 'Level 3', lastActivity: new Date().toISOString(), streak: 6, stars: 214, reading, active: past.filter((_, i) => i !== 2),
+        { name: 'Maryam', username: 'example-1', className: 'Level 3', birthYear: new Date().getFullYear() - 9, lastActivity: new Date().toISOString(), streak: 6, stars: 214, reading, active: past.filter((_, i) => i !== 2),
           recits: [{ at: at(0, 17), mode: 'reading', label: 'Al-Mulk 67:1–10', pct: 88, counts: { words: 120, prompt: 4, wrong: 2 } }, { at: at(3, 18), mode: 'hifz', label: 'An-Naba 78:1–16', pct: 74, counts: { words: 96, prompt: 9, wrong: 3, hint: 1 } }],
           goal: { ayahs: 150, days: 5 } },
-        { name: 'Yusuf', username: 'example-2', className: 'Level 1', lastActivity: new Date(Date.now() - 864e5).toISOString(), streak: 2, stars: 58, reading: Object.fromEntries(past.slice(0, 3).map((d, i) => [d, [7, 0, 9][i]])), active: past.slice(0, 3),
+        { name: 'Yusuf', username: 'example-2', className: 'Home · Level 1', birthYear: new Date().getFullYear() - 5, lastActivity: new Date(Date.now() - 864e5).toISOString(), streak: 2, stars: 58, reading: Object.fromEntries(past.slice(0, 3).map((d, i) => [d, [7, 0, 9][i]])), active: past.slice(0, 3),
           recits: [{ at: at(1, 16), mode: 'reading', label: 'Al-Ikhlas 112:1–4', pct: 92, counts: { words: 15, wrong: 1 } }], goal: { ayahs: 40, days: 4 } },
-      ] };
+      ], adults: [{ username: 'example-3', name: 'Nana Khadija', birthYear: 1958, lastActivity: new Date(Date.now() - 2 * 864e5).toISOString() }] };
     }
 
     document.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => {
@@ -248,6 +322,34 @@ import { site } from '../../../quran/lib/url.mjs';
       document.querySelectorAll('[data-w]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       render();
     }));
+
+    // three ways to add a member
+    document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-add]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      document.querySelectorAll('[data-form]').forEach((f) => { f.hidden = f.dataset.form !== b.dataset.add; });
+      $('fm-msg').textContent = '';
+    }));
+    async function addWith(form, action, values, done) {
+      const msg = $('fm-msg'), btn = form.querySelector('[type=submit]');
+      btn.disabled = true; msg.className = 'fm-msg'; msg.textContent = 'Please wait…';
+      const r = await familyCall(action, values);
+      btn.disabled = false;
+      if (!r.ok) { msg.className = 'fm-msg err'; msg.textContent = r.error === 'short-password' ? 'Choose a password of at least 6 characters.' : r.message; return; }
+      form.reset();
+      msg.className = 'fm-msg ok'; msg.textContent = done;
+      data = r; render();
+    }
+    $('fm-new').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target;
+      addWith(f, 'family-create-child', { name: f.name.value.trim(), gender: f.gender.value, birthYear: Number(f.birthYear.value), username: f.username.value.trim().toLowerCase(), password: f.password.value },
+        `Masha’Allah, ${f.name.value.trim().split(' ')[0]} is in your family. Their username is ${f.username.value.trim().toLowerCase()}.`);
+    });
+    $('fm-adult').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target;
+      addWith(f, 'family-link-adult', { adult: f.adult.value.trim().toLowerCase(), adultPassword: f.adultPassword.value, birthYear: Number(f.birthYear.value) || 0 }, 'Added to your family, masha’Allah.');
+    });
 
     $('fm-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -260,14 +362,13 @@ import { site } from '../../../quran/lib/url.mjs';
       $('fm-user').value = '';
       msg.className = 'fm-msg ok'; msg.textContent = 'Added, masha’Allah.';
       data = r; render();
-      $('fm-add').hidden = (data.children?.length ?? 0) >= (data.max ?? 6);
     });
 
     (async () => {
       const r = await familyCall('family');
       $('fm-load').hidden = true;
-      if (r.ok && r.plan === 'family') { data = r; example = false; $('fm-add').hidden = (r.children?.length ?? 0) >= (r.max ?? 6); }
-      else if (r.ok || r.error === 'demo' || new URLSearchParams(location.search).has('example')) { data = sample(); example = true; $('fm-plan').hidden = false; }
+      if (r.ok && r.allowed) { data = r; example = false; $('fm-device').hidden = false; }
+      else if (r.ok || r.error === 'demo' || new URLSearchParams(location.search).has('example')) { data = sample(); example = true; demoMode = r.error === 'demo'; $('fm-plan').hidden = demoMode; $('fm-device').hidden = !demoMode; }
       else { $('fm-load').hidden = false; $('fm-load').className = 'fm-msg err'; $('fm-load').textContent = r.message ?? 'The dashboard could not load. Please try again.'; return; }
       render();
     })();

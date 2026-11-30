@@ -1,0 +1,100 @@
+---
+// "Who's learning?": the family device's front door (Ta'aleem Bayt, family profiles). The parent sets up a home
+// tablet, phone or computer once; then each member taps their own card. Children go straight to their classroom;
+// grown-ups' profiles and family settings need the parent's 4-digit PIN. Logic: src/lib/family/picker.mjs.
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/manrope/700.css';
+import '@fontsource/manrope/800.css';
+import '../../styles/global.css';
+import '../../styles/teach.css';
+import '../../styles/family.css';
+import cfg from '../../../site.config.mjs';
+import { u } from '../../lib/url.mjs';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Who’s learning? | {cfg.appName}</title>
+  <meta name="description" content="Ta'aleem for the whole family: each member opens their own path on the family's device." />
+  <meta name="theme-color" content="#0E6B4E" />
+  <link rel="icon" href={u('favicon-64.png')} type="image/png" />
+  <script is:inline>try { var t = localStorage.getItem('qc-family-theme'); if (t) document.documentElement.dataset.theme = JSON.parse(t); } catch (e) {}</script>
+</head>
+<body class="tc fy" data-log-url={cfg.classLogUrl} data-base={u('')}>
+  <header class="tc-top">
+    <div class="tc-wrap tc-top-in">
+      <a class="tc-brand" href={u('')}><img src={u('img/taaleem-logo.webp')} alt="" width="34" height="36" /><span><b>Ta’aleem</b><small>Family</small></span></a>
+      <div class="tc-who">
+        <button class="btn tc-ghost" type="button" id="theme" aria-label="Switch light or dark">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="tc-wrap fy-main">
+    <!-- setting up the device -->
+    <section id="v-setup" class="fy-setup" hidden>
+      <div class="tc-signin-card">
+        <p class="tc-kicker">Every home a halaqah</p>
+        <h1>Make this your family’s device</h1>
+        <p class="tc-lede" id="s-lede">Each member of your family gets their own card here. Children tap theirs and go straight to their classroom, with no password to type. Grown-ups’ cards and family settings need a 4-digit PIN that only parents know.</p>
+        <div id="s-signin-box">
+          <a class="btn btn-primary" id="s-signin" href="#" hidden>Sign in to the Quran Library first</a>
+        </div>
+        <form id="setup-form" class="tc-form">
+          <div id="s-signed" hidden>
+            <p class="fy-as">Setting up as <b id="s-who"></b>, the parent.</p>
+            <label>Choose a 4-digit PIN<input class="field fy-pin" id="s-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required /></label>
+            <label>Type the PIN again<input class="field fy-pin" id="s-pin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required /></label>
+            <button class="btn btn-primary" type="submit">Set up this device</button>
+          </div>
+          <p class="tc-msg" id="s-msg" role="status"></p>
+        </form>
+        <p class="tc-fine">The PIN stays on this device only. You add your children and other grown-ups under <b>Manage family</b>. On a shared computer at a masjid or school, don’t set up a family device.</p>
+      </div>
+    </section>
+
+    <!-- who's learning? -->
+    <section id="v-pick" class="fy-pick" hidden>
+      <div class="tc-example" id="example" hidden><b>Example family.</b> This copy of the site is not connected to Ta’aleem’s class server, so this family is made up.</div>
+      <p class="tc-kicker" id="p-family"></p>
+      <h1>Who’s learning?</h1>
+      <p class="tc-msg" id="p-msg" role="status"></p>
+      <div class="who-grid" id="who"></div>
+      <p class="fy-empty" id="p-empty" hidden>Add your children and other grown-ups under <b>Manage family</b>, and their cards will appear here.</p>
+      <div class="fy-foot">
+        <button class="btn" type="button" id="manage">Manage family</button>
+        <button class="btn tc-ghost" type="button" id="forgot">Forgot the PIN?</button>
+        <button class="btn tc-ghost" type="button" id="stop">Stop using this device for the family</button>
+      </div>
+    </section>
+
+    <!-- a message -->
+    <section id="v-msg" class="fy-setup" hidden>
+      <div class="tc-signin-card">
+        <p class="fy-text" id="m-text"></p>
+        <a class="btn btn-primary" id="m-signin" href="#" hidden>Parent: sign in</a>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="sd fy-pin-dlg" id="pin" aria-labelledby="pin-title">
+    <form class="sd-in" id="pin-form">
+      <h2 id="pin-title">Parent PIN</h2>
+      <label class="fy-pin-label">Enter the 4-digit PIN<input class="field fy-pin" id="pin-in" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required /></label>
+      <p class="tc-msg" id="pin-msg" role="status"></p>
+      <div class="sd-row">
+        <button class="btn btn-primary" type="submit">Open</button>
+        <button class="btn tc-ghost" type="button" id="pin-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    import { boot } from '../../lib/family/picker.mjs';
+    boot();
+  </script>
+</body>
+</html>

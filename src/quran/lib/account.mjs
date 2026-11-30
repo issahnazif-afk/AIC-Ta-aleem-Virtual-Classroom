@@ -116,6 +116,14 @@ export async function signOut() {
   try { localStorage.removeItem(ACCOUNT); sessionStorage.removeItem(SENT); } catch {}
 }
 
+// A family device (/family/): the grown-up chosen in "Who's learning?" becomes the signed-in adult. The person who was
+// signed in is saved first; then the chosen person's bookmarks and settings replace theirs on this device.
+export async function adopt(r) {
+  await save();
+  try { sessionStorage.removeItem(SENT); } catch {}
+  return signedIn(r);
+}
+
 // One finished Hifz test, for the "Adult sessions" tab.
 export async function logTest(test) {
   const a = me();
@@ -128,9 +136,26 @@ const FAMILY_MESSAGES = {
   'no-plan': 'The parent dashboard is part of the Family plan.',
   'child-login': 'That child’s username or password is not right. Use the sign-in your child uses in the classroom.',
   'already-linked': 'That child is already on your dashboard.',
-  'family-full': 'A Family plan has up to six learners.',
-  'not-linked': 'That child is not on your dashboard.',
+  'family-full': 'A family has up to six members besides you.',
+  'not-linked': 'That person is not in your family.',
+  'adult-login': 'That username or password is not right. Use the sign-in they use for the Quran Library.',
+  'is-you': 'That is your own account: you are already in the family.',
+  'bad-age': 'Check the year of birth. Children from birth to 16 have a child account; older members join as adults.',
+  'bad-gender': 'Choose boy or girl.',
+  'no-name': 'Enter the child’s name.',
+  'class-removed': 'That child’s class was removed. Ask their teacher, or add them again.',
 };
+// the same, with the family's own sign-in (a family device, whoever is using it now)
+export async function familyCallAs(token, action, extra = {}) {
+  if (!serverUrl()) return { ok: false, error: 'demo', message: 'Families need the class server; this copy of the site has none.' };
+  try {
+    const r = await post({ action, token, ...extra }, { timeout: 30000 });
+    if (r.ok) return r;
+    return { ...r, message: FAMILY_MESSAGES[r.error] ?? MESSAGES[r.error] ?? 'That did not work. Please try again.' };
+  } catch {
+    return { ok: false, offline: true, message: OFFLINE };
+  }
+}
 export async function familyCall(action, extra = {}) {
   const a = me();
   if (!a) { expired(); return { ok: false }; }

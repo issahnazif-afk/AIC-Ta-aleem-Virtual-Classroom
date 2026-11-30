@@ -103,6 +103,8 @@ export const pendingCount = () => outbox().length;
 const accessKey = (username) => 'access-' + String(username || '').toLowerCase();
 function keepAccess(username, access) { if (username && access?.access) store.set(accessKey(username), access); }
 export const accessOf = (username) => store.get(accessKey(username), { access: 'full' });
+// a sign-in handed over by the family device's "Who's learning?" (src/lib/family/device.mjs)
+export function adoptSignin(r) { keepAccess(r.username, r.access); return r; }
 
 // Progress lives in the student's row of the admin sheet, so it follows them to any computer.
 // A copy is kept in the browser too, so nothing is lost if the connection drops.

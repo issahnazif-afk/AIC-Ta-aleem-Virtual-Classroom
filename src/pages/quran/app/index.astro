@@ -271,8 +271,9 @@ const ways = [
     import { lastRead, bookmarks, settings, getJson, pad, audioUrl } from '../../../quran/lib/client.mjs';
     import { activeQuest } from '../../../quran/lib/reading.mjs';
     import { questPlan } from '../../../lib/reading.mjs';
-    import { u } from '../../../quran/lib/url.mjs';
+    import { u, site } from '../../../quran/lib/url.mjs';
     import { me, signOut } from '../../../quran/lib/account.mjs';
+    import { isFamilyDevice } from '../../../lib/family/device.mjs';
     const $ = (id) => document.getElementById(id);
     // the khatm quest card: today's pages, or an invitation to begin one
     {
@@ -293,7 +294,9 @@ const ways = [
     let date = now.toLocaleDateString('en-GB', { weekday: 'long' });
     try { date += ' · ' + new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(now).replace(/\s*AH$/, '') + ' AH'; } catch {}
     $('lib-date').textContent = date;
-    $('home-out').addEventListener('click', async (e) => { e.currentTarget.disabled = true; await signOut(); location.assign(u('signin/')); });
+    // on a family device, signing out goes back to "Who's learning?" (/family/)
+    if (isFamilyDevice()) $('home-out').setAttribute('aria-label', 'Switch person');
+    $('home-out').addEventListener('click', async (e) => { e.currentTarget.disabled = true; await signOut(); location.assign(isFamilyDevice() ? site('family/') : u('signin/')); });
 
     // the riwāyah: the same setting as the Quran menu's, so the Mushaf and Recite open in it
     const rwSel = $('home-rw');

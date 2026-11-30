@@ -161,8 +161,9 @@ const more = [
     </div>
   </footer>
   <script>
-    import { u } from '../lib/url.mjs';
+    import { u, site } from '../lib/url.mjs';
     import { me, save, signOut, logTest, locked, refreshAccess } from '../lib/account.mjs';
+    import { isFamilyDevice } from '../../lib/family/device.mjs';
     // a paid study tool on the free tier: the Plus screen instead of the page (checked again once per visit)
     {
       const main = document.getElementById('main');
@@ -203,10 +204,13 @@ const more = [
     if (a) {
       document.getElementById('acct-name').textContent = a.name.split(' ')[0];
       document.getElementById('acct').hidden = false;
+      // on a family device (/family/), signing out goes back to "Who's learning?"
+      const family = isFamilyDevice();
+      if (family) { const b = document.getElementById('sign-out'); b.setAttribute('aria-label', 'Switch person'); b.querySelector('.acct-out-text').textContent = 'Switch person'; }
       document.getElementById('sign-out').addEventListener('click', async (e) => {
         e.currentTarget.disabled = true;
         await signOut();
-        location.assign(u('signin/'));
+        location.assign(family ? site('family/') : u('signin/'));
       });
       // saved soon after each page opens, every 30 seconds, and when leaving (if anything changed)
       setTimeout(() => save(), 2500);

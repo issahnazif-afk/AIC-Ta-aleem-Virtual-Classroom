@@ -132,6 +132,10 @@ function doPost(e) {
     if (body.action === 'family-link') return json(familyLink(body));
     if (body.action === 'family-unlink') return json(familyUnlink(body));
     if (body.action === 'family-goal') return json(familyGoal(body));
+    if (body.action === 'family-create-child') return json(familyCreateChild(body));
+    if (body.action === 'family-link-adult') return json(familyLinkAdult(body));
+    if (body.action === 'family-enter') return json(familyEnter(body));
+    if (body.action === 'family-age') return json(familyAge(body));
     if (body.action === 'teacher-login') return json(teacherLogin(body));
     if (body.action === 'teacher-class') return json(teacherClass(body));
     if (body.action === 'teacher-reset') return json(teacherReset(body));
@@ -180,7 +184,8 @@ function findClass(code) {
 
 function listClasses() {
   const { rows } = classRows();
-  return { ok: true, classes: rows.slice(1).filter((r) => r[0]).map((r) => ({ code: String(r[0]).trim(), name: String(r[1] || r[0]) })) };
+  // home classes (children a parent made at home) are never offered for sign-up or shown to teachers
+  return { ok: true, classes: rows.slice(1).filter((r) => r[0] && !HOME_CLASS_RE.test(String(r[0]).trim())).map((r) => ({ code: String(r[0]).trim(), name: String(r[1] || r[0]) })) };
 }
 
 // ── accounts ────────────────────────────────────────────────────
@@ -1359,10 +1364,13 @@ function adultLog(body) {
 // parent and child, with the weekly goals the parent sets. The dashboard reads the child's saved progress (the Students
 // tab): reading per day, recitations to the Sheikh, stars, active days. Nothing else about the child is shared.
 const FAMILIES_TAB = 'Families';
-const FAMILY_HEADERS = ['Parent', 'Child', 'Added', 'Goal: ayahs a week', 'Goal: days a week'];
-const F = { parent: 0, child: 1, added: 2, ayahs: 3, days: 4 };
-const FAMILY_MAX = 6;            // the Family plan: up to six learners
+// Family profiles (2026-11-30): a row is a member of the parent's family: a child (Kind blank or "child", their
+// classroom username) or another adult ("adult", their Quran Library username, e.g. a spouse or grandparent).
+const FAMILY_HEADERS = ['Parent', 'Child', 'Added', 'Goal: ayahs a week', 'Goal: days a week', 'Kind', 'Birth year'];
+const F = { parent: 0, child: 1, added: 2, ayahs: 3, days: 4, kind: 5, born: 6 };
+const FAMILY_MAX = 6;            // the Family plan: up to six learners (children and other adults together)
 const LINK_TRIES = 10;           // wrong child passwords allowed per parent in 15 minutes
+const HOME_CLASS_RE = /^HOME-\d$/i;   // children a parent creates at home go in "Home · Level n" (never shown to teachers)
 
 function familiesSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -1373,8 +1381,23 @@ function familiesSheet() {
     sh.getRange(1, 1, 1, FAMILY_HEADERS.length).setFontWeight('bold').setBackground('#E6F2EC');
     sh.setFrozenRows(1);
     sh.getRange('C:C').setNumberFormat('yyyy-mm-dd hh:mm');
+  } else if (String(sh.getRange(1, F.kind + 1).getValue()) !== FAMILY_HEADERS[F.kind]) {
+    sh.getRange(1, F.kind + 1, 1, 2).setValues([FAMILY_HEADERS.slice(F.kind)]).setFontWeight('bold').setBackground('#E6F2EC');
   }
   return sh;
+}
+const isAdultRow = (v) => String(v[F.kind] || '').trim().toLowerCase() === 'adult';
+// families are open to everyone while the Adults' subscriptions switch is Off; after that, the Family plan
+function familyAllowed(r) { return r.plan === 'family' || !switchOn(settingsMap(), 'adults'); }
+const isHomeClass = (cls) => !!cls && HOME_CLASS_RE.test(String(cls.code || ''));
+// the classroom level for an age: Level 1 ages 4 to 6 (and younger, with a parent), 2: 6 to 8, 3: 8 to 11, 4: 11 to 16
+function levelForAge(age) { return age <= 5 ? 1 : age <= 7 ? 2 : age <= 10 ? 3 : 4; }
+function homeClass(level) {
+  const code = 'HOME-' + level, have = findClass(code);
+  if (have) return have;
+  const { sh } = classRows();
+  sh.appendRow([code, 'Home · Level ' + level, newPassword() + newPassword(), '', '', '']);
+  return findClass(code);
 }
 function familyRows(sh, parent) {
   const rows = sh.getDataRange().getValues(), out = [];
@@ -1418,18 +1441,126 @@ function childView(stv, goal, className, lookback) {
 function family(body) {
   const r = familyParent(body);
   if (r.error) return { ok: false, error: r.error };
-  if (r.plan !== 'family') return { ok: true, plan: r.plan, children: [] };
-  const st = studentsSheet(), children = [];
+  const me = { username: r.parent, name: String(r.ad.v[A.name]), gender: r.ad.v[A.gender] === ADULT_GENDER.f ? 'f' : 'm', lastActivity: r.ad.v[A.lastActivity] ? new Date(r.ad.v[A.lastActivity]).toISOString() : '' };
+  if (!familyAllowed(r)) return { ok: true, plan: r.plan, allowed: false, me: me, children: [], adults: [] };
+  const st = studentsSheet(), ads = adultsSheet(), children = [], adults = [];
   familyRows(familiesSheet(), r.parent).forEach(function (f) {
+    if (isAdultRow(f.v)) {
+      const a = findAdult(ads, f.v[F.child]);
+      if (a) adults.push({ username: String(a.v[A.user]), name: String(a.v[A.name]), gender: a.v[A.gender] === ADULT_GENDER.f ? 'f' : 'm', lastActivity: a.v[A.lastActivity] ? new Date(a.v[A.lastActivity]).toISOString() : '', birthYear: Number(f.v[F.born]) || 0 });
+      return;
+    }
     const c = findStudent(st, f.v[F.child]);
-    if (c) children.push(childView(c.v, f.v));
+    if (!c) return;
+    const v = childView(c.v, f.v);
+    v.birthYear = Number(f.v[F.born]) || 0;
+    v.home = isHomeClass(findClass(c.v[S.cls]));
+    children.push(v);
   });
-  return { ok: true, plan: r.plan, children: children, max: FAMILY_MAX };
+  return { ok: true, plan: r.plan, allowed: true, me: me, children: children, adults: adults, max: FAMILY_MAX };
+}
+// a parent adds a child at home: a classroom account in the home class for the child's age, on the family at once
+function familyCreateChild(body) {
+  const r = familyParent(body);
+  if (r.error) return { ok: false, error: r.error };
+  if (!familyAllowed(r)) return { ok: false, error: 'no-plan' };
+  const name = String(body.name || '').trim().replace(/\s+/g, ' ');
+  const username = String(body.username || '').trim().toLowerCase();
+  const password = String(body.password || '');
+  const gender = String(body.gender || '');
+  const born = Math.round(Number(body.birthYear) || 0), age = new Date().getFullYear() - born;
+  if (name.length < 2 || name.length > 80) return { ok: false, error: 'no-name' };
+  if (!USERNAME_RE.test(username)) return { ok: false, error: 'bad-username' };
+  if (password.length < 6 || password.length > 200) return { ok: false, error: 'short-password' };
+  if (!GENDER[gender]) return { ok: false, error: 'bad-gender' };
+  if (!born || age < 0 || age > 16) return { ok: false, error: 'bad-age' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const fam = familiesSheet();
+    if (familyRows(fam, r.parent).length >= FAMILY_MAX) return { ok: false, error: 'family-full' };
+    const st = studentsSheet();
+    if (findStudent(st, username) || usernameTaken(username)) return { ok: false, error: 'username-taken' };
+    const cls = homeClass(levelForAge(age));
+    const salt = Utilities.getUuid();
+    st.appendRow([username, name, cls.name, new Date(), '', '', hashPassword(password, salt), salt, GENDER[gender]]);
+    fam.appendRow([r.parent, username, new Date(), '', '', 'child', born]);
+  } finally {
+    lock.releaseLock();
+  }
+  const out = family(body);
+  out.created = username;
+  return out;
+}
+// another adult (a spouse, a grandparent) joins with their own Quran Library account: they type their password once
+function familyLinkAdult(body) {
+  const r = familyParent(body);
+  if (r.error) return { ok: false, error: r.error };
+  if (!familyAllowed(r)) return { ok: false, error: 'no-plan' };
+  const cache = CacheService.getScriptCache(), k = 'family-tries-' + r.parent.slice(0, 40);
+  const tries = Number(cache.get(k) || 0);
+  if (tries >= LINK_TRIES) return { ok: false, error: 'too-many' };
+  const a = findAdult(adultsSheet(), body.adult);
+  const ok = a && a.v[A.hash] && hashPassword(String(body.adultPassword || ''), String(a.v[A.salt])) === String(a.v[A.hash]);
+  if (!ok) { cache.put(k, String(tries + 1), 900); return { ok: false, error: 'adult-login' }; }
+  const user = String(a.v[A.user]).toLowerCase();
+  if (user === r.parent) return { ok: false, error: 'is-you' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = familiesSheet(), mine = familyRows(sh, r.parent);
+    if (mine.some(function (f) { return String(f.v[F.child]).toLowerCase() === user; })) return { ok: false, error: 'already-linked' };
+    if (mine.length >= FAMILY_MAX) return { ok: false, error: 'family-full' };
+    const born = Math.round(Number(body.birthYear) || 0);
+    sh.appendRow([r.parent, user, new Date(), '', '', 'adult', born > 1900 ? born : '']);
+  } finally {
+    lock.releaseLock();
+  }
+  return family(body);
+}
+// the "Who's learning?" picker: a sign-in for the member chosen on the family's device, with no password typed.
+// Only members the parent added (each with their own password at the time) can be opened, and only by that parent.
+function familyEnter(body) {
+  const r = familyParent(body);
+  if (r.error) return { ok: false, error: r.error };
+  if (!familyAllowed(r)) return { ok: false, error: 'no-plan' };
+  const who = String(body.member || '').trim().toLowerCase();
+  if (who === r.parent) return adultAccount(r.ad.v);
+  const f = familyRows(familiesSheet(), r.parent).filter(function (x) { return String(x.v[F.child]).toLowerCase() === who; })[0];
+  if (!f) return { ok: false, error: 'not-linked' };
+  if (isAdultRow(f.v)) {
+    const ads = adultsSheet(), a = findAdult(ads, who);
+    if (!a) return { ok: false, error: 'not-linked' };
+    ads.getRange(a.row, A.last + 1).setValue(new Date());
+    return adultAccount(a.v);
+  }
+  const sh = studentsSheet(), st = findStudent(sh, who);
+  if (!st) return { ok: false, error: 'not-linked' };
+  const cls = findClass(st.v[S.cls]);
+  if (!cls) return { ok: false, error: 'class-removed' };
+  sh.getRange(st.row, S.last + 1).setValue(new Date());
+  return { ok: true, kind: 'child', username: String(st.v[S.user]), name: String(st.v[S.name]), gender: genderCode(st.v[S.gender]), classCode: cls.code, className: cls.name, token: makeToken(st.v[S.user]), access: childAccess(st.v, cls) };
+}
+// a member's birth year (for their stage); for a child made at home, a new year can move them to another home level
+function familyAge(body) {
+  const r = familyParent(body);
+  if (r.error) return { ok: false, error: r.error };
+  const sh = familiesSheet(), who = String(body.member || '').toLowerCase();
+  const f = familyRows(sh, r.parent).filter(function (x) { return String(x.v[F.child]).toLowerCase() === who; })[0];
+  if (!f) return { ok: false, error: 'not-linked' };
+  const born = Math.round(Number(body.birthYear) || 0), age = new Date().getFullYear() - born;
+  if (!born || age < 0 || age > 120) return { ok: false, error: 'bad-age' };
+  sh.getRange(f.row, F.born + 1).setValue(born);
+  if (!isAdultRow(f.v) && age <= 16) {
+    const st = studentsSheet(), c = findStudent(st, who);
+    if (c && isHomeClass(findClass(c.v[S.cls]))) st.getRange(c.row, S.cls + 1).setValue(homeClass(levelForAge(age)).name);
+  }
+  return family(body);
 }
 function familyLink(body) {
   const r = familyParent(body);
   if (r.error) return { ok: false, error: r.error };
-  if (r.plan !== 'family') return { ok: false, error: 'no-plan' };
+  if (!familyAllowed(r)) return { ok: false, error: 'no-plan' };
   const cache = CacheService.getScriptCache(), key = 'family-tries-' + r.parent.slice(0, 40);
   const tries = Number(cache.get(key) || 0);
   if (tries >= LINK_TRIES) return { ok: false, error: 'too-many' };
@@ -1442,7 +1573,7 @@ function familyLink(body) {
     const sh = familiesSheet(), mine = familyRows(sh, r.parent), child = String(c.v[S.user]).toLowerCase();
     if (mine.some(function (f) { return String(f.v[F.child]).toLowerCase() === child; })) return { ok: false, error: 'already-linked' };
     if (mine.length >= FAMILY_MAX) return { ok: false, error: 'family-full' };
-    sh.appendRow([r.parent, child, new Date(), '', '']);
+    sh.appendRow([r.parent, child, new Date(), '', '', 'child', '']);
   } finally {
     lock.releaseLock();
   }
@@ -1459,7 +1590,7 @@ function familyUnlink(body) {
 function familyGoal(body) {
   const r = familyParent(body);
   if (r.error) return { ok: false, error: r.error };
-  if (r.plan !== 'family') return { ok: false, error: 'no-plan' };
+  if (!familyAllowed(r)) return { ok: false, error: 'no-plan' };
   const sh = familiesSheet(), child = String(body.child || '').toLowerCase();
   const f = familyRows(sh, r.parent).filter(function (x) { return String(x.v[F.child]).toLowerCase() === child; })[0];
   if (!f) return { ok: false, error: 'not-linked' };
@@ -1556,7 +1687,7 @@ function teacherSetup() {
       .setNote('Teachers sign in to the teacher dashboard (taaleem.ca/teach/) with their class and this password. Keep it from students. Change it whenever you like.');
   }
   for (let r = 1; r < rows.length; r++) {
-    if (rows[r][0] && !String(rows[r][TEACHER_PW_COL - 1] || '').trim()) sh.getRange(r + 1, TEACHER_PW_COL).setValue(newPassword());
+    if (rows[r][0] && !HOME_CLASS_RE.test(String(rows[r][0]).trim()) && !String(rows[r][TEACHER_PW_COL - 1] || '').trim()) sh.getRange(r + 1, TEACHER_PW_COL).setValue(newPassword());
   }
   const set = settingsMap();
   if (!(HEAD_TEACHER_SETTING in set)) {
@@ -1584,7 +1715,7 @@ function teacherClassFor(body) {
   const scope = readTeacher(body.token);
   if (!scope) return { error: 'teacher-signed-out' };
   const cls = findClass(body.classCode || (scope === '*' ? '' : scope));
-  if (!cls) return { error: 'unknown-class' };
+  if (!cls || isHomeClass(cls)) return { error: 'unknown-class' };
   if (scope !== '*' && key(scope) !== key(cls.code)) return { error: 'not-your-class' };
   return { cls: cls, scope: scope };
 }
@@ -1605,7 +1736,7 @@ function teacherLogin(body) {
   if (head && pw === head) scope = '*';
   else {
     const cls = findClass(code);
-    if (cls) {
+    if (cls && !isHomeClass(cls)) {
       const own = String(cls.sheet.getRange(cls.row, TEACHER_PW_COL).getValue() || '').trim();
       if (own && pw === own) scope = cls.code;
     }

@@ -804,7 +804,8 @@ const levels = [
   <div class="news" id="news" role="region" aria-label="Leaderboard headlines" hidden></div>
 
   <script>
-    import { configure, isDemo, login, register, listClasses, setGender, sendSession, flushOutbox } from '../lib/classlog.mjs';
+    import { configure, isDemo, login, register, listClasses, setGender, sendSession, flushOutbox, adoptSignin } from '../lib/classlog.mjs';
+    import { isFamilyDevice, takeHandoff } from '../lib/family/device.mjs';
     import { phrase, praiseFor, speak } from '../lib/phrases.mjs';
     import { getProgress, saveProgress, logGame, logMaze, gameBoard, boardName, sheikhOn, sheikhTalk, getBoard, boardAdd, accessOf } from '../lib/classlog.mjs';
     import { headlines, mountNews, flyIn, renderLeaders, waitingNews } from '../lib/leaders.mjs';
@@ -1020,6 +1021,11 @@ const levels = [
       goHome(true);
     }
     function busy(btn, on, label) { btn.disabled = on; btn.textContent = on ? 'Please wait…' : label; }
+
+    // a family device: the child chosen in "Who's learning?" (/family/) arrives signed in
+    const familyDevice = isFamilyDevice(), handoff = takeHandoff();
+    if (handoff?.token && handoff.username) setTimeout(() => signedIn(adoptSignin(handoff)), 0);
+    if (familyDevice) document.querySelectorAll('[data-signout]').forEach((b) => { b.textContent = 'Switch person'; });
 
     $('signin').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1892,7 +1898,7 @@ const levels = [
       if (b.dataset.go === 'home') { stopGame(); stopSound(); storyBook?.stop(); storyBook = null; libBook?.stop(); libBook = null; ebook?.stop(); ebook = null; deenView?.stop(); deenView = null; gameView?.stop(); gameView = null; goHome(); }
     }));
     document.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', () => signOut()));
-    function signOut() { stopGame(); stopMedia(); stopSound(); Object.assign(me, { token: '', name: '', username: '', gender: '' }); progress = {}; leaders = null; $('news').hidden = true; $('news').replaceChildren(); document.querySelector('.news-fly')?.remove(); setTab('in', false); show('s-signin'); openStage(store.get('door', '')); }
+    function signOut() { stopGame(); stopMedia(); stopSound(); Object.assign(me, { token: '', name: '', username: '', gender: '' }); progress = {}; leaders = null; $('news').hidden = true; $('news').replaceChildren(); document.querySelector('.news-fly')?.remove(); if (familyDevice) { location.assign(siteUrl('family/')); return; } setTab('in', false); show('s-signin'); openStage(store.get('door', '')); }
     $('go-lesson').addEventListener('click', () => openLesson(selLesson));
     $('go-game').addEventListener('click', () => startLessonGame(selLesson));
 
