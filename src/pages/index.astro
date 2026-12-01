@@ -24,6 +24,7 @@ import '../styles/leaders.css';
 import '../styles/my-quran.css';
 import '../styles/halaqah.css';
 import '../styles/alif-class.css';
+import '../styles/alifba-journey.css';
 import Sheikh from '../components/Sheikh.astro';
 import PaperPick from '../components/PaperPick.astro';
 import TajweedRoom from '../components/TajweedRoom.astro';
@@ -667,13 +668,17 @@ const levels = [
       <div class="ls-head">
         <p class="eyebrow dark"><span class="star" aria-hidden="true"></span><span id="ls-num">Lesson 1</span></p>
         <div class="ls-title"><h1 id="ls-h">The letters and their names</h1><span class="ls-ar" id="ls-ar" lang="ar" dir="rtl"></span></div>
+        <nav class="jr-steps" id="jr-steps" aria-label="The steps of this lesson"></nav>
         <div class="ls-intro" id="ls-intro"></div>
-        <div class="ls-tools">
+        <div class="ls-tools" id="ls-tools">
           <label class="mini-sel" id="ls-voice-wrap"><span>How the Sheikh reads the letters</span><select id="ls-voice"></select></label>
           <PaperPick />
         </div>
       </div>
-      <div class="ls-wrap">
+      <div class="jr-view jr-learn" id="jr-learn" hidden></div>
+      <div class="jr-view jr-play" id="jr-play" hidden></div>
+      <div class="jr-view jr-readv" id="jr-read" hidden></div>
+      <div class="ls-wrap" id="ls-wrap">
         <div class="ls-board" id="ls-board"></div>
         <aside class="ls-side card">
           <div class="lt-frame"><span class="lt-big" id="ls-big" lang="ar" dir="rtl">ا</span></div>
@@ -841,6 +846,9 @@ const levels = [
     import { loadBank, questions, topics, isPreview } from '../lib/questions.mjs';
     import { BADGES, record, deedDone, rewardsOf, todaysMissions } from '../lib/rewards.mjs';
     import { hasClass } from '../lib/alif-class/content.mjs';
+    import { createJourney as createLessonJourney } from '../lib/alifba-journey-ui.mjs';
+    import { journey, starsOf, stepsFor, FUN, balloonItems, memoryPairs, traceItems, signItems, wordItems, stretchItems } from '../lib/alifba-journey.mjs';
+    import { createBalloons, createMemory, createTrace, createDots, createPath, createSignDrop, createWords, createStretch } from '../lib/fun-games.mjs';
     import { mountStudio } from '../lib/studio.mjs';
     import { loadStudio } from '../lib/voice.mjs';
     import { startAmbience, stopAmbience, setMuted, isMuted, nasheed } from '../lib/ambience.mjs';
@@ -1903,6 +1911,10 @@ const levels = [
         b.innerHTML = st === 'grown' ? PALM : st === 'growing' ? SPROUT : SEED;
         const num = document.createElement('i'); num.className = 'plot-n'; num.textContent = String(L.n); num.setAttribute('aria-hidden', 'true');
         const lab = document.createElement('span'); lab.textContent = L.name; b.prepend(num); b.append(lab);
+        const st2 = document.createElement('span'); st2.className = 'plot-stars'; st2.setAttribute('aria-hidden', 'true');
+        const k = starsOf(progress, L.n), all = stepsFor(L.n).length;
+        const on = document.createElement('b'); on.textContent = '★'.repeat(k); st2.append(on, '★'.repeat(all - k)); b.append(st2);
+        b.setAttribute('aria-label', b.getAttribute('aria-label') + `, ${k} of ${all} steps done`);
         b.addEventListener('click', () => { selLesson = L.n; renderGarden(); });
         b.addEventListener('dblclick', () => { selLesson = L.n; openLesson(L.n); });
         box.append(b);
@@ -1921,7 +1933,7 @@ const levels = [
       return st === 'grown' ? `Grown, masha’Allah · best ${p.best}%` : p?.played ? `Best ${p.best}% · 80% grows the palm` : 'Not started';
     }
     document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
-      if (b.dataset.go === 'hub' || b.dataset.go === 'home') { aclass?.close(); aclass = null; }
+      if (b.dataset.go === 'hub' || b.dataset.go === 'home') { aclass?.close(); aclass = null; lessonJourney.stop(); }
       if (b.dataset.go === 'hub') { stopGame(); goHub(); }
       if (b.dataset.go === 'home') { stopGame(); stopSound(); storyBook?.stop(); storyBook = null; libBook?.stop(); libBook = null; ebook?.stop(); ebook = null; deenView?.stop(); deenView = null; gameView?.stop(); gameView = null; goHome(); }
     }));
@@ -1934,7 +1946,7 @@ const levels = [
     $('ls-class').addEventListener('click', async () => {
       const L = LESSONS[selLesson - 1];
       if (!hasClass(L.n)) return;
-      stopSound();
+      stopSound(); lessonJourney.stop();
       $('ac-crumb').textContent = `Classroom · Alif Ba · Lesson ${L.n} · Class with the Sheikh`;
       show('s-aclass');
       const { openClass } = await import('../lib/alif-class/ui.mjs');
@@ -1943,12 +1955,13 @@ const levels = [
         lesson: L, progress, gender: me.gender,
         onSave: () => { if (me.token) saveProgress({ token: me.token, username: me.username, progress }); },
         onFinish: (r) => {
+          journey(progress, L.n).read = true;
           record(progress, { kind: 'alifba', key: `alifclass:${L.n}:${r.part}:${r.mode}`, score: r.pct, good: r.pct >= 80, gardenPalms: palms() });
           if (me.token) logGame({ token: me.token, game: { board: 'alifba', game: `Class with the Sheikh · ${({ teach: 'Teach me', correct: 'Sheikh corrects', free: 'Free reading' })[r.mode]}`, lesson: `Lesson ${L.n} · ${L.name} · ${r.part}`, rounds: r.items, first: r.first, accuracy: r.pct, score: '', practise: r.letters.join(' '), known: '', minutes: r.minutes } });
         },
       });
     });
-    $('ac-back').addEventListener('click', () => { aclass?.close(); aclass = null; openLesson(selLesson); });
+    $('ac-back').addEventListener('click', () => { aclass?.close(); aclass = null; openLesson(selLesson, 'read'); });
     $('go-game').addEventListener('click', () => startLessonGame(selLesson));
 
     // ── reading theme and bolder letters (Mujawwadah, Hifz and Alif Ba) ──
@@ -1975,12 +1988,23 @@ const levels = [
 
     // ── a lesson's page ──
     let selItem = null;
-    function openLesson(n) {
+    function openLesson(n, step) {
       if (locked() && n > FREE_LESSONS) { paywall(`Alif Ba lesson ${n}`); return; }
       selLesson = n; selItem = null;
       renderLesson();
       show('s-lesson');
+      lessonJourney.open(n, step);
     }
+    // the lesson's steps: Learn, Practise, Play, Read to the Sheikh (src/lib/alifba-journey-ui.mjs)
+    let practiceSave = null;
+    const lessonJourney = createLessonJourney({
+      steps: $('jr-steps'), learn: $('jr-learn'), play: $('jr-play'), read: $('jr-read'),
+      practiceEls: [$('ls-intro'), $('ls-tools'), $('ls-wrap')],
+      progress: () => progress, reciter: () => reciter(),
+      save: () => { if (me.token) saveProgress({ token: me.token, username: me.username, progress }); },
+      onPlay: (k) => startLessonGame(selLesson, k),
+      onRead: () => $('ls-class').click(),
+    });
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const surahName = (n) => SURAH_META.find((x) => x.n === n) ?? { n, ar: '', en: `Surah ${n}`, ayahs: 1 };
     function card(item, { ar, sub, small, cls = '' }) {
@@ -1989,7 +2013,12 @@ const levels = [
       const a = el('span', 'lc-ar', ar); a.lang = 'ar'; a.dir = 'rtl'; b.append(a);
       if (sub) b.append(el('span', 'lc-sub', sub));
       if (small) b.append(el('span', 'lc-small', small));
-      b.addEventListener('click', () => { document.querySelectorAll('#ls-board .lcard.sel').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); showItem(item, true); });
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#ls-board .lcard.sel').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); showItem(item, true);
+        const j = journey(progress, selLesson); j.practice = (j.practice ?? 0) + 1;
+        if (j.practice === 6) lessonJourney.refresh();
+        clearTimeout(practiceSave); practiceSave = setTimeout(() => { if (me.token) saveProgress({ token: me.token, username: me.username, progress }); }, 4000);
+      });
       if (selItem && selItem === item) b.classList.add('sel');
       return b;
     }
@@ -2192,35 +2221,46 @@ const levels = [
       return STOPS.map((x) => ({ prompt: { ar: x.written }, ask: 'How is it read when you stop on it?', answer: x.stop, label: x.rule, hint: x.rule,
         choices: [x.stop, ...x.wrong].map((v) => ({ show: v, key: v })) }));
     }
-    function startLessonGame(n) {
+    let gameKey = 'lanterns';
+    function startLessonGame(n, key) {
       if (locked() && n > FREE_LESSONS) { paywall(`Alif Ba lesson ${n}`); return; }
-      stopGame(); stopSound();
+      stopGame(); stopSound(); lessonJourney.stop();
       const L = LESSONS[n - 1];
-      if (L.game === 'surahs') { openLesson(n); return; }
-      gameLesson = n; playCtx = null;
+      key ??= L.game;
+      if (key === 'surahs') { openLesson(n, 'practice'); return; }
+      gameLesson = n; gameKey = key; playCtx = null;
+      const info = FUN[key] ?? GAMES[key];
       $('g-home').textContent = 'Back to my garden'; $('g-recite').hidden = true;
       const lv = me.level || 1, cfg = LEVEL_GAME[lv];
-      $('g-name').textContent = GAMES[L.game].name;
+      $('g-name').textContent = info.name;
       $('g-sub').textContent = `Lesson ${n} · ${L.name} · ${me.className || 'Level 1'}`;
       $('g-end').hidden = true; $('g-feedback').textContent = '';
       $('g-score').hidden = !cfg.score; $('g-dots').hidden = cfg.score;
       $('g-best').textContent = String(n === 1 ? progress.best ?? 0 : progress.lessons?.[n]?.bestScore ?? 0);
-      $('g-hear').hidden = L.game === 'pearls';
-      $('s-game').dataset.level = String(lv); $('s-game').dataset.game = L.game;
+      $('g-hear').hidden = ['pearls', 'memory', 'path', 'trace'].includes(key);
+      $('s-game').dataset.level = String(lv); $('s-game').dataset.game = key;
       show('s-game');
       if (!isMuted()) startAmbience();
       gameStart = Date.now();
       const common = { stage: $('g-stage'), level: lv, gender: me.gender, ui: gameUi(), reciter: reciter() };
-      if (L.game === 'lanterns') { const { SR } = getSpeechRecognition({ localAsr }); game = createLanterns({ ...common, SR, progress }); }
-      else if (L.game === 'rain') game = createRain({ ...common, items: syllableItems(L) });
-      else if (L.game === 'mosaic') game = createMosaic({ ...common, questions: mosaicQuestions(L) });
-      else if (L.game === 'baskets') game = createBaskets({ ...common, ...basketsFor(L) });
-      else if (L.game === 'pearls') game = createPearls({ ...common, duas: DUAS });
+      if (key === 'lanterns') { const { SR } = getSpeechRecognition({ localAsr }); game = createLanterns({ ...common, SR, progress }); }
+      else if (key === 'rain') game = createRain({ ...common, items: syllableItems(L) });
+      else if (key === 'mosaic') game = createMosaic({ ...common, questions: mosaicQuestions(L) });
+      else if (key === 'baskets') game = createBaskets({ ...common, ...basketsFor(L) });
+      else if (key === 'pearls') game = createPearls({ ...common, duas: DUAS });
+      else if (key === 'balloons') game = createBalloons({ ...common, items: balloonItems(n) });
+      else if (key === 'memory') game = createMemory({ ...common, pairs: memoryPairs(n) });
+      else if (key === 'trace') game = createTrace({ ...common, items: traceItems(n) });
+      else if (key === 'dots') game = createDots(common);
+      else if (key === 'path') game = createPath(common);
+      else if (key === 'signdrop') game = createSignDrop({ ...common, items: signItems(n) });
+      else if (key === 'words') game = createWords({ ...common, items: wordItems(n) });
+      else if (key === 'stretch') game = createStretch({ ...common, items: stretchItems(n) });
       game.start();
     }
     function startGame() { startLessonGame(1); }
     function stopGame() { game?.stop(); game = null; stopAmbience(); delete $('g-stage').dataset.answer; $('g-stage').replaceChildren(); }
-    $('g-back').addEventListener('click', () => { stopGame(); if (playCtx) goHome(); else openLesson(gameLesson); });
+    $('g-back').addEventListener('click', () => { stopGame(); if (playCtx) goHome(); else openLesson(gameLesson, 'play'); });
     $('g-hear').addEventListener('click', () => game?.replay());
     $('g-mute').addEventListener('click', () => {
       const m = !isMuted(); setMuted(m);
@@ -2234,7 +2274,8 @@ const levels = [
       const pr = phrase(r.accuracy >= 95 ? 'mumtaz' : r.accuracy >= 80 ? 'jayyid' : 'ahsant', me.gender);
       $('g-praise').textContent = pr.ar;
       let grewNow = false, gardenText = '';
-      if (n === 1) {
+      const jg = journey(progress, n).games; jg[gameKey] = Math.max(jg[gameKey] ?? 0, r.accuracy);
+      if (n === 1 && gameKey === 'lanterns') {
         const before = progress.lessonGrown;
         if (r.grown) progress.lessonGrown = true;
         grewNow = r.grown && !before;
@@ -2255,19 +2296,20 @@ const levels = [
         const stats = [['Right first time', `${r.accuracy}%`], ['Your best', `${p.best}%`], ['Time', `${r.minutes} min`]];
         if (r.score != null) stats.unshift(['Score', r.score.toLocaleString()]);
         $('g-stats').replaceChildren(...statBoxes(stats));
-        gardenText = grewNow ? `Masha’Allah! Your Lesson ${n} palm has grown in your garden.` : p.grown ? `Your Lesson ${n} palm is grown. Play again to keep it strong.` : `Your Lesson ${n} sprout is growing. Get 80% right first time to grow its palm.`;
+        if (n === 1) { p.grown = false; grewNow = false; }
+        gardenText = n === 1 ? (r.accuracy >= 80 ? 'Masha’Allah! That earns the Play star for Lesson 1. Light the Noor Lanterns to grow its palm.' : 'Get 80% right first time to earn the Play star.') : grewNow ? `Masha’Allah! Your Lesson ${n} palm has grown in your garden.` : p.grown ? `Your Lesson ${n} palm is grown. Play again to keep it strong.` : `Your Lesson ${n} sprout is growing. Get 80% right first time to grow its palm.`;
       }
       $('g-garden').textContent = gardenText;
       $('g-practise').textContent = r.practise.length ? `Practise these: ${r.practise.join('  ')}` : '';
-      showEarned($('g-earned'), record(progress, { kind: 'alifba', key: `alifba:${n}`, score: r.accuracy, good: r.accuracy >= 80, gardenPalms: palms() }));
+      showEarned($('g-earned'), record(progress, { kind: 'alifba', key: gameKey === LESSONS[n - 1].game ? `alifba:${n}` : `alifba:${n}:${gameKey}`, score: r.accuracy, good: r.accuracy >= 80, gardenPalms: palms() }));
       $('g-end').hidden = false;
       speak(pr);
       if (grewNow) nasheed('milestone');
       await saveProgress({ token: me.token, username: me.username, progress });
-      logGame({ token: me.token, game: { board: 'alifba', game: GAMES[L.game].name, lesson: `Lesson ${n} · ${L.name}`, rounds: r.rounds, first: r.first, accuracy: r.accuracy, score: r.score ?? '', practise: r.practise.join(' '), known: n === 1 ? r.known : '', minutes: r.minutes } });
+      logGame({ token: me.token, game: { board: 'alifba', game: (FUN[gameKey] ?? GAMES[gameKey]).name, lesson: `Lesson ${n} · ${L.name}`, rounds: r.rounds, first: r.first, accuracy: r.accuracy, score: r.score ?? '', practise: r.practise.join(' '), known: n === 1 && gameKey === 'lanterns' ? r.known : '', minutes: r.minutes } });
     }
-    $('g-again').addEventListener('click', () => { if (playCtx) startPlay(playCtx); else startLessonGame(gameLesson); });
-    $('g-home').addEventListener('click', () => { stopGame(); if (playCtx) goHome(); else goHub(); });
+    $('g-again').addEventListener('click', () => { if (playCtx) startPlay(playCtx); else startLessonGame(gameLesson, gameKey); });
+    $('g-home').addEventListener('click', () => { stopGame(); if (playCtx) goHome(); else openLesson(gameLesson, 'play'); });
     $('g-recite').addEventListener('click', () => { const n = playCtx?.surah?.n; stopGame(); if (n) reciteSurah({ n, ayahs: surahName(n).ayahs }); });
 
     // ── Ta'aleem Stars, the dashboard, My Achievements and My Jannah Garden ──
