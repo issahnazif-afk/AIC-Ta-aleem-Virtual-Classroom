@@ -162,21 +162,27 @@ const CLASS_PLAN_HEADER = 'Plan (halaqah, madrasah or institution)';
 function classRows() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CLASSES_TAB);
   if (!sh) throw new Error('Run setup() first');
-  const rows = sh.getDataRange().getValues();
+  const rng = sh.getDataRange();
+  const rows = rng.getValues();
+  // passwords are compared with what the admin sees in the cell (a code the sheet stored as a number or a date,
+  // like 0042 or 12-03, would otherwise never match what a teacher or child types)
+  const shown = rng.getDisplayValues();
   if (rows.length && String(rows[0][5] || '') !== CLASS_PLAN_HEADER) {
     sh.getRange(1, 6).setValue(CLASS_PLAN_HEADER).setFontWeight('bold').setBackground('#E6F2EC')
       .setNote('A masjid or school plan for this class: every child in it gets the full classroom. Blank = no plan.');
   }
-  return { sh, rows };
+  return { sh, rows, shown };
 }
+// a typed password against a password cell: spaces around it and letter case do not matter
+const samePassword = (typed, cell) => !!String(cell || '').trim() && String(typed || '').trim().toLowerCase() === String(cell || '').trim().toLowerCase();
 
 // "Level 1", "level-1", "LEVEL1" all find the class LEVEL-1
 function findClass(code) {
-  const { sh, rows } = classRows();
+  const { sh, rows, shown } = classRows();
   const want = key(code);
   for (let r = 1; r < rows.length; r++) {
     if (want && (key(rows[r][0]) === want || key(rows[r][1]) === want)) {
-      return { row: r + 1, code: String(rows[r][0]).trim(), name: String(rows[r][1] || rows[r][0]), password: String(rows[r][2]), logUrl: String(rows[r][4] || ''), plan: String(rows[r][5] || '').trim(), sheet: sh };
+      return { row: r + 1, code: String(rows[r][0]).trim(), name: String(rows[r][1] || rows[r][0]), password: String(shown[r][2] || '').trim(), teacherPassword: String(shown[r][TEACHER_PW_COL - 1] || '').trim(), logUrl: String(rows[r][4] || ''), plan: String(rows[r][5] || '').trim(), sheet: sh };
     }
   }
   return null;
@@ -257,7 +263,7 @@ function register(body) {
   if (!GENDER[gender]) return { ok: false, error: 'bad-gender' };
   const cls = findClass(body.classCode);
   if (!cls) return { ok: false, error: 'unknown-class' };
-  if (!cls.password || String(body.classPassword || '') !== cls.password) return { ok: false, error: 'wrong-class-password' };
+  if (!samePassword(body.classPassword, cls.password)) return { ok: false, error: 'wrong-class-password' };
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -1674,7 +1680,7 @@ const TEACHER_PW_HEADER = 'Teacher password';
 const TEACHER_PW_COL = 7;               // column G of the Classes tab
 const HEAD_TEACHER_SETTING = 'Head teacher password';
 const TEACHER_DAYS = 14;                // a teacher's sign-in lasts two weeks on that device
-const TEACHER_TRIES = 10;               // wrong passwords per class in 15 minutes before a pause
+const TEACHER_TRIES = 25;               // wrong passwords per class in 15 minutes before a pause (shared by all its teachers)
 const TEACHER_STARS_TAB = 'Teacher stars';
 const TEACHER_STARS_HEADERS = ['When', 'Class', 'Username', 'Student', 'Stars', 'For', 'Given by'];
 const TEACHER_LOOKBACK_DAYS = 35;       // five weeks of rows for the dashboard
@@ -1733,15 +1739,16 @@ function teacherLogin(body) {
   if (!pw) return { ok: false, error: 'teacher-login' };
   const head = String(settingsMap()[HEAD_TEACHER_SETTING] || '').trim();
   let scope = '';
-  if (head && pw === head) scope = '*';
-  else {
-    const cls = findClass(code);
-    if (cls && !isHomeClass(cls)) {
-      const own = String(cls.sheet.getRange(cls.row, TEACHER_PW_COL).getValue() || '').trim();
-      if (own && pw === own) scope = cls.code;
-    }
+  const cls = findClass(code);
+  if (samePassword(pw, head)) scope = '*';
+  else if (cls && !isHomeClass(cls) && samePassword(pw, cls.teacherPassword)) scope = cls.code;
+  if (!scope) {
+    if (code && !cls) return { ok: false, error: 'unknown-class' };
+    // the students' class password is not the teacher's: say so, rather than "not right" (and do not count it)
+    if (cls && samePassword(pw, cls.password)) return { ok: false, error: 'teacher-used-class-password' };
+    cache.put(tryKey, String(tries + 1), 900);
+    return { ok: false, error: 'teacher-login' };
   }
-  if (!scope) { cache.put(tryKey, String(tries + 1), 900); return { ok: false, error: 'teacher-login' }; }
   const classes = teacherClassList(scope);
   return { ok: true, token: teacherToken(scope), all: scope === '*', classes: classes, classCode: scope === '*' ? (findClass(code) || {}).code || (classes[0] || {}).code : scope };
 }

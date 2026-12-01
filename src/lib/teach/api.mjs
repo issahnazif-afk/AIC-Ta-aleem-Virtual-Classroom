@@ -17,6 +17,7 @@ const keep = (x) => store.set(KEY, x);
 const OFFLINE = 'The class server could not be reached. Check the internet connection and try again.';
 const MESSAGES = {
   'teacher-login': 'That teacher password is not right for this class. It is in the Classes tab of the admin sheet (Teacher password).',
+  'teacher-used-class-password': 'That is the class password for students. Teachers sign in with the Teacher password: column G (Teacher password) of the Classes tab in the admin sheet, or the Head teacher password in Settings.',
   'too-many': 'Too many wrong passwords. Wait 15 minutes and try again.',
   'teacher-signed-out': 'Your sign-in has ended. Please sign in again.',
   'unknown-class': 'That class was not found.',
