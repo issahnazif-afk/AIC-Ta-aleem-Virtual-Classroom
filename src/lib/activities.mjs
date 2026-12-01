@@ -6,7 +6,7 @@
 // An entry with  kind: 'soon'  shows as "Coming soon" until it is ready.
 //
 //   id      unique name
-//   kind    'recite' (camera, set-up, the Sheikh listens) | 'alifba' (letters and games) | 'play' (a Play & Learn game) | 'seerah' (the Seerah Quest) | 'stories' (Story Time) | 'library' (the Reading Library) | 'books' (the Ta’aleem Books) | 'deen' (My Deen: du'as, sunnah, Our Prophet, special days) | 'games' (Play & Make, src/lib/games/) | 'tajweed' (the Tajweed classroom, src/lib/tajweed/) | 'adventure' (Ta’aleem Adventure, public/adventure/) | 'trail' (Noor Trail, src/pages/play/trail/) | 'soon'
+//   kind    'recite' (camera, set-up, the Sheikh listens) | 'alifba' (letters and games) | 'play' (a Play & Learn game) | 'seerah' (the Seerah Quest) | 'stories' (Story Time) | 'library' (the Reading Library) | 'books' (the Ta’aleem Books) | 'deen' (My Deen: du'as, sunnah, Our Prophet, special days) | 'games' (Play & Make, src/lib/games/) | 'tajweed' (the Tajweed classroom, src/lib/tajweed/) | 'adventure' (Ta’aleem Adventure, public/adventure/) | 'trail' (Noor Trail, src/pages/play/trail/) | 'lanterns' (City of Lanterns, src/pages/play/lanterns/) | 'soon'
 //   group   where it sits on the dashboard: 'hifz' (My Hifz) | 'lessons' (My Lessons) | 'play' (Play & Learn)
 //   game    for 'play': detective | ayah | match | journey | salah | akhlaq (src/lib/play.mjs); for 'games': an id in GAMES (src/lib/games/index.mjs)
 //   mode    for 'recite': 'hifz' or 'reading'
@@ -133,6 +133,10 @@ export const ACTIVITIES = [
     title: 'To the masjid for Tarawih', ar: 'إِلَى صَلَاةِ التَّرَاوِيحِ', text: 'A Ramadan night maze: carry the lantern to the masjid, and keep away from the dead ends.' },
   { id: 'maze-board', worlds: ['seerah', 'dua'], kind: 'games', game: 'maze-board', icon: 'trophy', group: 'play', suggested: [1, 2, 3, 4],
     title: 'Leaderboards', ar: 'لَوْحَةُ ٱلْأَبْطَالِ', text: 'The Dhikr Maze boards: your class, your level and the whole school.' },
+  // City of Lanterns: the new Ta'aleem adventure (a Godot game, page src/pages/play/lanterns/): six modern districts ×
+  // six stages of different challenges; tools come from Ta'aleem light, and each Lantern Gate opens with real practice.
+  { id: 'lanterns', worlds: ['akhlaq', 'tawheed'], kind: 'lanterns', icon: 'adventure', group: 'play', suggested: [1, 2, 3, 4],
+    title: 'City of Lanterns', ar: 'مَدِينَةُ ٱلْفَوَانِيس', text: 'The new 3D adventure: six city districts, 36 challenges, puzzles and runs. Your Ta’aleem learning opens the Lantern Gates.' },
   // Ta'aleem Adventure: a 3D game of its own (public/adventure/, also its own GitHub Pages project): runs, exploring with
   // knowledge gates, and a friendly physics arena across five lands. Opened with the class level, which sets its pace.
   { id: 'adventure', worlds: ['akhlaq', 'tawheed'], kind: 'adventure', icon: 'adventure', group: 'play', suggested: [1, 2, 3, 4],

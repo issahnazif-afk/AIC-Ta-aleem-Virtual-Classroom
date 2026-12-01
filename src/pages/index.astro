@@ -1677,7 +1677,7 @@ const levels = [
           const list = mine.filter((a) => (a.worlds ?? []).includes(wid));
           return list.length ? P('w-' + wid, title, W[wid]?.ar, ic, tone, null, { text: text ?? W[wid]?.text, children: list.map((a) => C(a, tone)) }) : null;
         };
-        const adventures = ['trail', 'guardians', 'seerah', 'maze-hijrah', 'maze-tarawih', 'maze-board'].map(act).filter(Boolean);
+        const adventures = ['lanterns', 'trail', 'guardians', 'seerah', 'maze-hijrah', 'maze-tarawih', 'maze-board'].map(act).filter(Boolean);
         places = [
           subject('quran', 'Qur’an', 'quran', 'sage', 'Recite to the Sheikh, memorise, revise and build the ayat.'),
           subject('arabic', 'Arabic', 'arabic', 'sand'),
@@ -1796,6 +1796,12 @@ const levels = [
         // Noor Trail is a page of its own: it gets the sign-in for this tab only, and the Alif Ba palms for Garden points
         try { sessionStorage.setItem('trail-me', JSON.stringify({ token: me.token, username: me.username, name: me.name.split(' ')[0], level: me.level || 1, gender: me.gender || '', palms: palms(), url: document.body.dataset.logUrl || '' })); } catch {}
         location.href = siteUrl('play/trail/');
+      }
+      else if (a.kind === 'lanterns') {
+        stopMedia(); stopSound();
+        // City of Lanterns is a page of its own (a Godot game): the sign-in for this tab only, and the Alif Ba palms for Ta'aleem light
+        try { sessionStorage.setItem('lanterns-me', JSON.stringify({ token: me.token, username: me.username, name: me.name.split(' ')[0], level: me.level || 1, gender: me.gender || '', palms: palms(), url: document.body.dataset.logUrl || '' })); } catch {}
+        location.href = siteUrl('play/lanterns/');
       }
       else if (a.kind === 'adventure') {
         stopMedia(); stopSound();

@@ -1,0 +1,82 @@
+---
+// City of Lanterns: Ta'aleem's 3D adventure, a Godot web game (source: D:\Ilm Atlantic Tech\lanterns) served by the
+// Cloudflare worker city-of-lanterns and shown here in a frame. Opened from the home screen, which hands over the
+// student's sign-in for this tab (sessionStorage 'lanterns-me'); opened on its own, it plays as a guest.
+// This page talks to the game by postMessage (the game's web/taaleem-bridge.js): it sends the student's Ta'aleem light
+// (the same garden points as Noor Trail), the counts that open the Lantern Gates and the game's save, and keeps what the
+// game spends and saves in the student's progress (progress.lanterns).
+const base = import.meta.env.BASE_URL;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>City of Lanterns · Ta'aleem</title>
+  <meta name="description" content="City of Lanterns: a Ta'aleem adventure. Six districts, thirty-six challenges, and Lantern Gates that open with real learning." />
+  <link rel="icon" href={`${base}favicon-64.png`} />
+  <style is:global>
+    html, body { margin: 0; height: 100%; background: #0b2545; overflow: hidden; overscroll-behavior: none; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #fff; }
+    #game { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+    #wait { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; }
+    #wait h1 { font-size: 34px; color: #e9b44c; margin: 0 0 8px; }
+    #wait p { opacity: .8; margin: 4px 0; }
+    #back { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 8px; z-index: 5; background: rgba(11,37,69,.8); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 6px 12px; font: 600 13px system-ui; text-decoration: none; }
+  </style>
+</head>
+<body data-base={base}>
+  <a id="back" href={base}>✕ Classroom</a>
+  <div id="wait"><div><h1>مدينة الفوانيس · City of Lanterns</h1><p>Loading the city… the first time can take a minute.</p></div></div>
+  <script>
+    import { configure, getProgress, saveProgress } from '../../../lib/classlog.mjs';
+    import { gardenPoints } from '../../../lib/runner/garden.mjs';
+    import { rewardsOf } from '../../../lib/rewards.mjs';
+
+    const GAME = 'https://city-of-lanterns.issahnazif.workers.dev';
+    let me = null;
+    try { me = JSON.parse(sessionStorage.getItem('lanterns-me') || 'null'); } catch {}
+    if (me?.url) configure(me.url);
+    let progress = {};
+    let timer = 0;
+    let frame = null;
+
+    const game = () => (progress.lanterns ??= { spent: 0, save: '', gates: {} });
+    function persist(now = false) {
+      clearTimeout(timer);
+      const go = () => { if (me?.token) saveProgress({ token: me.token, username: me.username, progress }); };
+      if (now) go(); else timer = setTimeout(go, 4000);
+    }
+    function state() {
+      const r = rewardsOf(progress);
+      const g = game();
+      return JSON.stringify({
+        signedIn: !!me?.token, name: me?.name || '', level: me?.level || 1,
+        light: me?.token ? gardenPoints(progress, me.palms ?? 0) : 0, spent: g.spent || 0,
+        counts: r.counts || {}, days: r.days || [], gates: g.gates || {}, save: g.save || '',
+      });
+    }
+    const send = () => frame?.contentWindow?.postMessage({ type: 'taaleem-state', state: state() }, GAME);
+    addEventListener('message', (e) => {
+      if (e.origin !== GAME) return;
+      const d = e.data || {};
+      if (d.type === 'lanterns-hello') send();
+      else if (d.type === 'lanterns-spend') { const g = game(); g.spent = (g.spent || 0) + Math.max(0, Number(d.n) || 0); persist(true); send(); }
+      else if (d.type === 'lanterns-save') { game().save = String(d.json || '').slice(0, 40000); persist(); }
+    });
+    addEventListener('pagehide', () => persist(true));
+
+    (async () => {
+      if (me?.token) { try { progress = await getProgress({ token: me.token, username: me.username }); } catch {} }
+      const f = document.createElement('iframe');
+      f.id = 'game';
+      f.title = 'City of Lanterns';
+      f.allow = 'microphone; fullscreen; autoplay';
+      f.src = `${GAME}/${location.search}`;
+      frame = f;
+      f.addEventListener('load', () => { document.getElementById('wait').hidden = true; send(); f.focus(); });
+      document.body.append(f);
+    })();
+  </script>
+</body>
+</html>
