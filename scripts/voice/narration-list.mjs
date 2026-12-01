@@ -106,6 +106,9 @@ for (const t of riwayahLines()) add('sheikh', t);
 // the tajweed classroom (src/lib/tajweed/course.mjs): every point of every level's course, and the lines around it
 const { allLines: tajweedLines } = await import('../../src/lib/tajweed/course.mjs');
 for (const t of tajweedLines()) add('sheikh', t);
+// the Sheikh's reading class for Alif Ba (src/lib/alif-class/lines.mjs)
+const { allLines: alifClassLines } = await import('../../src/lib/alif-class/lines.mjs');
+for (const t of alifClassLines()) add('sheikh', spk(t));
 
 const list = [...out.values()];
 fs.writeFileSync(new URL('./narration.json', import.meta.url), JSON.stringify(list, null, 1) + '\n');

@@ -23,6 +23,7 @@ import '../styles/front.css';
 import '../styles/leaders.css';
 import '../styles/my-quran.css';
 import '../styles/halaqah.css';
+import '../styles/alif-class.css';
 import Sheikh from '../components/Sheikh.astro';
 import PaperPick from '../components/PaperPick.astro';
 import TajweedRoom from '../components/TajweedRoom.astro';
@@ -690,6 +691,12 @@ const levels = [
             </figcaption>
           </figure>
           <button class="btn btn-primary big" type="button" id="ls-hear">Hear the Sheikh</button>
+          <div class="ls-game" id="ls-class-box" hidden>
+            <p class="eyebrow dark"><span class="star" aria-hidden="true"></span>Class with the Sheikh</p>
+            <b>Read to the Sheikh</b>
+            <span class="muted small">Teach me, Sheikh corrects, or Free reading: he listens, corrects you and makes a plan with you.</span>
+            <button class="btn btn-primary big" type="button" id="ls-class">Open the class</button>
+          </div>
           <div class="ls-game">
             <p class="eyebrow dark"><span class="star" aria-hidden="true"></span>Game</p>
             <b id="ls-game-name">Noor Lanterns</b>
@@ -699,6 +706,19 @@ const levels = [
           </div>
         </aside>
       </div>
+    </div>
+  </section>
+
+  <!-- Alif Ba · the Sheikh's reading class (src/lib/alif-class/) ───── -->
+  <section class="screen flow" id="s-aclass" hidden aria-labelledby="ac-h">
+    <header class="topbar">
+      <div class="brand"><img class="brand-logo" src={u('logo-160.png')} alt="Ta'aleem logo" width="44" height="44" /><span><b>Ta'aleem</b><small id="ac-crumb">Classroom · Alif Ba</small></span></div>
+      <nav class="tabs-nav" aria-label="Sections"><button type="button" class="navb" id="ac-back">‹ Lesson</button></nav>
+      <span class="push who"><span class="pill gold" data-level-pill>Level 1</span><span data-fullname></span></span>
+    </header>
+    <div class="flow-main">
+      <h1 class="sr-only" id="ac-h">Class with the Sheikh</h1>
+      <div id="ac-host"></div>
     </div>
   </section>
 
@@ -820,6 +840,7 @@ const levels = [
     import { createDetective, createBuildAyah, createMatch, createJourney, createSalah, createAkhlaq, AYAH_SURAHS, PLACES } from '../lib/play.mjs';
     import { loadBank, questions, topics, isPreview } from '../lib/questions.mjs';
     import { BADGES, record, deedDone, rewardsOf, todaysMissions } from '../lib/rewards.mjs';
+    import { hasClass } from '../lib/alif-class/content.mjs';
     import { mountStudio } from '../lib/studio.mjs';
     import { loadStudio } from '../lib/voice.mjs';
     import { startAmbience, stopAmbience, setMuted, isMuted, nasheed } from '../lib/ambience.mjs';
@@ -1900,12 +1921,34 @@ const levels = [
       return st === 'grown' ? `Grown, masha’Allah · best ${p.best}%` : p?.played ? `Best ${p.best}% · 80% grows the palm` : 'Not started';
     }
     document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.go === 'hub' || b.dataset.go === 'home') { aclass?.close(); aclass = null; }
       if (b.dataset.go === 'hub') { stopGame(); goHub(); }
       if (b.dataset.go === 'home') { stopGame(); stopSound(); storyBook?.stop(); storyBook = null; libBook?.stop(); libBook = null; ebook?.stop(); ebook = null; deenView?.stop(); deenView = null; gameView?.stop(); gameView = null; goHome(); }
     }));
     document.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', () => signOut()));
     function signOut() { stopGame(); stopMedia(); stopSound(); Object.assign(me, { token: '', name: '', username: '', gender: '' }); progress = {}; leaders = null; $('news').hidden = true; $('news').replaceChildren(); document.querySelector('.news-fly')?.remove(); if (familyDevice) { location.assign(siteUrl('family/')); return; } setTab('in', false); show('s-signin'); openStage(store.get('door', '')); }
     $('go-lesson').addEventListener('click', () => openLesson(selLesson));
+
+    // ── Alif Ba: the Sheikh's reading class (Lessons 1, 4, 5, 7) ──
+    let aclass = null;
+    $('ls-class').addEventListener('click', async () => {
+      const L = LESSONS[selLesson - 1];
+      if (!hasClass(L.n)) return;
+      stopSound();
+      $('ac-crumb').textContent = `Classroom · Alif Ba · Lesson ${L.n} · Class with the Sheikh`;
+      show('s-aclass');
+      const { openClass } = await import('../lib/alif-class/ui.mjs');
+      aclass?.close();
+      aclass = openClass($('ac-host'), {
+        lesson: L, progress, gender: me.gender,
+        onSave: () => { if (me.token) saveProgress({ token: me.token, username: me.username, progress }); },
+        onFinish: (r) => {
+          record(progress, { kind: 'alifba', key: `alifclass:${L.n}:${r.part}:${r.mode}`, score: r.pct, good: r.pct >= 80, gardenPalms: palms() });
+          if (me.token) logGame({ token: me.token, game: { board: 'alifba', game: `Class with the Sheikh · ${({ teach: 'Teach me', correct: 'Sheikh corrects', free: 'Free reading' })[r.mode]}`, lesson: `Lesson ${L.n} · ${L.name} · ${r.part}`, rounds: r.items, first: r.first, accuracy: r.pct, score: '', practise: r.letters.join(' '), known: '', minutes: r.minutes } });
+        },
+      });
+    });
+    $('ac-back').addEventListener('click', () => { aclass?.close(); aclass = null; openLesson(selLesson); });
     $('go-game').addEventListener('click', () => startLessonGame(selLesson));
 
     // ── reading theme and bolder letters (Mujawwadah, Hifz and Alif Ba) ──
@@ -1957,6 +2000,7 @@ const levels = [
       $('ls-h').textContent = L.name; $('ls-ar').textContent = L.ar;
       $('ls-intro').replaceChildren(...L.intro.map((t) => el('p', null, t)));
       $('ls-voice-wrap').hidden = !L.voice;
+      $('ls-class-box').hidden = !hasClass(L.n);
       $('ls-game-name').textContent = L.game === 'surahs' ? 'Recite to the Sheikh' : GAMES[L.game].name;
       $('ls-game-text').textContent = GAMES[L.game].text;
       $('ls-play').textContent = L.game === 'surahs' ? 'Choose a surah on the left' : 'Play';
