@@ -1,0 +1,34 @@
+/* The "Reading without harakat" classroom (src/lib/harakat/classroom.mjs), on top of the Tajweed room's styles
+   (src/components/TajweedRoom.astro). Arabic prose is set in Amiri, a book Naskh, as it is printed in books. */
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');
+
+.hrk .chalk.book { font-family: 'Amiri', var(--font-ar-ui), serif; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.9; text-align: center; }
+.hrk .chalk.book.voc { color: #F6E7B0; }
+.hrk .chalk.small-en { font-size: clamp(16px, 1.6vw, 19px); color: #CFD8D1; text-align: center; }
+.hrk .chalk.part-h { color: #F2D27A; font-weight: 700; margin-top: 8px; }
+.hrk .chalk.mixed { unicode-bidi: plaintext; }
+.hrk .write.book { clip-path: inset(0 0 0 100%); }
+.hrk .chalk-btn .ar { font-family: 'Amiri', var(--font-ar-ui), serif; }
+.hrk .chalk-btn .opt.ar-opt { font-family: 'Amiri', var(--font-ar-ui), serif; }
+.hrk .tjc-syl li.part { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 10px 4px 2px; }
+.hrk .tjc-syl li.part:first-child { margin-top: 0; }
+
+.hrk .paper .ay.book { font-family: 'Amiri', var(--font-ar-ui), serif; font-size: clamp(28px, 3.2vw, 40px); line-height: 2.1; }
+.hrk .paper .ay .fw2 { text-decoration: underline 3px var(--accent); text-underline-offset: 12px; }
+.hrk .paper .ay button { font: inherit; color: inherit; background: none; border: 0; padding: 0 2px; cursor: pointer; }
+.hk-q { margin: 0; text-align: center; font-size: 17px; font-weight: 600; }
+.hk-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.hk-opt { padding: 12px 14px; border: 1px solid var(--field, var(--line)); border-radius: var(--r-control, 10px); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; text-align: center; }
+.hk-opt:hover:not(:disabled) { border-color: var(--accent); }
+.hk-opt.ar { font-family: 'Amiri', var(--font-ar-ui), serif; font-size: 28px; font-weight: 400; line-height: 1.6; }
+.hk-opt.right { border: 2px solid var(--good, #1E7A4C); background: color-mix(in srgb, var(--good, #1E7A4C) 12%, var(--surface)); }
+.hk-opt.wrongpick { border: 2px solid #B3261E; background: color-mix(in srgb, #B3261E 10%, var(--surface)); }
+.hk-opt:disabled { cursor: default; }
+.hk-res:empty { display: none; }
+.hk-word { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; justify-content: center; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--accent); background: var(--surface); }
+.hk-word .ar { font-family: 'Amiri', var(--font-ar-ui), serif; font-size: 30px; direction: rtl; }
+.hk-word .why { font-size: 15px; color: var(--muted); }
+.hk-notes { border-top: 1px solid var(--line); padding-top: 10px; }
+.hk-notes .en { margin: 0 0 8px; font-style: italic; text-align: center; }
+.hk-notes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; }
+.hk-notes .ar { font-family: 'Amiri', var(--font-ar-ui), serif; font-size: 22px; }

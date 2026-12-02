@@ -112,6 +112,9 @@ for (const t of alifClassLines()) add('sheikh', spk(t));
 // the Alif Ba lessons' Learn slides and the new games' instructions (src/lib/alifba-journey-text.mjs)
 const { allJourneyLines } = await import('../../src/lib/alifba-journey-text.mjs');
 for (const t of allJourneyLines()) add('sheikh', spk(t));
+// the Reading without harakat classroom (src/lib/harakat/course.mjs): every point, worked example and line around them
+const { allLines: harakatLines } = await import('../../src/lib/harakat/course.mjs');
+for (const t of harakatLines()) add('sheikh', t);
 
 const list = [...out.values()];
 fs.writeFileSync(new URL('./narration.json', import.meta.url), JSON.stringify(list, null, 1) + '\n');

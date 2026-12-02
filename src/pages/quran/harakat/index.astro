@@ -1,0 +1,22 @@
+---
+// Reading without harakat, for adults and older students: the Sheikh teaches how to put back the vowel signs that
+// most Arabic books leave out (ṣarf for the inside of a word, naḥw for its end, then a method), practises on real āyāt
+// without harakat, and keeps a reading room of āyāt and hadith (src/lib/harakat/). The room is the Tajweed classroom's.
+import Base from '../../../quran/layouts/Base.astro';
+import TajweedRoom from '../../../components/TajweedRoom.astro';
+import '../../../styles/harakat.css';
+---
+<Base title="Reading without harakat" description="Learn to read Arabic without harakat with the Sheikh: the clues the writing keeps, the fixed words, word patterns (ṣarf), endings (naḥw), and a method to read on your own, practised on real āyāt and hadith." active="harakat">
+  <TajweedRoom />
+  <style is:global>html:has(.tjc) .qbar, html:has(.tjc) .footer { display: none; }</style>
+  <script>
+    import { startHarakat } from '../../../lib/harakat/classroom.mjs';
+    import { u } from '../../../quran/lib/url.mjs';
+    const q = new URLSearchParams(location.search);
+    startHarakat({
+      root: document.querySelector('[data-tjc]').parentElement, progKey: 'ql-hrk',
+      exit: { label: 'Home', go: () => location.assign(u('app/')) },
+      start: { url: true, topic: q.get('topic'), do: q.get('do'), from: q.get('from') },
+    });
+  </script>
+</Base>
