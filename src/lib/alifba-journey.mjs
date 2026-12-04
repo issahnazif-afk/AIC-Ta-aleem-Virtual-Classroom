@@ -101,13 +101,14 @@ export const FUN = {
   path: { name: 'Lantern Path', text: 'Tap the letters in order, from alif to ya, to light the path.', icon: 'path' },
   signdrop: { name: 'Sign Drop', text: 'Put the right sign on the letter to make the sound.', icon: 'sign' },
   words: { name: 'Word Builder', text: 'Hear a word and build it from its pieces.', icon: 'blocks' },
+  garden: { name: 'Letter Garden', text: 'Play this lesson in the 3D garden with Fox, Alpaca, Kitty and the puppies.', icon: 'garden' },
   stretch: { name: 'Madd Stretch', text: 'Hold the sound for just the right length.', icon: 'stretch' },
 };
 const GAMES_OF = {
-  1: ['lanterns', 'balloons', 'memory', 'trace', 'dots', 'path'],
+  1: ['garden', 'lanterns', 'balloons', 'memory', 'trace', 'dots', 'path'],
   2: ['mosaic', 'balloons', 'memory'],
-  3: ['mosaic', 'trace', 'memory', 'dots'],
-  4: ['rain', 'balloons', 'signdrop', 'words', 'memory'],
+  3: ['garden', 'mosaic', 'trace', 'memory', 'dots'],
+  4: ['garden', 'rain', 'balloons', 'signdrop', 'words', 'memory'],
   5: ['rain', 'balloons', 'signdrop', 'words'],
   6: ['baskets', 'stretch', 'memory'],
   7: ['rain', 'stretch', 'balloons', 'words'],

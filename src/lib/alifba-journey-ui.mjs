@@ -30,6 +30,7 @@ const ICONS = {
   path: '<g fill="var(--jr-gold)"><circle cx="10" cy="36" r="5"/><circle cx="22" cy="26" r="5"/><circle cx="34" cy="18" r="5"/></g><path d="M10 36L22 26 34 18" stroke="var(--accent)" stroke-dasharray="3 3"/>',
   sign: '<rect x="10" y="18" width="28" height="22" rx="5" fill="var(--accent)"/><path d="M16 10l16-4" stroke="var(--jr-gold)" stroke-width="4" stroke-linecap="round"/>',
   blocks: '<rect x="4" y="22" width="12" height="14" rx="3" fill="#4E8FD6"/><rect x="18" y="22" width="12" height="14" rx="3" fill="var(--jr-gold)"/><rect x="32" y="22" width="12" height="14" rx="3" fill="var(--accent)"/>',
+  garden: '<path d="M8 40h32" stroke="#6E9A4A" stroke-width="3" stroke-linecap="round"/><path d="M12 40V24l12-10 12 10v16z" fill="var(--jr-gold)"/><path d="M21 40v-9h6v9z" fill="#8A5A2B"/><path d="M34 14c4-6 10-4 10-4s0 7-7 9" fill="#5FA548"/>',
   stretch: '<g fill="var(--jr-gold)"><rect x="6" y="20" width="6" height="12" rx="2"/><rect x="16" y="16" width="6" height="16" rx="2"/><rect x="26" y="12" width="6" height="20" rx="2"/><rect x="36" y="8" width="6" height="24" rx="2" opacity=".4"/></g>',
 };
 const iconOf = (k) => FUN[k]?.icon ?? ({ lanterns: 'lanterns', rain: 'rain', mosaic: 'mosaic', baskets: 'baskets', pearls: 'pearls', surahs: 'surahs' })[k];

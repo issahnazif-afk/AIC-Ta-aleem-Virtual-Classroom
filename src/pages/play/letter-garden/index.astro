@@ -1,0 +1,110 @@
+---
+// The Letter Garden (بستان الحروف): Alif Ba games in a 3D garden for Levels 1 and 2 (src/lib/letter-garden/).
+// Opened from the home screen or an Alif Ba lesson's Play step, which hand over the student's sign-in for this tab;
+// opened on its own, it plays as a guest. Garden colours stay daylight; no music, only the Sheikh and the letters.
+const base = import.meta.env.BASE_URL;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Letter Garden · Ta'aleem</title>
+  <meta name="description" content="The Letter Garden: learn the Arabic letters, their dots and harakat by playing with the animals of a 3D garden." />
+  <link rel="icon" href={`${base}favicon-64.png`} />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style is:global>
+    :root { --g-ink: #1F2A1E; --g-gold: #E2B84F; --g-soil: #9A6B43; --g-card: rgba(255, 255, 255, .94); --g-forest: #2F6B2A; }
+    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #BFE3F4; }
+    body { font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--g-ink); -webkit-user-select: none; user-select: none; }
+    #lg { position: fixed; inset: 0; overflow: hidden; }
+    button { font: inherit; }
+    .lg-ar { font-family: 'Amiri', serif; font-weight: 700; font-size: 1.35em; line-height: 1; }
+    .lg-ar.title { font-size: 20px; color: var(--g-forest); }
+    .lg-ar.big { font-size: 34px; color: var(--g-forest); }
+    .lg-notice { margin: 30vh auto 0; max-width: 520px; padding: 20px; background: #fff; border-radius: 18px; text-align: center; font-weight: 700; }
+
+    .g3-stage { position: absolute; inset: 0; touch-action: manipulation; }
+    .g3-stage canvas { display: block; width: 100%; cursor: pointer; }
+    .g3-overlay { position: absolute; inset: 0; pointer-events: none; }
+    .g3-loading { position: absolute; inset: 0; display: grid; place-items: center; font: 800 22px 'Manrope', sans-serif; background: #BFE3F4; }
+
+    .g3-top { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 12px); left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 10px; pointer-events: none; }
+    .g3-top > * { pointer-events: auto; }
+    .g3-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--g-card); border-radius: 999px; padding: 8px 16px; box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
+    .g3-title b { font-size: 20px; line-height: 1.1; }
+    .gw-hint { font-weight: 600; font-size: 14px; color: #4B5A47; }
+    .g3-round { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--g-card); color: var(--g-ink); cursor: pointer; box-shadow: 0 3px 0 #8C98A6, 0 2px 10px rgba(0, 0, 0, .12); text-decoration: none; }
+    .g3-round:active { transform: translateY(2px); box-shadow: 0 1px 0 #8C98A6; }
+    .g3-round:disabled { opacity: .4; cursor: default; }
+    .g3-round:focus-visible, .g3-btn:focus-visible { outline: 3px solid var(--g-forest); outline-offset: 2px; }
+    .lg-lamps { display: inline-flex; gap: 4px; }
+    .lg-lamp { color: #A8B3BE; display: inline-grid; }
+    .lg-lamp.on { color: var(--g-gold); }
+    .lg-lamp.big svg { width: 64px; height: 76px; }
+
+    .g3-bottom { position: absolute; z-index: 2; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: grid; gap: 10px; justify-items: center; pointer-events: none; }
+    .g3-bottom > * { pointer-events: auto; }
+    .g3-say { display: flex; gap: 10px; align-items: center; width: min(760px, 100%); box-sizing: border-box; background: var(--g-card); border-radius: 20px; padding: 10px 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, .14); }
+    .g3-who { flex: none; font-weight: 800; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; background: #E8F1E3; color: var(--g-forest); padding: 8px 10px; border-radius: 999px; }
+    .g3-bubble { flex: 1; min-width: 0; margin: 0; font-weight: 700; font-size: 19px; line-height: 1.4; }
+    .g3-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .g3-controls:empty { display: none; }
+    .g3-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 21px; border: 0; border-radius: 18px; padding: 12px 24px; background: #FFFFFF; color: var(--g-ink); cursor: pointer; box-shadow: 0 4px 0 #8C98A6, 0 2px 10px rgba(0, 0, 0, .12); text-decoration: none; }
+    .g3-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #8C98A6; }
+    .g3-btn.go { background: var(--g-gold); box-shadow: 0 4px 0 var(--g-soil), 0 2px 10px rgba(0, 0, 0, .12); }
+    .g3-btn.lg-letter { min-width: 84px; justify-content: center; font-family: 'Amiri', serif; font-size: 40px; line-height: 1; padding: 6px 20px 12px; }
+
+    .g3-lbl { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 18px; line-height: 1; color: var(--g-ink); background: #FFFFFF; border-radius: 999px; padding: 5px 10px; box-shadow: 0 2px 0 rgba(0, 0, 0, .18); white-space: nowrap; transition: background .2s; }
+    .g3-lbl.lg-big, .g3-lbl.lg-mid { font-family: 'Amiri', serif; font-weight: 700; border-radius: 16px; }
+    .g3-lbl.lg-big { font-size: 40px; padding: 2px 14px 10px; }
+    .g3-lbl.lg-mid { font-size: 30px; padding: 2px 11px 8px; }
+    .g3-lbl.ok { background: #CDEFC2; box-shadow: 0 0 0 3px #4E9A3A; }
+    .g3-lbl.hi { background: #FFE6B0; box-shadow: 0 0 0 3px #D9A441; }
+
+    .g3-done { position: absolute; z-index: 3; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(191, 227, 244, .82); padding: 20px; }
+    .g3-done > div { display: grid; gap: 8px; justify-items: center; background: #FFFFFF; border-radius: 28px; padding: 26px 30px; box-shadow: 0 10px 40px rgba(0, 0, 0, .18); }
+    .g3-done b { font-size: 30px; }
+    .g3-done small { font-weight: 600; font-size: 17px; }
+    .g3-done .lg-lamp { color: var(--g-gold); }
+    .g3-done-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+
+    .gw-lbl { padding: 6px 12px 6px 6px; display: flex; }
+    .gw-sign { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
+    .gw-sign img { width: 40px; height: 40px; border-radius: 50%; background: #E8F1E3; }
+    .gw-sign svg { width: 20px; height: 20px; color: #7A6A55; }
+    .gw-sign:not(.open) { color: #6E6555; }
+    .gw-sign em { font-style: normal; color: #9A6A0B; }
+    .g3-lbl.gw-lbl:has(.gw-sign:not(.open)) { padding: 6px 12px; background: #F1EADF; }
+    .gw-card { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; width: min(760px, 100%); box-sizing: border-box; background: var(--g-card); border-radius: 24px; padding: 10px 12px; box-shadow: 0 2px 14px rgba(0, 0, 0, .16); }
+    .gw-card-b { display: grid; gap: 1px; min-width: 0; }
+    .gw-card-b small { font-weight: 800; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--g-forest); }
+    .gw-card-b b { font-size: 22px; line-height: 1.15; }
+    .gw-card-b span { color: #4B5A47; font-size: 15px; }
+    .gw-lock { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 17px; color: #7A6A55; padding: 0 8px; }
+    .gw-lock svg { width: 18px; height: 18px; }
+    @media (max-width: 560px) {
+      .gw-card { grid-template-columns: auto 1fr auto; }
+      .gw-card > .g3-btn, .gw-card > .gw-lock { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+      .gw-card-b span { display: none; }
+      .g3-title b { font-size: 17px; } .gw-hint, .lg-ar.title { display: none; }
+      .g3-round { width: 46px; height: 46px; }
+      .g3-bubble { font-size: 17px; }
+      .gw-sign b, .gw-sign em { display: none; }
+      .gw-sign.cur b, .gw-sign:not(.open) b { display: inline; }
+      .gw-lbl { padding: 4px; }
+      .gw-sign img { width: 34px; height: 34px; }
+      .g3-lbl.lg-big { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="lg"></div>
+  <script>
+    import { start } from '../../../lib/letter-garden/app.mjs';
+    start(document.getElementById('lg'));
+  </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+tree.glb: "Tree" by Quaternius, CC0, https://static.poly.pizza/24cf9df9-435f-408e-971b-640d670ce973.glb
+pine.glb: "Pine" by Quaternius, CC0, https://static.poly.pizza/082c2026-56af-4e3f-bea7-9ae5de71101f.glb
+flowers.glb: "Flowers" by Quaternius, CC0, https://static.poly.pizza/c25cb5dc-3cd3-470c-a08c-045af0c0fe3d.glb
+flowergroup.glb: "Flower Group" by Quaternius, CC0, https://static.poly.pizza/89f163b2-af28-4dd7-bd09-ed7b80fde2b7.glb
+rock.glb: "Rock" by Quaternius, CC0, https://static.poly.pizza/87d3dfd2-de47-4b03-b9f1-4c84c2a605b0.glb
+bush.glb: "Bush" by Quaternius, CC0, https://static.poly.pizza/a4bb9c90-51b3-474e-a482-0455624ad013.glb
+grass.glb: "Grass" by iPoly3D, CC0, https://static.poly.pizza/f72cbf43-cc6a-4b84-8b56-8d38c0738d14.glb
+mushroom.glb: "Mushroom" by Quaternius, CC0, https://static.poly.pizza/c30dcc3b-c43d-4ce8-9b2d-6dd942b81fd7.glb
+lilypad.glb: "Lilypad" by Quaternius, CC0, https://static.poly.pizza/ae432cca-6422-42ef-a982-b74bd0fc99b2.glb
+apple.glb: "Apple" by Kenney, CC0, https://static.poly.pizza/d4144726-3971-4a88-adb4-594deb9cf9f8.glb
+stump.glb: "Tree Stump with Moss" by Quaternius, CC0, https://static.poly.pizza/f6caf11a-75ff-4a6e-9d87-28b44f685803.glb
+carrot.glb: "Carrot" by Kenney, CC0, https://static.poly.pizza/63ff505a-c1dc-49d6-bcd8-f18db459e007.glb
+house1.glb: "House" by Quaternius, CC0, https://static.poly.pizza/d1ec68ce-6b50-45b8-9806-47dc8bfddd84.glb
+house2.glb: "House" by Quaternius, CC0, https://static.poly.pizza/65d155f6-705c-4e6c-9e3a-b9974bb82324.glb
+house3.glb: "House" by Quaternius, CC0, https://static.poly.pizza/502869d8-98f4-42c5-a634-905add0d07b3.glb
+gazebo.glb: "Gazebo" by Quaternius, CC0, https://static.poly.pizza/a0c33317-3662-478e-b826-78590c348d83.glb
+well.glb: "Well" by Quaternius, CC0, https://static.poly.pizza/0e044203-f62e-4dad-ad3e-c3cb6cb393ac.glb
+windmill.glb: "Windmill" by Quaternius, CC0, https://static.poly.pizza/6bf79810-ea32-4451-84e9-221e69020a40.glb
+signarrow.glb: "Arrow Sign" by Quaternius, CC0, https://static.poly.pizza/8f3134c7-f206-41e1-9c67-55f3fe566490.glb
+signpost.glb: "Sign" by Quaternius, CC0, https://static.poly.pizza/e93626ee-d9a9-4c15-8fb0-307a8f86f2a7.glb
+fence.glb: "Fence" by Quaternius, CC0, https://static.poly.pizza/30f4c39a-50c4-42ef-9e4f-94825e0b00cb.glb
+mountain.glb: "Mountain" by Quaternius, CC0, https://static.poly.pizza/5642bd4a-1742-4025-9700-511a7a55c0b2.glb
+bridge.glb: "Small Bridge" by Quaternius, CC0, https://static.poly.pizza/e36966b4-e13e-46e8-aa2c-f9b643536d46.glb
+../sky.hdr: "kloofendal_48d_partly_cloudy_puresky" by Greg Zaal, Jarod Guest (Poly Haven), CC0, https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+fox.glb: "Fox" (animated) by Quaternius, CC0, https://static.poly.pizza/e18e86df-1692-48d8-ac6e-1e25ab4ad574.glb
+alpaca.glb: "Alpaca" (animated) by Quaternius, CC0, https://static.poly.pizza/444228bb-745d-49b2-89ef-cc12805deaa8.glb
+cat.glb: "Cat" (animated) by Quaternius, CC0, https://static.poly.pizza/7ccb71fe-dabb-4a6f-a98a-8992bb5e6bc7.glb
+pug.glb: "Pug" (animated) by Quaternius, CC0, https://static.poly.pizza/094335c0-632a-45f5-8583-27d5cab53b54.glb

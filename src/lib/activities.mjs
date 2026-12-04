@@ -6,7 +6,7 @@
 // An entry with  kind: 'soon'  shows as "Coming soon" until it is ready.
 //
 //   id      unique name
-//   kind    'recite' (camera, set-up, the Sheikh listens) | 'alifba' (letters and games) | 'play' (a Play & Learn game) | 'seerah' (the Seerah Quest) | 'stories' (Story Time) | 'library' (the Reading Library) | 'books' (the Ta’aleem Books) | 'deen' (My Deen: du'as, sunnah, Our Prophet, special days) | 'games' (Play & Make, src/lib/games/) | 'tajweed' (the Tajweed classroom, src/lib/tajweed/) | 'adventure' (Ta’aleem Adventure, public/adventure/) | 'trail' (Noor Trail, src/pages/play/trail/) | 'lanterns' (City of Lanterns, src/pages/play/lanterns/) | 'soon'
+//   kind    'recite' (camera, set-up, the Sheikh listens) | 'alifba' (letters and games) | 'play' (a Play & Learn game) | 'seerah' (the Seerah Quest) | 'stories' (Story Time) | 'library' (the Reading Library) | 'books' (the Ta’aleem Books) | 'deen' (My Deen: du'as, sunnah, Our Prophet, special days) | 'games' (Play & Make, src/lib/games/) | 'tajweed' (the Tajweed classroom, src/lib/tajweed/) | 'adventure' (Ta’aleem Adventure, public/adventure/) | 'trail' (Noor Trail, src/pages/play/trail/) | 'lanterns' (City of Lanterns, src/pages/play/lanterns/) | 'letter-garden' (the Letter Garden, src/pages/play/letter-garden/) | 'soon'
 //   group   where it sits on the dashboard: 'hifz' (My Hifz) | 'lessons' (My Lessons) | 'play' (Play & Learn)
 //   game    for 'play': detective | ayah | match | journey | salah | akhlaq (src/lib/play.mjs); for 'games': an id in GAMES (src/lib/games/index.mjs)
 //   mode    for 'recite': 'hifz' or 'reading'
@@ -135,6 +135,9 @@ export const ACTIVITIES = [
     title: 'Leaderboards', ar: 'لَوْحَةُ ٱلْأَبْطَالِ', text: 'The Dhikr Maze boards: your class, your level and the whole school.' },
   // City of Lanterns: the new Ta'aleem adventure (a Godot game, page src/pages/play/lanterns/): six modern districts ×
   // six stages of different challenges; tools come from Ta'aleem light, and each Lantern Gate opens with real practice.
+  // The Letter Garden: Alif Ba games in a 3D garden with animated animals, for Levels 1 and 2 (src/lib/letter-garden/).
+  { id: 'letter-garden', worlds: ['arabic'], kind: 'letter-garden', icon: 'adventure', group: 'play', levels: [1, 2], suggested: [1, 2],
+    title: 'Letter Garden', ar: 'بُسْتَانُ ٱلْحُرُوف', text: 'Feed Alpaca the right letter, hunt for dots with the puppies and hop the harakat with Kitty.' },
   { id: 'lanterns', worlds: ['akhlaq', 'tawheed'], kind: 'lanterns', icon: 'adventure', group: 'play', suggested: [1, 2, 3, 4],
     title: 'City of Lanterns', ar: 'مَدِينَةُ ٱلْفَوَانِيس', text: 'The new 3D adventure: six city districts, 36 challenges, puzzles and runs. Your Ta’aleem learning opens the Lantern Gates.' },
   // Ta'aleem Adventure: a 3D game of its own (public/adventure/, also its own GitHub Pages project): runs, exploring with

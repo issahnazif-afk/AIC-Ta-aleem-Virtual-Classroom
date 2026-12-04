@@ -848,6 +848,7 @@ const levels = [
     import { hasClass } from '../lib/alif-class/content.mjs';
     import { createJourney as createLessonJourney } from '../lib/alifba-journey-ui.mjs';
     import { journey, starsOf, stepsFor, FUN, balloonItems, memoryPairs, traceItems, signItems, wordItems, stretchItems } from '../lib/alifba-journey.mjs';
+    import { gameForLesson as gardenGameFor } from '../lib/letter-garden/rules.mjs';
     import { createBalloons, createMemory, createTrace, createDots, createPath, createSignDrop, createWords, createStretch } from '../lib/fun-games.mjs';
     import { mountStudio } from '../lib/studio.mjs';
     import { loadStudio } from '../lib/voice.mjs';
@@ -1671,7 +1672,7 @@ const levels = [
         // Canva pictures (public/img/home/) where there is one, the colourful drawn icons for the rest, each on its own
         // soft colour. Pointing at a tile says its name, and it bounces.
         // the school's storybook pictures (public/img/home/): the place's own picture; three of them carry their name
-        const ART = { letters: 'letters', duas: 'duas', sunnah: 'sunnah', prophet: 'prophet', stories: 'stories', books: 'books', prophets: 'prophets', library: 'morals', tawheed: 'kinder', quran: 'quran', games: 'games', garden: 'garden', stars: 'stars', trail: 'trail' };
+        const ART = { letters: 'letters', duas: 'duas', sunnah: 'sunnah', prophet: 'prophet', stories: 'stories', books: 'books', prophets: 'prophets', library: 'morals', tawheed: 'kinder', quran: 'quran', games: 'games', garden: 'garden', stars: 'stars', trail: 'trail', 'letter-garden': 'letter-garden' };
         const LOGO = new Set(['books', 'duas', 'garden']);
         const Y = (id, title, ar, ic, color, open, extra = {}) => ({ id, title, ar, color, open, ...extra,
           logo: LOGO.has(id), pic: !!ART[id],
@@ -1679,6 +1680,7 @@ const levels = [
         const YC = (a) => Y(a.id, a.title, a.ar, a.icon, '#FFF6DE', () => openActivity(a));
         places = [
           Y('letters', 'My letters', 'حُرُوفِي', 'lantern', '#FBE3A6', go('alifba')),
+          ...(act('letter-garden') ? [Y('letter-garden', 'Letter Garden', 'بُسْتَانُ ٱلْحُرُوف', 'lantern', '#DDF2D6', go('letter-garden'), { say: 'Letter Garden' })] : []),
           Y('duas', "My du'as", 'أَدْعِيَتِي', 'dua', '#DDF2E6', () => openDeen('duas')),
           Y('sunnah', 'Sunnah of the day', 'سُنَّةُ الْيَوْمِ', 'sunnah', '#FFF0C2', () => openDeen('sunnah'), { shelf: true }),
           Y('prophet', 'Our Prophet ﷺ', 'نَبِيُّنَا ﷺ', 'prophet', '#DCEBFA', () => openDeen('prophet'), { shelf: true }),
@@ -1826,6 +1828,7 @@ const levels = [
         try { sessionStorage.setItem('trail-me', JSON.stringify({ token: me.token, username: me.username, name: me.name.split(' ')[0], level: me.level || 1, gender: me.gender || '', palms: palms(), url: document.body.dataset.logUrl || '' })); } catch {}
         location.href = siteUrl('play/trail/');
       }
+      else if (a.kind === 'letter-garden') openLetterGarden();
       else if (a.kind === 'lanterns') {
         stopMedia(); stopSound();
         // City of Lanterns is a page of its own (a Godot game): the sign-in for this tab only, and the Alif Ba palms for Ta'aleem light
@@ -2222,7 +2225,14 @@ const levels = [
         choices: [x.stop, ...x.wrong].map((v) => ({ show: v, key: v })) }));
     }
     let gameKey = 'lanterns';
+    // the Letter Garden is a page of its own: the sign-in for this tab only; from a lesson's Play step, that lesson's game
+    function openLetterGarden(game) {
+      stopMedia(); stopSound();
+      try { sessionStorage.setItem('garden-me', JSON.stringify({ token: me.token, username: me.username, name: me.name.split(' ')[0], level: me.level || 1, palms: palms(), url: document.body.dataset.logUrl || '' })); } catch {}
+      location.href = siteUrl('play/letter-garden/' + (game ? '?game=' + game : ''));
+    }
     function startLessonGame(n, key) {
+      if (key === 'garden') { if (locked() && n > FREE_LESSONS) { paywall(`Alif Ba lesson ${n}`); return; } openLetterGarden(gardenGameFor(n)); return; }
       if (locked() && n > FREE_LESSONS) { paywall(`Alif Ba lesson ${n}`); return; }
       stopGame(); stopSound(); lessonJourney.stop();
       const L = LESSONS[n - 1];

@@ -115,6 +115,9 @@ for (const t of allJourneyLines()) add('sheikh', spk(t));
 // the Reading without harakat classroom (src/lib/harakat/course.mjs): every point, worked example and line around them
 const { allLines: harakatLines } = await import('../../src/lib/harakat/course.mjs');
 for (const t of harakatLines()) add('sheikh', t);
+// the Letter Garden (src/lib/letter-garden/rules.mjs): every English sentence of its games; the letters are Ta'aleem's own clips
+const { allLines: letterGardenLines } = await import('../../src/lib/letter-garden/rules.mjs');
+for (const t of letterGardenLines()) add('sheikh', t);
 
 const list = [...out.values()];
 fs.writeFileSync(new URL('./narration.json', import.meta.url), JSON.stringify(list, null, 1) + '\n');
