@@ -18,8 +18,8 @@ export async function openRoom({ stage, cards }) {
 
 // a live connection to a room; reconnects by itself a few times if the connection drops
 export class Room {
-  constructor({ code, key = '', name = '', pk = '', onMessage, onStatus }) {
-    Object.assign(this, { code, key, name, pk, onMessage, onStatus, tries: 0, closed: false, ws: null });
+  constructor({ code, key = '', name = '', pk = '', onMessage, onBinary, onStatus }) {
+    Object.assign(this, { code, key, name, pk, onMessage, onBinary, onStatus, tries: 0, closed: false, ws: null });
     this.connect();
   }
   url() {
@@ -31,9 +31,11 @@ export class Room {
   }
   connect() {
     const ws = new WebSocket(this.url());
+    ws.binaryType = 'arraybuffer';   // voice chat pieces arrive as binary
     this.ws = ws;
     ws.onopen = () => { this.tries = 0; this.onStatus?.('on'); };
     ws.onmessage = (e) => {
+      if (typeof e.data !== 'string') { this.onBinary?.(e.data); return; }
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'you' && m.pk) this.pk = m.pk;
       if (m.t === 'error') this.refused = true;
@@ -46,5 +48,7 @@ export class Room {
     };
   }
   send(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
+  // a voice piece; skipped when the connection is already backed up, so voice never delays the game
+  sendBinary(buf) { if (this.ws?.readyState === 1 && this.ws.bufferedAmount < 64000) this.ws.send(buf); }
   close() { this.closed = true; try { this.ws?.close(); } catch {} }
 }

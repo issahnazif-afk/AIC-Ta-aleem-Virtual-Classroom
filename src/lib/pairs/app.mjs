@@ -411,7 +411,7 @@ export async function start(root) {
     const nameOf = (id) => st?.players.find((p) => p.id === id)?.name ?? '';
     const teamName = (k) => st?.teams.find((t) => t.k === k)?.name ?? '';
     const status = h('span.tw-net');
-    const room = new Room({ code, key, name, pk, onMessage, onStatus: (s, c) => {
+    const room = new Room({ code, key, name, pk, onMessage, onBinary: (b) => voice?.receive(b), onStatus: (s, c) => {
       status.textContent = s === 'retry' ? 'Reconnecting…' : s === 'off' ? 'Disconnected' : '';
       if (s === 'off' && !ended && c !== 4000 && c !== 4001) status.textContent = 'Disconnected. Check the internet and join again.';
     } });
@@ -444,7 +444,7 @@ export async function start(root) {
     function makeVoiceBox() { voiceBox = h('div.tw-voice', { 'aria-live': 'polite' }); drawVoice(); return voiceBox; }
     async function joinVoice() {
       if (!voiceSupported()) { toast('Voice chat does not work in this browser.'); return; }
-      voice ??= new Voice({ send: (m) => room.send(m), onChange: () => { drawVoice(); paintTalking(); } });
+      voice ??= new Voice({ send: (m) => room.send(m), sendBinary: (b) => room.sendBinary(b), onChange: () => { drawVoice(); paintTalking(); } });
       // with ?test=1 in the address, the automated checks can read the voice connections
       if (/[?&]test=1(&|$)/.test(location.search)) window.__voice = voice;
       try { await voice.join(); if (st) voice.update(st); }
@@ -460,7 +460,7 @@ export async function start(root) {
           button('tw-chip2' + (v.on ? '.on' : ''), v.on ? 'On' : 'Off', () => room.send({ t: 'voice', on: !v.on }), { 'aria-pressed': String(v.on) }),
           v.on ? button('tw-chip2' + (v.mode === 'open' ? '.on' : ''), 'Open talk', () => room.send({ t: 'voice', mode: 'open' }), { 'aria-pressed': String(v.mode === 'open') }) : null,
           v.on ? button('tw-chip2' + (v.mode === 'hold' ? '.on' : ''), 'Hold to talk', () => room.send({ t: 'voice', mode: 'hold' }), { 'aria-pressed': String(v.mode === 'hold') }) : null));
-        if (v.on && !v.ready) kids.push(h('p.tw-tip', 'Voice chat needs its relay set up on the Ta’aleem rooms server first.'));
+        if (v.on) kids.push(h('p.tw-tip', v.mode === 'hold' ? 'Children press and hold to talk.' : 'Open talk: a child’s microphone waits while someone else is talking, so there is no echo. Headphones sound best.'));
       }
       if (!v.on) { if (!host) { voiceBox.hidden = true; return; } voiceBox.hidden = false; voiceBox.replaceChildren(...kids); return; }
       voiceBox.hidden = false;
@@ -517,8 +517,6 @@ export async function start(root) {
       if (m.t === 'error') { ended = true; screen(h('div.tw-page', topbar(menu), h('section.tw-card', h('h2', 'Could not join'), h('p', m.msg), button('tw-btn.go', 'Back', menu)))); return; }
       if (m.t === 'error-soft') { toast(m.msg); return; }
       if (m.t === 'react') { onReact(m); return; }
-      if (m.t === 'rtc') { voice?.signal(m.from, m.data); return; }
-      if (m.t === 'ice') { if (!m.servers) { toast('Voice chat is not ready yet. Please ask your teacher.'); leaveVoice(); } else voice?.setIce(m.servers, m.relay !== false); return; }
       if (m.t !== 'state') return;
       offset = m.now - Date.now();
       let prev = st; st = m;
