@@ -5,7 +5,7 @@
 //                on one shared board (cloudflare/pairs-room.js)
 // In every group game the leaderboard sits beside the board and moves as the game goes, and the winner is shown at
 // the end. Opened from the classroom, the student's sign-in comes over for this tab (sessionStorage 'pairs-me').
-import { GAME, LEVELS, LEVEL_INFO, stagesOf, stageById, pairsOf } from './content.mjs';
+import { GAME, LEVELS, LEVEL_INFO, stagesOf, packsOf, stageById, pairsOf } from './content.mjs';
 import { deal, newGame, flip, settle, standings, soloStars, COLOURS, MAX_PLAYERS } from './rules.mjs';
 import { openRoom, Room } from './online.mjs';
 import { play, wake, soundOn, setSound } from './sounds.mjs';
@@ -35,7 +35,7 @@ function h(sel, attrs, ...kids) {
     else if (k === 'style' && typeof v === 'object') for (const [p, x] of Object.entries(v)) e.style.setProperty(p.startsWith('--') ? p : p.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()), x);
     else e.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return e;
 }
 const ar = (text, cls = '') => h('span.tw-ar' + (cls ? '.' + cls : ''), { lang: 'ar', dir: 'rtl' }, text);
@@ -125,9 +125,10 @@ function makeLeaders(host, title = 'Leaderboard') {
       let el = rows.get(r.id);
       if (!el) {
         el = h('li.tw-row', h('b.tw-place'), h('span.tw-dot'), h('span.tw-name'), h('b.tw-pairs'), h('span.tw-meter', h('i')));
+        el.dataset.id = r.id;
         rows.set(r.id, el); list.append(el);
       }
-      el.style.transform = `translateY(${k * ROW}px)`; el.style.order = String(k);
+      el.style.transform = `translateY(${k * ROW}px)`; el.style.setProperty("--row-y", `translateY(${k * ROW}px)`); el.style.order = String(k);
       el.style.setProperty('--c', colourOf(r.id));
       el.classList.toggle('turn', r.id === turn);
       el.classList.toggle('off', r.on === false);
@@ -193,14 +194,26 @@ export async function start(root) {
     const list = stagesOf(level), best = td().stars;
     const open = (k) => mode !== 'solo' || k === 0 || (best[list[k - 1].id] ?? 0) > 0;
     const heads = { solo: 'Play alone', group: 'Play together here', host: 'Open an online room' };
+    const go = (s) => { if (mode === 'solo') playLocal(s, null); else if (mode === 'group') groupSetup(s); else hostRoom(s); };
+    // the extra boards (the Qur'an, the Seerah) are open from the start, in any order
+    const packs = packsOf(level);
     screen(h('div.tw-page',
       topbar(menu, heads[mode]),
       levelChips(() => pickStage(mode)),
+      h('h2.tw-sec', `${LEVEL_INFO[level].label}: the stages`),
       h('ol.tw-stages', list.map((s, k) => h('li', button('tw-stage' + (open(k) ? '' : '.locked'), [
         h('span.tw-stage-n', String(s.n)),
         h('span.tw-stage-t', h('b', s.title), h('small', `${s.pairs} pairs · ${s.pairs * 2} doors`), h('small.line', s.line)),
         mode === 'solo' ? (open(k) ? stars(best[s.id] ?? 0) : h('span.tw-lock', 'Finish stage ' + k + ' first')) : null,
-      ], () => { if (!open(k)) return; if (mode === 'solo') playLocal(s, null); else if (mode === 'group') groupSetup(s); else hostRoom(s); }, open(k) ? {} : { 'aria-disabled': 'true' })))),
+      ], () => { if (open(k)) go(s); }, open(k) ? {} : { 'aria-disabled': 'true' })))),
+      packs.map((p, t) => [
+        h('h2.tw-sec', p.title),
+        h('ol.tw-stages.tw-pack', { 'data-theme': String(t) }, p.stages.map((s) => h('li', button('tw-stage', [
+          h('span.tw-stage-n.pack', p.title.includes('Qur') ? 'ق' : 'س'),
+          h('span.tw-stage-t', h('b', s.title), h('small', `${s.pairs} pairs · ${s.pairs * 2} doors`), h('small.line', s.line)),
+          mode === 'solo' ? stars(best[s.id] ?? 0) : null,
+        ], () => go(s))))),
+      ]),
     ));
   }
 
@@ -230,11 +243,14 @@ export async function start(root) {
   }
 
   // ── a game on this screen (alone, or taking turns)
-  function playLocal(stage, names) {
+  async function playLocal(stage, names) {
     const solo = !names;
     const players = (names ?? [me?.name || 'You']).map((name, k) => ({ id: 'p' + k, name }));
     const colourOf = (id) => COLOURS[+id.slice(1) % COLOURS.length];
-    const g = newGame(deal(pairsOf(stage), stage.pairs), players);
+    let pairs;
+    try { pairs = await pairsOf(stage); } catch { pairs = []; }
+    if (pairs.length < 2) { screen(h('div.tw-page', topbar(() => pickStage(solo ? 'solo' : 'group')), h('section.tw-card', h('h2', 'This board could not be opened'), h('p', 'Please check the internet connection and try again.'), button('tw-btn.go', 'Try again', () => playLocal(stage, names))))); return; }
+    const g = newGame(deal(pairs, stage.pairs), players);
     const total = g.cards.length / 2;
     let busy = false, miss = false, t0 = Date.now(), tick = 0;
     const boardHost = h('div.tw-board'), side = h('aside.tw-side'), banner = h('div.tw-banner', { 'aria-live': 'polite' });
@@ -293,12 +309,12 @@ export async function start(root) {
         record(progress, { kind: 'match', key: `twin-doors:${stage.id}`, score: n, good: n >= 2 });
         persist();
         if (me?.token) boardAdd({ token: me.token, act: 'games', good: n >= 2 }).catch(() => {});
-        const list = stagesOf(stage.level), next = list[stage.n];
+        const list = stage.extra ? packsOf(stage.level).find((p) => p.stages.some((x) => x.id === stage.id))?.stages ?? [] : stagesOf(stage.level), next = list[stage.n];
         const secs = Math.round((Date.now() - t0) / 1000);
         overlay(h('div.tw-end',
           h('b.tw-end-h', n === 3 ? 'Mumtaz! Excellent!' : n === 2 ? 'Masha’Allah, well done!' : 'You found them all!'),
           stars(n), h('p', `${total} pairs in ${g.moves} turns · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`),
-          n < 3 ? h('p.tw-tip', `For three stars: ${Math.floor(total * 1.7)} turns or fewer.`) : first && next ? h('p.tw-tip', `Stage ${next.n} is open.`) : null,
+          n < 3 ? h('p.tw-tip', `For three stars: ${Math.floor(total * 1.7)} turns or fewer.`) : first && next && !stage.extra ? h('p.tw-tip', `Stage ${next.n} is open.`) : null,
           h('div.tw-end-row', button('tw-btn', 'Play again', () => playLocal(stage, null)), next ? button('tw-btn.go', `Next: ${next.title}`, () => playLocal(next, null)) : button('tw-btn.go', 'All stages', () => pickStage('solo')))));
       } else {
         const rs = standings(g), top = rs.filter((r) => r.place === 1);
@@ -324,9 +340,11 @@ export async function start(root) {
   // ── online: the host's room
   async function hostRoom(stage) {
     screen(h('div.tw-page', topbar(() => pickStage('host'), 'Opening a room…'), h('p.tw-wait', 'Opening a room…')));
-    const deck = () => deal(pairsOf(stage), stage.pairs).map((c) => ({ pair: c.pair, face: c.face }));
+    let pairs = [];
+    try { pairs = await pairsOf(stage); } catch {}
+    const deck = () => deal(pairs, stage.pairs).map((c) => ({ pair: c.pair, face: c.face }));
     let opened;
-    try { opened = await openRoom({ stage: { id: stage.id, title: stage.title, line: stage.line, level: stage.level }, cards: deck() }); }
+    try { if (pairs.length < 2) throw new Error('This board could not be loaded. Please check the internet connection.'); opened = await openRoom({ stage: { id: stage.id, title: stage.title, line: stage.line, level: stage.level }, cards: deck() }); }
     catch (e) { screen(h('div.tw-page', topbar(() => pickStage('host')), h('section.tw-card', h('h2', 'The room could not be opened'), h('p', e.message), button('tw-btn.go', 'Try again', () => hostRoom(stage))))); return; }
     saveLocal({ hosting: { code: opened.code, key: opened.hostKey, at: Date.now() } });
     online({ code: opened.code, key: opened.hostKey, host: true, stage, deck });
@@ -360,6 +378,16 @@ export async function start(root) {
     race: ['Team race', 'Every team gets the same doors. Team members take turns on their team’s board. The first team to find every pair wins!'],
     class: ['Whole class', 'Everyone together on one board, against the clock. Anyone can open a door, and whoever opens the first door opens the second. Beat your class’s best time!'],
   };
+  // sound reactions: tapped by a player, played on every screen. The Sheikh's own clips for praise (only the words that
+  // suit anyone), bells for the rest. Nothing a player says or types is sent.
+  const REACT_INFO = {
+    mashaallah: { label: 'MashaAllah!', clip: 'p-mashaallah', ar: 'مَا شَاءَ ٱللَّٰهُ' },
+    jayyid: { label: 'Very good!', clip: 'p-jayyid-jiddan', ar: 'جَيِّدٌ جِدًّا' },
+    yay: { label: 'Yay!', snd: 'cheer' },
+    goodtry: { label: 'Good try!', snd: 'goodtry' },
+    hurry: { label: 'Hurry up!', snd: 'hurry' },
+    yourturn: { label: 'Your turn!', snd: 'turn' },
+  };
   const clockText = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
   function online({ code, key = '', name = '', host, stage, deck }) {
@@ -385,15 +413,44 @@ export async function start(root) {
       if (s === 'off' && !ended && c !== 4000 && c !== 4001) status.textContent = 'Disconnected. Check the internet and join again.';
     } });
     leave = () => { room.close(); clearInterval(timerT); board?.stop(); };
-    let screenMode = '';
+    let screenMode = '', reactBar = null, switchB = null, coolUntil = 0;
+    function reactButtons() {
+      const bar = h('div.tw-reacts', { role: 'group', 'aria-label': 'Sound reactions' }, (reactions.length ? reactions : Object.keys(REACT_INFO)).filter((r) => REACT_INFO[r]).map((r) =>
+        button('tw-react', [h('span.tw-react-i', { 'aria-hidden': 'true' }, '♪'), REACT_INFO[r].label], () => {
+          if (Date.now() < coolUntil) return;
+          wake(); room.send({ t: 'react', r });
+          // a short rest between reactions, so nobody can flood the room
+          coolUntil = Date.now() + 1600; bar.classList.add('cool'); setTimeout(() => bar.classList.remove('cool'), 1600);
+        })));
+      return bar;
+    }
+    function reactSwitch() {
+      switchB = button('tw-btn.small', '', () => room.send({ t: 'reacts', on: !(st?.reactOn !== false) }));
+      paintSwitch();
+      return switchB;
+    }
+    function paintSwitch() {
+      const on = st?.reactOn !== false;
+      if (switchB) { switchB.textContent = on ? 'Sound reactions: on' : 'Sound reactions: off'; switchB.setAttribute('aria-pressed', String(on)); }
+      if (reactBar && !host) reactBar.hidden = !on;
+    }
+    function onReact(m) {
+      const info = REACT_INFO[m.r]; if (!info) return;
+      if (soundOn()) { if (info.clip) say(info.clip, info.ar); else play(info.snd); }
+      toast(`${m.from && m.from === you.pid ? 'You' : m.name}: ${info.label}`);
+      // the sender's row on the leaderboard bounces
+      const row = [...root.querySelectorAll('.tw-row')].find((r) => r.dataset.id === m.from);
+      if (row) { row.classList.remove('said'); void row.offsetWidth; row.classList.add('said'); }
+    }
     function onMessage(m) {
       if (m.t === 'you') { you = m; reactions = m.reactions ?? []; if (!host && m.pk) sessionStorage.setItem('tw-room', JSON.stringify({ code, pk: m.pk })); return; }
       if (m.t === 'error') { ended = true; screen(h('div.tw-page', topbar(menu), h('section.tw-card', h('h2', 'Could not join'), h('p', m.msg), button('tw-btn.go', 'Back', menu)))); return; }
       if (m.t === 'error-soft') { toast(m.msg); return; }
-      if (m.t === 'react') { toast(`${m.name}: ${m.r}`); return; }
+      if (m.t === 'react') { onReact(m); return; }
       if (m.t !== 'state') return;
       offset = m.now - Date.now();
       let prev = st; st = m;
+      paintSwitch();
       if (st.phase === 'lobby') { if (screenMode !== 'lobby') lobby(); else drawLobby(); return; }
       if (screenMode !== 'play' || prev?.round !== st.round) { playScreen(); prev = null; }
       sounds(prev);
@@ -439,7 +496,9 @@ export async function start(root) {
           modeBox,
           h('h3', 'Players'), lobbyList,
           host ? h('label.tw-check', meIn, ' I will play too') : h('p.tw-tip', 'Your teacher will start the game when everyone is here.'),
+          h('div.tw-react-wrap.center', (reactBar = reactButtons()), host ? reactSwitch() : null),
           host ? startB : null, status)));
+      paintSwitch();
       meIn.onchange = () => room.send({ t: 'hostplay', on: meIn.checked, name: me?.name || 'Teacher' });
       drawLobby();
     }
@@ -474,8 +533,9 @@ export async function start(root) {
       screenMode = 'play'; ended = false;
       boardHost = h('div.tw-board'); side = h('aside.tw-side'); banner = h('div.tw-banner', { 'aria-live': 'polite' }); clock = h('span.tw-clock');
       classBox = st.mode === 'class' ? h('div.tw-side.tw-classbox') : null;
-      const reacts = isPlayer() ? h('div.tw-reacts', reactions.map((r) => button('tw-react', r, () => room.send({ t: 'react', r })))) : null;
+      reactBar = isPlayer() || host ? reactButtons() : null;
       const hostRow = h('div.tw-host-row', h('span', 'Room ', h('b', code), ' · ', MODE_INFO[st.mode][0]), host ? button('tw-btn.small', 'End the game', () => room.send({ t: 'end' })) : null);
+      const reacts = h('div.tw-react-wrap', reactBar, host ? reactSwitch() : null);
       show(h('div.tw-game', topbar(menu, st.stage?.title), h('div.tw-banner-row', banner, clock), h('main.tw-main', boardHost, h('div.tw-side-wrap', classBox, side, reacts, hostRow, status))));
       board?.stop(); board = null; raceHost = null;
       if (overview()) { raceHost = h('div.tw-race'); boardHost.replaceChildren(raceHost); }

@@ -5,6 +5,7 @@
 import { LETTERS, lookalikes } from '../alifba.mjs';
 import { memoryPairs } from '../alifba-journey.mjs';
 import BANK from '../../data/question-bank.json';
+import { u } from '../url.mjs';
 
 // The game's name, in one place (change it here and the page, the home tile and the online rooms follow).
 export const GAME = { name: 'Twin Doors', ar: 'أَبْوَابُ ٱلتَّوَائِم', line: 'Open two doors. Find the twins. Remember where everything is.' };
@@ -95,14 +96,123 @@ const LADDERS = {
   ],
 };
 
-// the stages of a level: [{ level, n, id, title, line, pairs, deck }]
+// ── more boards: the Qur'an's surahs, and the Seerah and the Sahaba ─────────────────────────────
+// The surahs come from the site's own Qur'an data (public/data/meta.json and public/data/surah/NNN.json: Tanzil
+// Uthmani text, shown verbatim, whole ayahs only). The Seerah boards are the Seerah Quest's own matching pairs and
+// people (src/lib/seerah/episodes.mjs), every one taken from a passage of Ibn Kathir in src/data/seerah/sources.json.
+const JUZ_AMMA = [1, ...Array.from({ length: 37 }, (_, k) => 78 + k)];
+const SHORT = [1, 112, 113, 114, 108, 103, 110, 109, 111, 105, 106, 107, 97, 99, 100, 101, 102, 104, 95, 94, 93];
+let metaP = null; const surahP = new Map();
+const meta = () => (metaP ??= fetch(u('data/meta.json')).then((r) => { if (!r.ok) throw new Error('meta'); return r.json(); }));
+const surah = (n) => { if (!surahP.has(n)) surahP.set(n, fetch(u(`data/surah/${String(n).padStart(3, '0')}.json`)).then((r) => { if (!r.ok) throw new Error('surah'); return r.json(); })); return surahP.get(n); };
+const surahFace = (s, extra = {}) => ({ show: s.ar, sub: s.en, ar: true, hear: { ref: `${s.n}:1` }, ...extra });
+
+// the Seerah Quest's matching activity with this source id, as pairs
+// (the Seerah Quest's file is loaded only when a Seerah board is opened)
+const episodes = () => import('../seerah/episodes.mjs').then((m) => m.EPISODES);
+const seerahMatch = async (src) => (await episodes()).flatMap((e) => e.steps).find((st) => st.do === 'match' && st.src === src)?.pairs ?? [];
+// the people of the Seerah Quest, by the source of what is said about them
+const seerahPeople = async (srcs) => {
+  const all = (await episodes()).flatMap((e) => JSON.stringify(e.steps).match(/\{[^{}]*"role"[^{}]*\}/g) ?? []).map((x) => JSON.parse(x));
+  return srcs.map((s) => all.find((p) => p.src === s)).filter(Boolean);
+};
+const person = (name, ar) => ({ show: name, sub: ar || undefined });
+const textFace = (t) => ({ show: t, small: t.length > 16 });
+
+const ROLE_HERE = { 'm-adhan': 'Chosen to call the adhan', 'ab-ask': 'Spoke for the believers before the Negus' };
+const MORE_DECKS = {
+  // the same surah twice: tap a door to hear the reciter begin it
+  surahTwins: async () => { const m = await meta(); return SHORT.map((n) => m.surahs[n - 1]).map((s) => ({ key: 's' + s.n, a: surahFace(s), b: surahFace(s) })); },
+  // its name in Arabic, its name in English letters
+  surahNames: async () => { const m = await meta(); return JUZ_AMMA.map((n) => m.surahs[n - 1]).map((s) => ({ key: 's' + s.n, a: { show: s.ar, ar: true, hear: { ref: `${s.n}:1` } }, b: { show: s.en } })); },
+  // a surah and its number in the Mushaf (Juz ʿAmma, or all 114 at Level 4)
+  surahNumbers: async (lv) => { const m = await meta(); return (lv >= 4 ? m.surahs : JUZ_AMMA.map((n) => m.surahs[n - 1])).map((s) => ({ key: 's' + s.n, a: surahFace(s), b: { show: String(s.n), latin: true } })); },
+  // a surah and how many ayahs it has (a board never shows the same number twice)
+  surahAyahs: async () => { const m = await meta(); return SHORT.concat(JUZ_AMMA).filter((n, k, a) => a.indexOf(n) === k).map((n) => m.surahs[n - 1]).map((s) => ({ key: 's' + s.n, a: surahFace(s), b: { show: `${s.ayahs} ayahs` } })); },
+  // its whole first ayah, verbatim, and the surah's name (only surahs whose first ayah is short)
+  surahBegins: async () => {
+    const list = await Promise.all(JUZ_AMMA.map((n) => surah(n)));
+    return list.filter((s) => s.ayahs[0].ar.length <= 34).map((s) => ({ key: 's' + s.n, a: { show: s.ayahs[0].ar, ar: true, hear: { ref: `${s.n}:1` } }, b: { show: s.ar, sub: s.en, ar: true } }));
+  },
+  // which surah comes after this one (Juz ʿAmma)
+  surahNext: async () => { const m = await meta(); return JUZ_AMMA.slice(1, -1).map((n) => [m.surahs[n - 1], m.surahs[n]]).map(([s, t]) => ({ key: 'n' + s.n, a: surahFace(s, { sub: `${s.en} · what comes next?` }), b: { show: t.ar, sub: t.en, ar: true } })); },
+  // the Seerah: the people around the Prophet ﷺ and who they were to him
+  family: async () => (await seerahPeople(['b-amina', 'b-father', 'b-grand', 'b-abutalib', 'b-halima', 'b-milk', 'r-kalla', 'f-ali', 'f-zayd', 'r-waraqa'])
+    ).map((p) => ({ key: p.src, a: person(p.name, p.ar), b: textFace(p.role) })),
+  // Companions and what the Seerah tells of them. Two lines are said here exactly as their passage says them: Bilal
+  // was told to call the adhan because his voice was more beautiful than ʿAbdullah ibn Zayd's (m-adhan), and Jaʿfar
+  // answered the Negus (ab-ask).
+  companions: async () => (await seerahPeople(['bl-freed', 'm-adhan', 'ab-ask', 'f-khadija', 'fa-key'])).map((p) => ({ key: p.src, a: person(p.name, p.ar), b: textFace(ROLE_HERE[p.src] ?? p.role) })),
+  // the first to believe in each group; who helped in the Hijrah; the brothers of Madinah
+  firsts: async () => (await seerahMatch('f-first4')).map(([a, b], k) => ({ key: 'f' + k, a: textFace(a), b: person(b) })),
+  hijrah: async () => (await seerahMatch('hj-thawr')).map(([a, b], k) => ({ key: 'h' + k, a: person(a), b: textFace(b) })),
+  brothers: async () => (await seerahMatch('m-pairs')).map(([a, b], k) => ({ key: 'm' + k, a: { show: a, sub: 'Muhajir' }, b: { show: b, sub: 'Ansari' } })),
+  // the Hijrah helpers and the brothers together (no one is in both, so no card can match two ways)
+  hijrahMadinah: async () => [...(await MORE_DECKS.hijrah()), ...(await MORE_DECKS.brothers())],
+};
+
+// each level's extra boards, by theme: [theme, [[deck, pairs, title, what to do], ...]]
+const PACKS = {
+  1: [
+    ['The Qur’an', [
+      ['surahTwins', 4, 'Surah twins', 'Tap a door to hear how the surah begins. Find its twin!'],
+      ['surahTwins', 6, 'More surah twins', 'Six surahs now. Listen, and find each one’s twin.'],
+    ]],
+  ],
+  2: [
+    ['The Qur’an', [
+      ['surahTwins', 6, 'Surah twins', 'Tap a door to hear how the surah begins. Find its twin!'],
+      ['surahNames', 6, 'Surah names', 'Match the surah’s name in Arabic with its name in English letters.'],
+      ['surahAyahs', 6, 'How many ayahs?', 'Match each surah with how many ayahs it has.'],
+    ]],
+    ['The Seerah and the Sahaba', [
+      ['family', 6, 'The Prophet’s ﷺ family', 'Match each person with who they were to the Prophet ﷺ.'],
+      ['firsts', 4, 'The first believers', 'Match each group with the first of them to believe.'],
+    ]],
+  ],
+  3: [
+    ['The Qur’an', [
+      ['surahNames', 8, 'Surah names', 'Match the surah’s name in Arabic with its name in English letters.'],
+      ['surahNumbers', 8, 'Surah numbers', 'Match each surah of Juz ʿAmma with its number in the Mushaf.'],
+      ['surahBegins', 8, 'How does it begin?', 'Match each surah’s first ayah with the surah. Tap to hear it.'],
+      ['surahAyahs', 8, 'How many ayahs?', 'Match each surah with how many ayahs it has.'],
+    ]],
+    ['The Seerah and the Sahaba', [
+      ['family', 8, 'The Prophet’s ﷺ family', 'Match each person with who they were to the Prophet ﷺ.'],
+      ['companions', 5, 'The Sahaba', 'Match each Companion with what the Seerah tells of them.'],
+      ['firsts', 4, 'The first believers', 'Match each group with the first of them to believe.'],
+      ['hijrah', 5, 'Helpers of the Hijrah', 'Match each person with how they helped in the Hijrah.'],
+      ['brothers', 4, 'Brothers two by two', 'Match each of the Muhajirun with his brother from the Ansar.'],
+    ]],
+  ],
+  4: [
+    ['The Qur’an', [
+      ['surahNumbers', 12, 'Surah numbers', 'Any of the 114 surahs: match each with its number in the Mushaf.'],
+      ['surahBegins', 10, 'How does it begin?', 'Match each surah’s first ayah with the surah. Tap to hear it.'],
+      ['surahNext', 10, 'What comes next?', 'Match each surah with the surah that comes after it in the Mushaf.'],
+      ['surahAyahs', 10, 'How many ayahs?', 'Match each surah with how many ayahs it has.'],
+    ]],
+    ['The Seerah and the Sahaba', [
+      ['companions', 5, 'The Sahaba', 'Match each Companion with what the Seerah tells of them.'],
+      ['hijrahMadinah', 9, 'The Hijrah and Madinah', 'Who helped in the Hijrah, and which of the Muhajirun and Ansar were made brothers.'],
+      ['family', 10, 'The Prophet’s ﷺ family', 'Match each person with who they were to the Prophet ﷺ.'],
+      ['firsts', 4, 'The first believers', 'Match each group with the first of them to believe.'],
+    ]],
+  ],
+};
+
+// the ladder of a level: [{ level, n, id, title, line, pairs, deck }]
 export function stagesOf(level) {
   return (LADDERS[level] ?? LADDERS[1]).map(([deck, pairs, title, line], k) => ({ level, n: k + 1, id: `${level}-${k + 1}`, deck, pairs, title, line }));
 }
-export const stageById = (id) => { const [lv, n] = String(id).split('-').map(Number); return stagesOf(lv)[n - 1] ?? null; };
-// the pairs a stage draws from
-export function pairsOf(stage) {
-  const all = DECKS[stage.deck]?.(stage.level) ?? [];
-  return all;
+// the extra boards of a level, by theme: [{ title, stages }] (open to play in any order)
+export function packsOf(level) {
+  return (PACKS[level] ?? []).map(([title, list], t) => ({ title, stages: list.map(([deck, pairs, st, line], k) => ({ level, n: k + 1, id: `${level}-p${t}-${k + 1}`, deck, pairs, title: st, line, extra: true })) }));
+}
+export const stageById = (id) => [1, 2, 3, 4].flatMap((lv) => [...stagesOf(lv), ...packsOf(lv).flatMap((p) => p.stages)]).find((s) => s.id === id) ?? null;
+// the pairs a stage draws from (the Qur'an boards load the site's Qur'an data first)
+export async function pairsOf(stage) {
+  const make = DECKS[stage.deck] ?? MORE_DECKS[stage.deck];
+  return (await make?.(stage.level)) ?? [];
 }
 export const LEVELS = [1, 2, 3, 4];

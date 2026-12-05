@@ -13,7 +13,9 @@
 import { newGame, flip, settle, passTurn, standings, MAX_PLAYERS } from '../src/lib/pairs/rules.mjs';
 
 const TURN_MS = 30000, HOLD_MS = 10000, MISS_MS = 1800, LIFE_MS = 3 * 3600e3;
-export const REACTIONS = ['MashaAllah!', 'Well done!', 'Good try!', 'Your turn!', 'Bismillah'];
+// sound reactions: a player taps one and it plays on every screen (the Sheikh's own clips, or bells); nothing a player
+// says or types is ever sent. At most one every 1.5 s from a screen; the host can turn them off for the room.
+export const REACTIONS = ['mashaallah', 'jayyid', 'yay', 'goodtry', 'hurry', 'yourturn'];
 export const MODES = ['turns', 'race', 'class'];
 export const TEAM_NAMES = ['Palms', 'Lanterns', 'Stars', 'Crescents'];
 const cleanName = (v) => String(v ?? '').normalize('NFC').replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -37,7 +39,7 @@ export class PairsRoom {
       if (this.s && this.s.expireAt > Date.now()) return Response.json({ ok: false, taken: true });
       const b = await request.json();
       this.s = { code: b.code, hostKey: b.hostKey, stage: b.stage, cards: b.cards, phase: 'lobby', players: [], games: [], mode: 'turns', teams: 2,
-        hostPlays: false, expireAt: Date.now() + LIFE_MS, round: 0, winner: null, best: null };
+        hostPlays: false, reactOn: true, expireAt: Date.now() + LIFE_MS, round: 0, winner: null, best: null };
       await this.save();
       return Response.json({ ok: true });
     }
@@ -115,7 +117,7 @@ export class PairsRoom {
     if (s.mode === 'race') { let last = 0; rows.forEach((r) => { r.place = r.place ?? last; last = r.place; }); }
     const holder = s.mode === 'class' && g && g.open.length === 1 ? g.players[g.turn]?.id ?? null : null;
     return {
-      t: 'state', phase: s.phase, code: s.code, stage: s.stage, round: s.round, mode: s.mode, teamsN: s.teams, hostPlays: s.hostPlays, players, total,
+      t: 'state', phase: s.phase, code: s.code, stage: s.stage, round: s.round, mode: s.mode, teamsN: s.teams, hostPlays: s.hostPlays, reactOn: s.reactOn !== false, players, total,
       myTeam: mine ? mine.k : null, teams, winner: s.winner,
       cards: g ? g.cards.map((c, i) => ({ gone: c.gone, by: c.by ?? null, face: g.open.includes(i) || c.gone ? c.face : null })) : s.cards.map(() => ({ gone: false, face: null })),
       open: g?.open ?? [], miss: !!G?.missAt,
@@ -138,7 +140,13 @@ export class PairsRoom {
     let m; try { m = JSON.parse(String(raw).slice(0, 20000)); } catch { return; }
     s.expireAt = now + LIFE_MS;
     if (m.t === 'flip') return this.onFlip(a, m.i | 0);
-    if (m.t === 'react') { if (REACTIONS.includes(m.r)) { const p = s.players.find((x) => x.id === a.pid); this.broadcast({ t: 'react', name: p?.name ?? 'Teacher', r: m.r }); } return; }
+    if (m.t === 'react') {
+      if (!REACTIONS.includes(m.r) || (s.reactOn === false && !a.host) || now - (a.lastReact ?? 0) < 1500) return;
+      a.lastReact = now; ws.serializeAttachment(a);
+      const p = s.players.find((x) => x.id === a.pid);
+      this.broadcast({ t: 'react', name: p?.name ?? 'Teacher', from: a.pid ?? null, r: m.r });
+      return;
+    }
     if (!a.host) return;
     // the host's buttons
     if (m.t === 'hostplay' && s.phase !== 'play') {
@@ -147,6 +155,8 @@ export class PairsRoom {
       if (!s.hostPlays) { s.players = s.players.filter((p) => !p.host); a.pid = null; }
       ws.serializeAttachment(a);
       ws.send(JSON.stringify({ t: 'you', host: true, pid: a.pid, pk: null, code: s.code, reactions: REACTIONS }));
+    } else if (m.t === 'reacts') {
+      s.reactOn = !!m.on;
     } else if (m.t === 'mode' && s.phase !== 'play') {
       if (MODES.includes(m.mode)) s.mode = m.mode;
       if ([0, 2, 3, 4].includes(m.teams)) s.teams = m.teams;

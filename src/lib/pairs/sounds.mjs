@@ -89,6 +89,27 @@ const SOUNDS = {
     marimba(t + 0.17, 311, 0.22, 0.6, 277);   // E♭4 sliding to C♯4: "oh-oh"
   },
   turn(t) { bell(t, 1175, 0.12, 1.2, -0.2); bell(t + 0.11, 1568, 0.12, 1.4, 0.2); },
+  // sound reactions (a player taps one; it plays on every screen)
+  cheer(t) {
+    [1047, 1319, 1568, 2093].forEach((f, k) => bell(t + k * 0.055, f, 0.13, 1.4, -0.45 + k * 0.3));   // C E G C, quick and bright
+    bell(t + 0.26, 2637, 0.08, 1.6, 0.5);
+    sparkles(t + 0.1, 16, 0.7, 0.045);
+  },
+  goodtry(t) {
+    // two warm wooden notes going up, then a soft bell: "you'll get it!"
+    marimba(t, 523, 0.18, 0.4);
+    marimba(t + 0.15, 659, 0.18, 0.5);
+    bell(t + 0.32, 1047, 0.07, 1.2, 0.2);
+  },
+  hurry(t) {
+    // a friendly wooden tick-tock, a little faster each time
+    [0, 0.17, 0.32, 0.45, 0.56].forEach((d, k) => {
+      const f = k % 2 ? 640 : 900;
+      voice(t + d, { f, f2: f * 0.8, glide: 0.03, v: 0.16, d: 0.07, a: 0.001, verb: 0.15, lp: 3500, pan: k % 2 ? 0.35 : -0.35 });
+      voice(t + d, { type: 'triangle', f: f * 2.4, v: 0.04, d: 0.03, a: 0.001, verb: 0.1, pan: k % 2 ? 0.35 : -0.35 });
+    });
+    bell(t + 0.7, 1568, 0.08, 0.9);
+  },
   win(t) {
     bloom(t, 131, 0.2, 2.8);                                                                       // C3
     [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, k) => bell(t + k * 0.075, f, 0.16, 2.6, -0.6 + k * 0.2));
