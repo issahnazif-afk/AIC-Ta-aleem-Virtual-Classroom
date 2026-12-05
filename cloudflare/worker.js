@@ -2,28 +2,21 @@
 // for /models/* and /api/*.
 // /models/*: Cloudflare serves each file up to 25 MiB, so a larger model (the Qāf speech model is ~59 MB) is
 //   published in parts by scripts/split-large.mjs and joined here into one download, with its full length.
-// /api/pairs/*: Twin Doors online rooms (cloudflare/pairs-room.js, a Durable Object per room).
 // /api/*: the Plans page's requests (waitlist for Plus, Family and Masjid plans, free access, sponsors), kept in
 //   D1 (taaleem-plans, cloudflare/schema.sql). Staff read them with the STAFF_KEY secret.
-import { PairsRoom, pairsApi } from './pairs-room.js';
-export { PairsRoom };
-
 const ORIGINS = ['https://taaleem.ca', 'https://www.taaleem.ca', 'https://taaleem.issahnazif.workers.dev', 'http://localhost:4321', 'http://localhost:4417'];
 const KINDS = ['waitlist', 'free', 'sponsor', 'masjid'];
 const PLANS = ['plus', 'family', 'halaqah', 'madrasah', 'institution', ''];
 
-// the site's own addresses, and a developer's own computer (local testing)
-export const allowed = (o) => ORIGINS.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(o || '');
 function cors(request) {
   const o = request.headers.get('origin');
-  return allowed(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-staff-key', vary: 'origin' } : {};
+  return ORIGINS.includes(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-staff-key', vary: 'origin' } : {};
 }
 const json = (request, body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(request) } });
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
 
 async function api(request, env, url) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(request) });
-  if (url.pathname.startsWith('/api/pairs/')) return pairsApi(request, env, url, json, allowed);
   if (url.pathname === '/api/request' && request.method === 'POST') {
     let b;
     try { b = await request.json(); } catch { return json(request, { error: 'Send the form as JSON.' }, 400); }

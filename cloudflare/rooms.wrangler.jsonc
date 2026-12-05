@@ -1,0 +1,11 @@
+// Ta'aleem rooms: the Twin Doors online rooms on a Worker of their own (no site files).
+// Deploy from the repository root: npx wrangler deploy -c cloudflare/rooms.wrangler.jsonc
+{
+  "name": "taaleem-rooms",
+  "main": "rooms.js",
+  "compatibility_date": "2026-11-01",
+  // one SQLite-backed Durable Object per room (available on the Workers Free plan)
+  "durable_objects": { "bindings": [{ "name": "PAIRS", "class_name": "PairsRoom" }] },
+  "migrations": [{ "tag": "pairs-v1", "new_sqlite_classes": ["PairsRoom"] }],
+  "observability": { "enabled": true }
+}

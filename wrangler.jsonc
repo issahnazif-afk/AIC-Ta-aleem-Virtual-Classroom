@@ -12,8 +12,5 @@
     "not_found_handling": "404-page"
   },
   "d1_databases": [{ "binding": "DB", "database_name": "taaleem-plans", "database_id": "eee19a65-3a1a-48dd-87c8-7e6c67859518" }],
-  // Twin Doors online rooms: one SQLite-backed Durable Object per room (available on the Workers Free plan)
-  "durable_objects": { "bindings": [{ "name": "PAIRS", "class_name": "PairsRoom" }] },
-  "migrations": [{ "tag": "pairs-v1", "new_sqlite_classes": ["PairsRoom"] }],
   "observability": { "enabled": true }
 }

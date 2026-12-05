@@ -1,12 +1,11 @@
-// Twin Doors online: talks to the room on the Ta'aleem Worker (cloudflare/pairs-room.js).
-// The site may be served by GitHub Pages (taaleem.ca today) or by the Worker itself; rooms always live on the Worker.
-// For local testing: ?api=http://localhost:8787 (npx wrangler dev).
-const WORKER = import.meta.env.PUBLIC_PAIRS_API || 'https://taaleem.issahnazif.workers.dev';
+// Twin Doors online: talks to the room on the Ta'aleem rooms Worker (cloudflare/rooms.js, cloudflare/pairs-room.js),
+// wherever the site itself is served from (GitHub Pages at taaleem.ca today, or the site's own Worker).
+// For local testing: ?api=http://localhost:8787 (npx wrangler dev -c cloudflare/rooms.wrangler.jsonc).
+const WORKER = import.meta.env.PUBLIC_PAIRS_API || 'https://taaleem-rooms.issahnazif.workers.dev';
 
 export function apiBase() {
   const q = new URLSearchParams(location.search).get('api');
   if (q && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(q)) return q;
-  if (location.hostname.endsWith('.workers.dev')) return location.origin;
   return WORKER;
 }
 
