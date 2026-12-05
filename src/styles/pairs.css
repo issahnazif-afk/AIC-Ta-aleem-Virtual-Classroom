@@ -255,3 +255,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--tw-gold); outli
 .tw-sec { color: #fff; font-size: 19px; margin: 22px 4px 10px; }
 .tw-stage-n.pack { font-family: 'Amiri', serif; font-size: 26px; background: var(--tw-night-2); color: var(--tw-gold); }
 .tw-pack[data-theme="1"] .tw-stage-n.pack { background: #2F6B4F; color: #FBE7B5; }
+.tw-stage-n.pack[data-k="س"] { background: #2F6B4F; color: #FBE7B5; }
+.tw-stage-n.pack[data-k="ن"] { background: #8A4B2A; color: #FBE7B5; }
+.tw-stage-n.pack[data-k="د"] { background: #3E5C8A; color: #FBE7B5; }
+.tw-face.ar.long .main { font-size: calc(var(--tw) * .145); line-height: 1.55; }

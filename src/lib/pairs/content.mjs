@@ -119,8 +119,34 @@ const seerahPeople = async (srcs) => {
 const person = (name, ar) => ({ show: name, sub: ar || undefined });
 const textFace = (t) => ({ show: t, small: t.length > 16 });
 
+// The Prophets' stories: the Stories of the Prophets books (src/lib/library/prophets.mjs, told from the Qur'an and
+// checked by Ustadh Issah): who, what happened ("Nuh and the Ark"), the lesson, and the book's own ayah (its Tanzil
+// text, already built in src/data/stories-quran.json, with the reciter).
+const prophetBooks = () => import('../library/prophets.mjs').then((m) => m.PROPHETS);
+const storyAyat = () => import('../../data/stories-quran.json').then((m) => m.default ?? m);
+const prophetOf = (b) => { const [name, ...rest] = b.title.split(' and '); return { name, thing: rest.join(' and ').replace(/^the /, 'The ') }; };
+const prophetFace = (name) => ({ show: `Prophet ${name}`, sub: 'عَلَيْهِ ٱلسَّلَامُ' });
+// Du'as from the Qur'an: My Du'as' approved list (src/lib/deen/duas.mjs) where the du'a is taken from the Qur'an; the
+// words exactly as My Du'as shows them (the Tanzil ayah, cut at the same words), with the reciter.
+async function quranDuaText(q) {
+  const parts = await Promise.all([q].flat().map(async (x) => { const s = await surah(x.s); let t = s.ayahs[x.a - 1].ar; if (x.w) t = t.split(' ').slice(x.w[0] - 1, x.w[1]).join(' '); return t; }));
+  return parts.join(' ');
+}
 const ROLE_HERE = { 'm-adhan': 'Chosen to call the adhan', 'ab-ask': 'Spoke for the believers before the Negus' };
 const MORE_DECKS = {
+  // the Prophets' stories: who and what happened; who and the lesson; the story's ayah and the story
+  prophetStories: async () => (await prophetBooks()).map((b) => { const p = prophetOf(b); return { key: b.id, a: prophetFace(p.name), b: { show: p.thing } }; }),
+  prophetLessons: async () => (await prophetBooks()).map((b) => ({ key: b.id, a: prophetFace(prophetOf(b).name), b: textFace(b.theme) })),
+  prophetAyat: async () => {
+    const [books, ayat] = await Promise.all([prophetBooks(), storyAyat()]);
+    return books.map((b) => { const q = b.quran, t = ayat[`${q.s}:${q.a}:${q.w[0]}-${q.w[1]}`]?.ar; return t && { key: b.id, a: { show: t, ar: true, hear: { ref: `${q.s}:${q.a}` } }, b: { show: b.title } }; }).filter(Boolean);
+  },
+  // du'as from the Qur'an and when we say them (only the du'as of this level and below)
+  quranDuas: async (lv) => {
+    const { DUAS } = await import('../deen/duas.mjs');
+    const list = DUAS.filter((d) => d.quran && (d.level ?? 1) <= lv);
+    return Promise.all(list.map(async (d) => { const first = [d.quran].flat()[0]; return { key: d.id, a: { show: await quranDuaText(d.quran), ar: true, hear: { ref: `${first.s}:${first.a}` } }, b: textFace(d.when) }; }));
+  },
   // the same surah twice: tap a door to hear the reciter begin it
   surahTwins: async () => { const m = await meta(); return SHORT.map((n) => m.surahs[n - 1]).map((s) => ({ key: 's' + s.n, a: surahFace(s), b: surahFace(s) })); },
   // its name in Arabic, its name in English letters
@@ -169,6 +195,13 @@ const PACKS = {
       ['family', 6, 'The Prophet’s ﷺ family', 'Match each person with who they were to the Prophet ﷺ.'],
       ['firsts', 4, 'The first believers', 'Match each group with the first of them to believe.'],
     ]],
+    ['The Prophets’ stories', [
+      ['prophetStories', 4, 'Their stories', 'Match each Prophet with what happened in his story.'],
+      ['prophetLessons', 4, 'Lessons from their stories', 'Match each Prophet with a lesson from his story.'],
+    ]],
+    ['Du’as from the Qur’an', [
+      ['quranDuas', 3, 'Du’as and when we say them', 'Match each du’a from the Qur’an with when we say it. Tap to hear it.'],
+    ]],
   ],
   3: [
     ['The Qur’an', [
@@ -184,6 +217,14 @@ const PACKS = {
       ['hijrah', 5, 'Helpers of the Hijrah', 'Match each person with how they helped in the Hijrah.'],
       ['brothers', 4, 'Brothers two by two', 'Match each of the Muhajirun with his brother from the Ansar.'],
     ]],
+    ['The Prophets’ stories', [
+      ['prophetStories', 4, 'Their stories', 'Match each Prophet with what happened in his story.'],
+      ['prophetLessons', 4, 'Lessons from their stories', 'Match each Prophet with a lesson from his story.'],
+      ['prophetAyat', 4, 'Ayat from their stories', 'Match each ayah with the story it comes from. Tap to hear it.'],
+    ]],
+    ['Du’as from the Qur’an', [
+      ['quranDuas', 6, 'Du’as and when we say them', 'Match each du’a from the Qur’an with when we say it. Tap to hear it.'],
+    ]],
   ],
   4: [
     ['The Qur’an', [
@@ -197,6 +238,14 @@ const PACKS = {
       ['hijrahMadinah', 9, 'The Hijrah and Madinah', 'Who helped in the Hijrah, and which of the Muhajirun and Ansar were made brothers.'],
       ['family', 10, 'The Prophet’s ﷺ family', 'Match each person with who they were to the Prophet ﷺ.'],
       ['firsts', 4, 'The first believers', 'Match each group with the first of them to believe.'],
+    ]],
+    ['The Prophets’ stories', [
+      ['prophetStories', 4, 'Their stories', 'Match each Prophet with what happened in his story.'],
+      ['prophetLessons', 4, 'Lessons from their stories', 'Match each Prophet with a lesson from his story.'],
+      ['prophetAyat', 4, 'Ayat from their stories', 'Match each ayah with the story it comes from. Tap to hear it.'],
+    ]],
+    ['Du’as from the Qur’an', [
+      ['quranDuas', 6, 'Du’as and when we say them', 'Match each du’a from the Qur’an with when we say it. Tap to hear it.'],
     ]],
   ],
 };

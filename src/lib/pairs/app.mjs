@@ -99,7 +99,7 @@ function makeBoard(host, count, onTap) {
           if (f.ar) d._face.classList.add('ar'); if (f.small) d._face.classList.add('small'); if (f.latin) d._face.classList.add('latin');
           // size by the letters only (harakat and Qur'an marks take no width of their own)
           const n = f.show.replace(/[ً-ٰٟۖ-ۭـ\s]/g, '').length;
-          if (f.ar) d._face.classList.add(n <= 2 ? 'letter' : n <= 7 ? 'word' : 'phrase');
+          if (f.ar) d._face.classList.add(n <= 2 ? 'letter' : n <= 7 ? 'word' : n <= 14 ? 'phrase' : 'long');
           d._face.append(f.ar ? ar(f.show, 'main') : h('span.main', f.show));
           if (f.sub) d._face.append(h('span.sub', f.sub));
           d.setAttribute('aria-label', `Door ${i + 1}: ${f.show}${f.sub ? ', ' + f.sub : ''}`);
@@ -197,6 +197,8 @@ export async function start(root) {
     const go = (s) => { if (mode === 'solo') playLocal(s, null); else if (mode === 'group') groupSetup(s); else hostRoom(s); };
     // the extra boards (the Qur'an, the Seerah) are open from the start, in any order
     const packs = packsOf(level);
+    // each theme's letter: ق the Qur'an, د du'as, ن the Prophets (anbiyaʾ), س the Seerah
+    const packMark = (title) => (/Du/.test(title) ? 'د' : /Prophets/.test(title) ? 'ن' : /Qur/.test(title) ? 'ق' : 'س');
     screen(h('div.tw-page',
       topbar(menu, heads[mode]),
       levelChips(() => pickStage(mode)),
@@ -209,7 +211,7 @@ export async function start(root) {
       packs.map((p, t) => [
         h('h2.tw-sec', p.title),
         h('ol.tw-stages.tw-pack', { 'data-theme': String(t) }, p.stages.map((s) => h('li', button('tw-stage', [
-          h('span.tw-stage-n.pack', p.title.includes('Qur') ? 'ق' : 'س'),
+          h('span.tw-stage-n.pack', { 'data-k': packMark(p.title) }, packMark(p.title)),
           h('span.tw-stage-t', h('b', s.title), h('small', `${s.pairs} pairs · ${s.pairs * 2} doors`), h('small.line', s.line)),
           mode === 'solo' ? stars(best[s.id] ?? 0) : null,
         ], () => go(s))))),

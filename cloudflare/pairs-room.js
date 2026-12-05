@@ -277,5 +277,6 @@ export async function pairsApi(request, env, url, json, allowed) {
 function cleanFace(f = {}) {
   const t = (v, n) => String(v ?? '').slice(0, n);
   const h = f.hear && typeof f.hear === 'object' ? (f.hear.letter ? { letter: t(f.hear.letter, 2) } : f.hear.id ? { id: t(f.hear.id, 40), ar: t(f.hear.ar, 40) } : f.hear.ref ? { ref: t(f.hear.ref, 12) } : null) : null;
-  return { show: t(f.show, 80), sub: f.sub ? t(f.sub, 60) : undefined, ar: !!f.ar, latin: !!f.latin, small: !!f.small, hear: h };
+  // up to 200 characters, so a whole du'a or ayah from the Qur'an is never cut
+  return { show: t(f.show, 200), sub: f.sub ? t(f.sub, 60) : undefined, ar: !!f.ar, latin: !!f.latin, small: !!f.small, hear: h };
 }
