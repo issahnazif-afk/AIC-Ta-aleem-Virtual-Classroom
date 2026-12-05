@@ -260,6 +260,14 @@ const levels = [
         </div>
         <p class="muted small" style="margin-top:8px">The Sheikh checks every word: wrong, forgotten or skipped words, hints and unclear words.</p>
       </div>
+      <div>
+        <h2 class="h2">How should the Sheikh listen?</h2>
+        <div class="cards3 su-listen" role="radiogroup" aria-label="How the Sheikh listens">
+          <button type="button" class="pick" role="radio" aria-checked="true" data-listener="base"><b>Gentle listener</b><span>For practice. A wrong or skipped word is marked in red and you carry on. The Sheikh helps only when you stop.</span></button>
+          <button type="button" class="pick" role="radio" aria-checked="false" data-listener="sheikh"><b>Qāf Sheikh Listener</b><span>Like reciting to a Sheikh: letter by letter, word by word. He stops you at a wrong word or a skipped ayah and waits until you recite it right.</span></button>
+          <button type="button" class="pick" role="radio" aria-checked="false" data-listener="none"><b>No correction</b><span>Recite straight through. The Sheikh follows along and never stops you; your mistakes are in the report at the end.</span></button>
+        </div>
+      </div>
       <div id="su-tajweed" hidden></div>
       <div class="card fields">
         <label class="fld"><span>From surah</span><select id="su-from">{meta.surahs.map((s) => <option value={s.n} data-ayahs={s.ayahs}>{s.n}. {s.en}</option>)}</select></label>
@@ -1200,6 +1208,7 @@ const levels = [
     toSel.addEventListener('change', () => { $('su-a2').value = String(maxAyah(toSel)); $('su-a2').max = String(maxAyah(toSel)); syncSetup(); });
     ['su-a1', 'su-a2', 'su-q'].forEach((id) => $(id).addEventListener('input', syncSetup));
     document.querySelectorAll('[data-level]').forEach((b) => b.addEventListener('click', () => { choice.level = b.dataset.level; syncSetup(); }));
+    document.querySelectorAll('[data-listener]').forEach((b) => b.addEventListener('click', () => { choice.listener = b.dataset.listener; syncSetup(); }));
     document.querySelectorAll('#s-setup [data-mode]').forEach((b) => b.addEventListener('click', () => { choice.mode = b.dataset.mode; syncSetup(); }));
     // the name of each way to recite, on the set-up screen, in the classroom and on the report
     const MODE_NAME = { hifz: 'Hifz test', follow: 'Follow my recitation', reading: 'Mujawwadah' };
@@ -1219,6 +1228,7 @@ const levels = [
     function syncSetup() {
       syncTajweedPick();
       document.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.level === choice.level)));
+      document.querySelectorAll('[data-listener]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.listener === (choice.listener ?? 'base'))));
       document.querySelectorAll('#s-setup [data-hifz-only]').forEach((x) => (x.hidden = choice.mode !== 'hifz'));
       document.querySelectorAll('#s-setup [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === choice.mode)));
       const hifz = choice.mode === 'hifz';
@@ -1275,22 +1285,46 @@ const levels = [
       const self = $('self-tile');
       self.dataset.state = state;
       $('self-label').textContent = state === 'ok' ? 'You · face visible' : state === 'noface' ? 'You · face not visible' : 'You · looking away';
-      if (state === 'ok') return;
-      if (!['answer', 'sheikh'].includes(engine.phase)) return;
-      if (engine.pause('away')) {
-        awayAt = Date.now();
-        $('away-why').textContent = state === 'noface' ? 'Your face is not visible to the camera.' : `It looked like you were ${why || 'looking away'}.`;
-        $('away').hidden = false;
-        $('s-class').dataset.away = '1';
-        { const p = phrase('lookatme', me.gender); setSheikh('stop', p.ar, 'Keep your eyes on me, then continue.'); }
-        setStatus('Paused. Look at the Sheikh, then press “I’m ready, continue”.', 'bad');
+      // Looking away, step by step, as a Sheikh in the room would (2026-12-05: stopping the test at every glance
+      // discouraged the children):
+      //   1. a look-away (2.5 s, see gaze.mjs): the student's own tile turns amber and a quiet line asks for eyes on the
+      //      screen. Nothing is said aloud, nothing is counted, the test goes on.
+      //   2. still away a while later while reciting: the Sheikh says "Look at me" once, and one look-away is counted.
+      //   3. the face gone for a long time (the student has left): the test pauses, and carries on by itself when
+      //      they are back (the button still works too).
+      clearTimeout(awayT); clearTimeout(goneT);
+      if (state === 'ok') {
+        if (awayAt) { engine.addAwayTime(Date.now() - awayAt); awayAt = 0; }
+        if (pausedForAway) { pausedForAway = false; $('away').hidden = true; delete $('s-class').dataset.away; engine.resume(); }
+        return;
       }
+      if (!['answer', 'sheikh'].includes(engine.phase)) return;
+      awayAt ||= Date.now();
+      setStatus('Eyes on the screen, please.');
+      awayT = setTimeout(() => {
+        if (!watcher || watcher.state === 'ok' || engine.phase !== 'answer') return;
+        engine.noteAway();
+        const p = phrase('lookatme', me.gender); setSheikh('listening', p.ar, 'Keep your eyes on me.');
+        speak(p).catch?.(() => {});
+      }, choice.level === 'ijazah' ? 3000 : 6000);
+      if (state === 'noface') goneT = setTimeout(() => {
+        if (!watcher || watcher.state !== 'noface') return;
+        if (engine.pause('gone')) {
+          pausedForAway = true;
+          $('away-why').textContent = 'Your face has not been visible to the camera for a while.';
+          $('away').hidden = false;
+          $('s-class').dataset.away = '1';
+          setStatus('Paused. Come back in front of the camera and the Sheikh will carry on.', 'bad');
+        }
+      }, 20000);
     }
+    let awayT = 0, goneT = 0, pausedForAway = false;
     $('away-resume').addEventListener('click', () => {
       if (watcher && watcher.state !== 'ok') { setStatus('Look at the screen first, then press continue.', 'bad'); return; }
       $('away').hidden = true;
       delete $('s-class').dataset.away;
       if (awayAt) { engine.addAwayTime(Date.now() - awayAt); awayAt = 0; }
+      pausedForAway = false;
       engine.resume();
     });
 
@@ -1337,7 +1371,7 @@ const levels = [
 
       const tjChecks = me.level >= 3 && !$('su-tajweed').hidden ? tjPick?.checks() : null;
       engine = createEngine({
-        stage: $('stage'), SR, level: choice.level, reciter: $('su-voice').value, gender: me.gender, young: (me.level || 1) <= 2,
+        stage: $('stage'), SR, level: choice.level, reciter: $('su-voice').value, gender: me.gender, young: (me.level || 1) <= 2, listener: ['sheikh', 'none'].includes(choice.listener) ? choice.listener : 'base',
         tajweed: tjChecks ? { checks: tjChecks, young: me.level < 4 } : null,
         ui: {
           sheikh: setSheikh, status: setStatus, note: addNote,

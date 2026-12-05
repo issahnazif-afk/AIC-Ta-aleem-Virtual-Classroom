@@ -25,6 +25,8 @@ import { LEVELS, newTally } from './session.mjs';
 import { phrase, praiseFor, speak, stopVoice } from './phrases.mjs';
 import { createTajweedEar } from './tajweed-ear/ear.mjs';
 import { remarkText } from './tajweed-ear/rules.mjs';
+import { setListener } from './track-recognition.mjs';
+import { markLetter, letterOf } from './letter-mark.mjs';
 
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (n) => String(n).replace(/\d/g, (d) => AR[d]);
@@ -36,7 +38,14 @@ const STANDARD_WORDS = 60;   // roughly half a mushaf page
 // young: Levels 1 and 2 (gentle correction); otherwise the Sheikh corrects as in a halaqah (see correct())
 export const TEACH_AT = 4;          // mistakes on a page that make the Sheikh teach it
 const TEACH_ROUNDS = 3, AYAH_TRIES = 3;
-export function createEngine({ stage, SR, level = 'intermediate', reciter, gender = '', speakInstructions = true, ui, tajweed = null, young = false, listen: listenMode = 'free', teachReciter = 'Husary_Muallim_128kbps', readFirst = false }) {
+export function createEngine({ stage, SR, level = 'intermediate', reciter, gender = '', speakInstructions = true, ui, tajweed = null, young = false, listen: listenMode = 'free', teachReciter = 'Husary_Muallim_128kbps', readFirst = false, listener = 'base' }) {
+  // the listener (track-recognition.mjs): 'base' lenient, or 'sheikh', the Qāf Sheikh listener: word by word in order,
+  // letter by letter; at a wrong word or a jumped ayah he stops the reader and holds them there, as in 'Sheikh corrects'
+  const sheikhEar = listener === 'sheikh';
+  // 'none': no correction. The Sheikh follows every word and the report keeps every mistake, but he never stops the
+  // reader, corrects aloud or prompts with the next word: a free run-through (the gentle tracker listens)
+  const noCorrect = listener === 'none';
+  setListener(sheikhEar ? 'sheikh' : 'base');
   const L = LEVELS[level] ?? LEVELS.intermediate;
   const threshold = () => THRESHOLDS[L.checking] ?? THRESHOLDS.normal;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,7 +65,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   const ayahMarks = new Map();   // "s:a" → { label, marks: Set }
   let inReplay = false;
   let startedAt = 0;
-  const strict = () => listenMode === 'correct' || (listenMode === 'teach' && !!q?.strict);
+  const strict = () => sheikhEar || listenMode === 'correct' || (listenMode === 'teach' && !!q?.strict);
   const pagesDone = [];   // teach: { page, first, rounds, passed }
 
   const markAyah = (w, kind) => {
@@ -535,17 +544,36 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   // Going back to repeat when he asked is not counted as a mistake. Every spot is kept (spots) for the report and
   // for the next visit, where he brings them up again.
   let correcting = false, askedRepeat = false;
-  function reject(heard) {
+  // what the reader can see of the word: in the Hifz test and Follow my recitation it is hidden, so it is not named
+  const visible = () => mode === 'reading' && !byHeart;
+  function reject(heard, t) {
     const w = flat[pos];
     if (!w || correcting || phase !== 'answer') return;
+    // one letter said as another: that letter is shown in red in the word (when the word can be seen)
+    if (t?.letter && w.el && w.state !== 'hidden' && visible()) markLetter(w.el, t.letter.at);
+    if (t?.letter) heard = `${t.letter.heard} in place of ${letterOf(w.plain, t.letter.at)}`;
     if (!w.mistake) { tally.wrong++; markAyah(w, 'wrong'); note('wrong', w, { heard }); addSpot(w, 'wrong'); }
     w.mistake = true;
     wrongStreak++;
     if (w.el) { w.el.classList.add('current', 'wrong', 'missed'); setTimeout(() => w.el?.classList.remove('wrong'), 800); }
-    status(`Heard “${heard}”. That is not the next word.`, 'bad');
+    if (noCorrect) return;   // marked in red and kept for the report; the reader carries on
+    status(t?.letter ? `Heard ${heard}. Say the letter right.` : `Heard “${heard}”. That is not the next word.`, 'bad');
     correct(w);
   }
-  async function correct(w) {
+  // The Qāf Sheikh listener heard the reader jump past words (an ayah left out) or recite another ayah in their place:
+  // he stops them and holds them at the first word they left out, as a Sheikh does, until they recite it.
+  function skipped(t) {
+    const w = flat[pos];
+    if (!w || correcting || phase !== 'answer') return;
+    if (!w.mistake) { tally.wrong++; markAyah(w, 'wrong'); note('wrong', w, { heard: t?.sub ? 'another ayah' : 'words left out' }); addSpot(w, 'wrong'); }
+    w.mistake = true;
+    wrongStreak++;
+    if (w.el) { w.el.classList.add('current', 'wrong', 'missed'); setTimeout(() => w.el?.classList.remove('wrong'), 800); }
+    const where = visible() ? ` Go back to “${w.display}”.` : ' Go back to the word marked in red.';
+    status((t?.sub ? 'That is not the next ayah.' : 'You left out words.') + where, 'bad');
+    correct(w, (t?.sub ? 'Stop. That is not the next ayah.' : 'Stop. You left out words.') + where);
+  }
+  async function correct(w, why) {
     correcting = true;
     clearSilence();
     phase = 'sheikh';
@@ -556,7 +584,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
         // "Sheikh corrects": 1. "Intabih", they try the word again; 2. he says the word and they say it after him;
         // 3. he gives it and they carry on (Levels 3, 4 and adults: from the start of the ayah)
         if (wrongStreak === 1) {
-          const p = say('stop', 'takecare', 'Stop. That is not right. Try that word again.');
+          const p = say('stop', 'takecare', why ?? 'Stop. That is not right. Try that word again.');
           await speakP(p);
           status('The Sheikh stopped you. Try that word again.', 'bad');
           return back();
@@ -573,7 +601,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
         }
       }
       if (wrongStreak === 1) {
-        const p = say('listening', 'takecare', 'Take care, that is not right. Try that word again.');
+        const p = say('listening', 'takecare', why ?? 'Take care, that is not right. Try that word again.');
         await speakP(p);
         status('Try that word again.', 'bad');
         return back();
@@ -610,7 +638,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   function clearSilence() { clearTimeout(silenceTimer); silenceTimer = null; }
   function armSilence() {
     clearSilence();
-    if (phase !== 'answer') return;
+    if (phase !== 'answer' || noCorrect) return;
     silenceTimer = setTimeout(() => { if (phase === 'answer' && !running) sheikhPrompts(); else armSilence(); }, L.silenceMs);
   }
   async function sheikhPrompts() {
@@ -783,6 +811,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
     removeEventListener('resize', onResize);
     removeEventListener('ql:align', onAlign);
     removeEventListener('ql:offtext', onOffText);
+    removeEventListener('ql:voice', onVoice);
     const asked = questions.filter((x) => x.stats);
     const passage = passageText();
     const perAyah = [...ayahMarks.values()].sort((a, b) => a.s - b.s || a.a - b.a).map((x) => ({ ...x, marks: [...x.marks] }));
@@ -819,8 +848,12 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   // the tracker heard a few words that are not the next words (not a mistake yet: one is only marked once the
   // reader goes on past it)
   let goingBack = false;
-  const onOffText = () => { if (phase === 'answer' && listening) status('That did not sound like the next words. Carry on from the highlighted word.', 'bad'); };
+  const onOffText = () => { if (phase === 'answer' && listening && !noCorrect) status('That did not sound like the next words. Carry on from the highlighted word.', 'bad'); };
   addEventListener('ql:offtext', onOffText);
+  // the reader's voice is heard (reciting, even where the tracker cannot follow the words): not silence, so the Sheikh
+  // does not step in with the next word while they are reciting; he helps only after a real pause
+  const onVoice = () => { if (phase === 'answer' && listening) { heardAt = performance.now(); armSilence(); } };
+  addEventListener('ql:voice', onVoice);
 
   // ── listening ───────────────────────────────────────────────
   let rec = null, listening = false, heardAt = 0;
@@ -835,7 +868,9 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
     getPos: () => pos,
     threshold,
     accept: (n, kind) => accept(n, kind),
-    wrong: (heard) => reject(heard),
+    wrong: (heard, t) => reject(heard, t),
+    wrongHeld: (heard, t) => reject(heard, t),
+    skipped: (t) => skipped(t),
     hold: () => strict(),
     replay: (idx) => {
       // going back because the Sheikh asked them to repeat the ayah is not a mistake
@@ -972,6 +1007,8 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
       if (phase === 'answer') { say('listening', 'carryon', 'Carry on from where you stopped.'); status('Carry on from where you stopped.'); updateCurrent(); startListening(); armSilence(); }
     },
     addAwayTime(ms) { tally.awayMs += ms; },
+    // a look-away long enough for the Sheikh to remark on it (the test is not paused: see onGaze in the classroom page)
+    noteAway() { if (phase === 'done') return; tally.lookAways++; const w = flat[pos]; if (w) markAyah(w, 'away'); note('away', w); },
     end() { finish(); },
   };
 }

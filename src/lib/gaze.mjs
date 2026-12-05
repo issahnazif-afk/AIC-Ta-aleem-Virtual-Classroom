@@ -5,13 +5,21 @@
 // the student's own neutral pose, recorded on the camera check screen. Eyes looking down or to the side
 // are read from the model's blendshapes. A look-away is reported only after it lasts AWAY_MS, so a
 // blink or a quick glance does not count.
+//
+// Made calmer on 2026-12-05 (children were being stopped too often):
+//   · a reciter rocks and nods while reciting: the pose is the median of the last half second, not one frame,
+//     and the limits are wider;
+//   · closing the eyes to remember (many huffadh do) is not looking away: eyes looking down count only while open;
+//   · the student's neutral pose follows them slowly while they look at the screen (they settle, sit back, lean in).
 import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
 import { u } from './url.mjs';
 
-const AWAY_MS = 1500;      // how long a look-away must last before it counts
-const NOFACE_MS = 2500;    // how long the face may be missing before it counts
+const AWAY_MS = 2500;      // how long a look-away must last before it counts
+const NOFACE_MS = 4000;    // how long the face may be missing before it counts
 const FRAME_W = 640;     // width of the frame copy that is analysed
-const LIMITS = { yaw: 0.28, pitch: 0.09, eyesDown: 0.6, eyesSide: 0.75 };
+const LIMITS = { yaw: 0.36, pitch: 0.14, eyesDown: 0.75, eyesSide: 0.85, closed: 0.45 };
+const SMOOTH = 12;         // measurements in the running median (about half a second)
+const DRIFT = 0.003;       // how fast the neutral pose follows the student while they look at the screen
 
 let landmarkerP = null;
 export function loadGaze() {
@@ -41,7 +49,8 @@ function measure(res) {
   const bs = Object.fromEntries((res.faceBlendshapes?.[0]?.categories ?? []).map((c) => [c.categoryName, c.score]));
   const eyesDown = Math.min(bs.eyeLookDownLeft ?? 0, bs.eyeLookDownRight ?? 0);
   const eyesSide = Math.max(Math.min(bs.eyeLookOutLeft ?? 0, bs.eyeLookInRight ?? 0), Math.min(bs.eyeLookInLeft ?? 0, bs.eyeLookOutRight ?? 0));
-  return { yaw, pitch, eyesDown, eyesSide };
+  const closed = Math.min(bs.eyeBlinkLeft ?? 0, bs.eyeBlinkRight ?? 0);
+  return { yaw, pitch, eyesDown, eyesSide, closed };
 }
 
 const DEBUG = typeof location !== 'undefined' && /[?&]debug=1/.test(location.search);
@@ -54,6 +63,7 @@ export function createGazeWatcher(video, { onChange = () => {}, onFrame = () => 
   let calib = null;           // samples while calibrating
   let state = 'ok', badSince = 0, why = '';
   let frames = 0, faces = 0;
+  const recent = [];
   const frame = document.createElement('canvas');
   const fctx = frame.getContext('2d', { willReadFrequently: false });
 
@@ -62,6 +72,7 @@ export function createGazeWatcher(video, { onChange = () => {}, onFrame = () => 
     const b = baseline ?? { yaw: 0, pitch: m.pitch };
     if (Math.abs(m.yaw - b.yaw) > LIMITS.yaw) return { bad: true, kind: 'away', why: 'head turned away' };
     if (Math.abs(m.pitch - b.pitch) > LIMITS.pitch) return { bad: true, kind: 'away', why: m.pitch > b.pitch ? 'looking down' : 'looking up' };
+    if (m.closed > LIMITS.closed) return { bad: false };   // eyes closed: remembering, not looking anywhere
     if (m.eyesDown > LIMITS.eyesDown) return { bad: true, kind: 'away', why: 'eyes looking down' };
     if (m.eyesSide > LIMITS.eyesSide) return { bad: true, kind: 'away', why: 'eyes looking to the side' };
     return { bad: false };
@@ -78,15 +89,22 @@ export function createGazeWatcher(video, { onChange = () => {}, onFrame = () => 
     fctx.drawImage(video, 0, 0, w, h);
     let res;
     try { res = lm.detectForVideo(frame, performance.now()); } catch { return; }
-    const m = measure(res);
+    const raw = measure(res);
+    // the running median of the last half second: rocking and nodding while reciting is smoothed out
+    if (raw) { recent.push(raw); if (recent.length > SMOOTH) recent.shift(); } else recent.length = 0;
+    const m = raw && { yaw: median(recent.map((x) => x.yaw)), pitch: median(recent.map((x) => x.pitch)), eyesDown: median(recent.map((x) => x.eyesDown)), eyesSide: median(recent.map((x) => x.eyesSide)), closed: median(recent.map((x) => x.closed)) };
     frames++; if (m) faces++;
     if (DEBUG) window.__qcGaze = { frames, faces, m, baseline, state };
     onFrame(m);
-    if (calib) { if (m) calib.push(m); return; }
+    if (calib) { if (raw) calib.push(raw); return; }
     const v = verdict(m);
     const now = performance.now();
     if (!v.bad) {
       badSince = 0;
+      // well inside the limits: the neutral pose follows the student slowly (they settle, sit back, lean in)
+      if (m && baseline && Math.abs(m.yaw - baseline.yaw) < LIMITS.yaw / 2 && Math.abs(m.pitch - baseline.pitch) < LIMITS.pitch / 2) {
+        baseline = { yaw: baseline.yaw + (m.yaw - baseline.yaw) * DRIFT, pitch: baseline.pitch + (m.pitch - baseline.pitch) * DRIFT };
+      }
       if (state !== 'ok') { state = 'ok'; why = ''; onChange('ok', ''); }
       return;
     }

@@ -59,6 +59,7 @@ const meta = getMeta();
     .practice .w.current { box-shadow: inset 0 -2px 0 var(--accent) !important; }
     .practice .w.current.wrong { box-shadow: inset 0 -3px 0 var(--bad) !important; background: rgba(179, 38, 30, .12); }
     .practice .w.weak { color: var(--bad); box-shadow: inset 0 -2px 0 rgba(179, 38, 30, .35); }
+    .practice .w .bad-l { color: var(--bad) !important; text-decoration: underline 2px; text-underline-offset: 6px; }
     .practice .w.missed { box-shadow: inset 0 -3px 0 var(--bad) !important; background: rgba(179, 38, 30, .12); }
     .practice .w.helped { color: var(--marker); }
     .practice { --tj: #B96F50; }
@@ -169,6 +170,14 @@ const meta = getMeta();
       <p class="muted" data-for="follow" hidden style="margin:0">Start reciting from any ayah in the Quran. After a few words the mushaf opens at your surah and page. From then on it expects you to recite in order: ayah by ayah, page by page, and on into the next surah. To start somewhere else, press “Change settings” and start again.</p>
       <div class="fields">
         <div class="control">
+          <label class="field-label" for="p-listener">Listener</label>
+          <select class="field" id="p-listener">
+            <option value="base" selected>Gentle listener (mistakes marked, you carry on)</option>
+            <option value="sheikh">Qāf Sheikh Listener (stops you at every mistake)</option>
+            <option value="none">No correction (never stops you; mistakes in the report)</option>
+          </select>
+        </div>
+        <div class="control">
           <label class="field-label" for="p-strict">Checking</label>
           <select class="field" id="p-strict">
             <option value="strict">Strict</option>
@@ -277,6 +286,8 @@ const meta = getMeta();
     import { getJson, pad, settings, store, audioUrl } from '../../../quran/lib/client.mjs';
     import { tokenize, normalize, matchAt, THRESHOLDS, buildLocator, locate } from '../../../lib/recite.mjs';
     import { createFollower } from '../../../quran/lib/follow.mjs';
+    import { setListener } from '../../../lib/track-recognition.mjs';
+    import { markLetter, letterOf } from '../../../lib/letter-mark.mjs';
     import { getSpeechRecognition, tuneRecognition, preloadEngine, installLocalSpeech, biasTowards, phrasesRefused } from '../../../quran/lib/speech.mjs';
     import { u } from '../../../quran/lib/url.mjs';
     import { fullPage, mistakesSheet, trayPills, onMistake } from '../../../quran/lib/fullpage.mjs';
@@ -426,7 +437,11 @@ const meta = getMeta();
     }
     function setTools(enabled) { ['hint', 'reveal', 'restart', 'listen'].forEach((id) => ($(id).disabled = !enabled)); }
 
+    // the listener: gentle (base), or the Qāf Sheikh listener (word by word in order: a wrong or skipped word holds the reader)
+    const sheikhEar = () => $('p-listener').value === 'sheikh';
+    try { const v = localStorage.getItem('ql-listener'); if (v === 'sheikh' || v === 'base' || v === 'none') $('p-listener').value = v; } catch {}
     $('setup').addEventListener('submit', async (e) => {
+      setListener($('p-listener').value); try { localStorage.setItem('ql-listener', $('p-listener').value); } catch {}
       e.preventDefault();
       stopListening();
       meta ??= await getJson('meta.json');
@@ -733,8 +748,10 @@ const meta = getMeta();
       ensureAhead();
     }
 
-    function reject(heard) {
+    function reject(heard, t) {
       const w = flat[pos];
+      // one letter said as another: that letter is shown in red in the word
+      if (t?.letter && w) { markLetter(w.el, t.letter.at); heard = `${t.letter.heard}” in place of “${letterOf(w.plain, t.letter.at)}`; }
       if (!w) return false;
       w.mistake = true;
       wrongStreak++;
@@ -859,7 +876,9 @@ const meta = getMeta();
       getPos: () => pos,
       threshold,
       accept: (n, kind) => { if (kind !== 'unclear') offStreak = 0; accept(n, kind === 'unclear' ? 'unclear' : false); },
-      wrong: (heard) => reject(heard),
+      wrong: (heard, t) => reject(heard, t),
+      // the Qāf Sheikh listener: words jumped over (an ayah left out) or another ayah recited in their place
+      skipped: (t) => { const w = flat[pos]; reject(t.sub ? 'another ayah' : 'words left out', t); if (w) say(`${t.sub ? 'That is not the next ayah.' : 'You left out words.'} Go back to the word marked in red.`, 'bad'); },
       replay: (idx) => { markReplay(idx); say('Going back over it…', 'good'); },
       endReplay,
       // When following, the Bismillah is optional: if the reader goes straight into ayah 1, skip it.
@@ -898,7 +917,7 @@ const meta = getMeta();
       const w = flat[pos];
       if (!w) return;
       if (!w.mistake) { w.mistake = true; onMistake({ key: w.item.key, word: w.display }); }
-      if (offStreak < 2) {
+      if ((offStreak < 2 || $('p-listener').value === 'none') && !sheikhEar()) {
         offStreak++;
         accept(1, false, true);
         say(`Not right. The word was “${w.display}”, shown in red. Recite the next word.`, 'bad');

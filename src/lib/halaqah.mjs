@@ -182,7 +182,8 @@ export function mountHalaqah(root, opts = {}) {
     room.dataset.listen = last.listen;
     title.textContent = LISTEN[last.listen].name;
     hint.hidden = !LEVELS[last.check].hints;
-    engine = createEngine({ stage, SR, level: last.check, reciter: last.reciter, gender, ui, young, listen: last.listen, readFirst: !!last.readFirst });
+    // 'Sheikh corrects' listens with the Qāf Sheikh listener (word by word in order: a skipped ayah is not passed over)
+    engine = createEngine({ stage, SR, level: last.check, reciter: last.reciter, gender, ui, young, listen: last.listen, readFirst: !!last.readFirst, listener: last.listen === 'correct' ? 'sheikh' : 'base' });
     started = Date.now();
     clearInterval(timer);
     timer = setInterval(() => { const s = Math.floor((Date.now() - started) / 1000); clock.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 1000);

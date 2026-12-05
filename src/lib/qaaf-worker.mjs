@@ -6,16 +6,17 @@
 //
 // Messages in:   { type: 'load', model, features, vocab, ort }      once
 //                { type: 'mic', port, rate }                         the audio port (or { type: 'audio', data, rate })
-//                { type: 'start', words, gen } | { type: 'extend', words } | { type: 'advance', k } | { type: 'stop' }
+//                { type: 'start', words, gen, listener: 'base' | 'sheikh' } | { type: 'extend', words } | { type: 'advance', k } | { type: 'stop' }
 // Messages out:  { type: 'ready' } | { type: 'error', message }
-//                { type: 'track', pos, word, frac, events, ms }      after every look
+//                { type: 'track', pos, word, frac, events, ms, voice }      after every look (voice: the reader's voice
+//                was heard in the new audio, whether or not the words could be followed: a pause is not this)
 import { makeFeaturizer } from './features.mjs';
 import { createTracker } from './tracker.mjs';
 
 const SR = 16000, FRAME = 640, WINDOW = SR * 1.6, RIGHT = 2, LEFT = 15;   // frames: 40 ms each
 let ort = null, sess = null, featurize = null, vocab = null, C = 0, tracker = null, running = false;
 let buf = new Float32Array(SR * 4), bufLen = 0, bufStart = 0, total = 0, lastRun = 0, emitted = -1, hop = SR * 0.12, busy = false;
-let rate = SR, carry = 0, prevLast = 0, gen = 0;
+let rate = SR, carry = 0, prevLast = 0, gen = 0, floor = 0.004;   // floor: the room's own loudness (learnt)
 
 async function load({ model, features, vocab: vurl, ort: ortUrl }) {
   try {
@@ -83,7 +84,7 @@ async function look() {
     let start = Math.max(bufStart, total - WINDOW);
     start = Math.ceil(start / FRAME) * FRAME;
     const audio = buf.slice(start - bufStart, bufLen);
-    lastRun = total;
+    const prevRun = lastRun; lastRun = total;
     const { data, frames } = featurize(audio);
     const out = await sess.run({
       features: new ort.Tensor('float32', data, [1, 80, frames]),
@@ -94,10 +95,19 @@ async function look() {
     // every frame with enough audio before it in this window is (re)written: a later look, having heard more after
     // a letter, judges it better, and the tracker re-aligns its whole recent history anyway
     const a = first === 0 ? 0 : first + LEFT, b = first + steps - 1 - RIGHT;
+    // Is the reader speaking? The model hears letters in the new frames (two or more), or the new audio is clearly
+    // louder than the room. The page uses it to tell a reader who is reciting (even where the words cannot be
+    // followed: a young voice, a noisy room) from one who has stopped, so the Sheikh does not step in while they recite.
+    let voice = false;
+    { let lett = 0; for (let k = Math.max(a, emitted + 1); k <= b; k++) if (lp[(k - first) * C + vocab.blank] < -0.7) lett++;
+      const tail = audio.subarray(Math.max(0, audio.length - (total - prevRun))); let e = 0; for (let i = 0; i < tail.length; i++) e += tail[i] * tail[i];
+      const rms = tail.length ? Math.sqrt(e / tail.length) : 0, loud = rms > Math.max(0.012, floor * 3);
+      if (!loud) floor = 0.9 * floor + 0.1 * rms;
+      voice = lett >= 2 || loud; }
     if (b >= a && running) { tracker.write(a, lp.subarray((a - first) * C, (b - first + 1) * C), b - a + 1); emitted = Math.max(emitted, b); }
     const ms = performance.now() - t0;
     hop = Math.min(SR * 0.4, Math.max(SR * 0.12, ms * 1.3 * 16));     // keep up on slower devices
-    if (running) { const u = tracker.update(); postMessage({ type: 'track', gen, pos: u.pos, word: u.word, frac: u.frac, events: u.events, filler: !!u.inFiller, back: !!u.back, wrong: !!u.wrong, ms }); }
+    if (running) { const u = tracker.update(); postMessage({ type: 'track', gen, pos: u.pos, word: u.word, frac: u.frac, events: u.events, filler: !!u.inFiller, back: !!u.back, wrong: !!u.wrong, ms, voice }); }
   } catch (e) {
     postMessage({ type: 'error', message: String(e?.message ?? e) });
   } finally { busy = false; }
@@ -110,7 +120,7 @@ onmessage = (e) => {
   else if (m.type === 'mic') { rate = m.rate || SR; carry = 0; prevLast = 0; lp = null; m.port.onmessage = (ev) => take(ev.data, rate); }
   else if (m.type === 'audio') take(m.data, m.rate || SR);
   else if (m.type === 'start') {
-    tracker = createTracker({ letters: vocab.letters, blank: vocab.blank, words: m.words });
+    tracker = createTracker({ letters: vocab.letters, blank: vocab.blank, words: m.words, opts: { listener: m.listener === 'sheikh' ? 'sheikh' : 'base' } });
     gen = m.gen ?? 0; running = true;
     bufLen = 0; bufStart = 0; total = 0; lastRun = 0; emitted = -1; hop = SR * 0.12;
   }

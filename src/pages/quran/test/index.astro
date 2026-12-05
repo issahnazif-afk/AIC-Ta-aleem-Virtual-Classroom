@@ -61,6 +61,7 @@ const meta = getMeta();
     .practice .w.current { box-shadow: inset 0 -2px 0 var(--accent) !important; }
     .practice .w.current.wrong { box-shadow: inset 0 -3px 0 var(--bad) !important; background: rgba(179, 38, 30, .12); }
     .practice .w.weak { color: var(--bad); box-shadow: inset 0 -2px 0 rgba(179, 38, 30, .35); }
+    .practice .w .bad-l { color: var(--bad) !important; text-decoration: underline 2px; text-underline-offset: 6px; }
     .practice .w.missed { box-shadow: inset 0 -3px 0 var(--bad) !important; background: rgba(179, 38, 30, .12); }
     .practice .w.helped { color: var(--marker); }
     .practice, .results { --tj: #B96F50; }
@@ -220,6 +221,14 @@ const meta = getMeta();
           <select class="field" id="t-reciter">{cfg.reciters.map((r) => <option value={r.id}>{r.name}</option>)}</select>
         </div>
         <div class="control">
+          <label class="field-label" for="t-listener">Listener</label>
+          <select class="field" id="t-listener">
+            <option value="base" selected>Gentle listener (mistakes marked, you carry on)</option>
+            <option value="sheikh">Qāf Sheikh Listener (stops you at every mistake)</option>
+            <option value="none">No correction (never stops you; mistakes in the report)</option>
+          </select>
+        </div>
+        <div class="control">
           <label class="field-label" for="t-strict">Checking</label>
           <select class="field" id="t-strict">
             <option value="strict">Strict</option>
@@ -314,6 +323,8 @@ const meta = getMeta();
     import { getJson, pad, settings, store, audioUrl } from '../../../quran/lib/client.mjs';
     import { tokenize, normalize, matchAt, THRESHOLDS } from '../../../lib/recite.mjs';
     import { createFollower } from '../../../quran/lib/follow.mjs';
+    import { setListener } from '../../../lib/track-recognition.mjs';
+    import { markLetter, letterOf } from '../../../lib/letter-mark.mjs';
     import { getSpeechRecognition, tuneRecognition, preloadEngine, installLocalSpeech, biasTowards, phrasesRefused } from '../../../quran/lib/speech.mjs';
     import { u } from '../../../quran/lib/url.mjs';
     import { buildPaper, fitPaper } from '../../../quran/lib/mushaf.mjs';
@@ -427,7 +438,13 @@ const meta = getMeta();
 
     const radio = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
 
+    // the listener: gentle (base), or the Qāf Sheikh listener (word by word in order: a wrong or skipped word holds the reader)
+    const sheikhEar = () => $('t-listener').value === 'sheikh';
+    // no correction: the Sheikh follows and keeps every mistake for the result, but never stops, corrects or prompts
+    const noCorrect = () => $('t-listener').value === 'none';
+    try { const v = localStorage.getItem('ql-listener'); if (v === 'sheikh' || v === 'base' || v === 'none') $('t-listener').value = v; } catch {}
     $('setup').addEventListener('submit', async (e) => {
+      setListener($('t-listener').value); try { localStorage.setItem('ql-listener', $('t-listener').value); } catch {}
       e.preventDefault();
       $('t-err').textContent = '';
       if (!SR) { $('t-err').textContent = 'This browser cannot check speech. Open the page in Chrome, Edge or Safari.'; return; }
@@ -860,14 +877,17 @@ const meta = getMeta();
       updateCurrent();
       armSilence();
     }
-    function reject(heard) {
+    function reject(heard, t) {
       const w = flat[pos];
+      // one letter said as another: that letter is shown in red in the word
+      if (t?.letter && w) { markLetter(w.el, t.letter.at); heard = `${t.letter.heard}” in place of “${letterOf(w.plain, t.letter.at)}`; }
       if (!w) return;
       w.mistake = true;
       wrongStreak++;
       onMistake({ key: w.item?.key, word: w.display });
       if (w.el) { w.el.classList.add('current', 'wrong', 'missed'); setTimeout(() => w.el?.classList.remove('wrong'), 800); }
       status(`Heard “${heard}”. That is not the next word.`, 'bad');
+      if (noCorrect()) return;
       if (wrongStreak === 1) sheikh('listening', 'انتبه', 'Take care, that is not right.');
       else if (wrongStreak === 2) sheikh('listening', 'أعد', 'Try that word again.');
       if (wrongStreak >= 3) sheikhPrompts();
@@ -882,9 +902,11 @@ const meta = getMeta();
       const k = `${e.detail.offset}:${Math.floor(e.detail.frac * 5)}`;
       if (phase === 'answer' && !e.detail.filler && k !== lastAlign) { lastAlign = k; armSilence(); }
     });
+    // the reader's voice is heard (reciting, even where the words cannot be followed): not silence
+    window.addEventListener('ql:voice', () => { if (phase === 'answer') armSilence(); });
     function armSilence() {
       clearSilence();
-      if (phase !== 'answer') return;
+      if (phase !== 'answer' || noCorrect()) return;
       silenceTimer = setTimeout(() => { if (phase === 'answer' && !running) sheikhPrompts(); else armSilence(); }, SILENCE_MS);
     }
     async function sheikhPrompts() {
@@ -1034,7 +1056,9 @@ const meta = getMeta();
       getPos: () => pos,
       threshold,
       accept: (n, kind) => { if (kind !== 'unclear') offStreak = 0; accept(n, kind); },
-      wrong: (heard) => reject(heard),
+      wrong: (heard, t) => reject(heard, t),
+      // the Qāf Sheikh listener: words jumped over (an ayah left out) or another ayah recited in their place
+      skipped: (t) => { const w = flat[pos]; reject(t.sub ? 'another ayah' : 'words left out', t); if (w) say(`${t.sub ? 'That is not the next ayah.' : 'You left out words.'} Go back to the word marked in red.`, 'bad'); },
       replay: (idx) => { markReplay(idx); status('Going back over it…', 'good'); },
       endReplay,
       // the Bismillah between surahs is optional
@@ -1073,7 +1097,7 @@ const meta = getMeta();
       const w = flat[pos];
       if (!w) return;
       if (!w.mistake) { w.mistake = true; onMistake({ key: w.item?.key, word: w.display }); }
-      if (offStreak < 2) {
+      if ((offStreak < 2 || noCorrect()) && !sheikhEar()) {
         offStreak++;
         accept(1);
         status(`Not right. The word was “${w.display}”, shown in red. Recite the next word.`, 'bad');

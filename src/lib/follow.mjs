@@ -86,7 +86,11 @@ export function createFollower(o) {
         for (const t of res.track) {
           if (o.getPos() >= o.getFlat().length) break;
           clearBack(); misses = 0;
-          if (t.kind === 'missed') { o.wrong(t.heard ?? 'something else'); if (held()) return; o.accept(1, 'unclear'); }
+          // the Qāf Sheikh listener holds the reader at a wrong word (wrong) or at words jumped over (skip): nothing is
+          // passed over, and the page waits for that word
+          if (t.kind === 'wrong') { (o.wrongHeld ?? o.wrong)(t.heard ?? 'something else', t); return; }
+          if (t.kind === 'skip') { if (o.skipped) o.skipped(t); else o.wrong('a word left out', t); return; }
+          if (t.kind === 'missed') { o.wrong(t.heard ?? 'something else', t); if (held()) return; o.accept(1, 'unclear'); }
           else o.accept(1, t.kind === 'weak' ? 'unclear' : undefined);
         }
         continue;

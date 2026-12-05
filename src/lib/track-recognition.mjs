@@ -35,6 +35,12 @@ function getWorker() {
 }
 // Start loading the model as soon as the page opens, so it is ready before the reader starts.
 export const preloadTracker = () => getWorker();
+// Which listener the tracker uses: 'base' (lenient: a wrong or left-out word is marked and the reader goes on) or
+// 'sheikh' (the Qāf Sheikh listener: word by word in order; the reader is held at a wrong or jumped word). Set by the
+// page before it starts listening; it applies from the next start.
+let listener = 'base';
+export const setListener = (x) => { listener = x === 'sheikh' ? 'sheikh' : 'base'; };
+export const getListener = () => listener;
 export const trackerReady = () => !!worker && !!ready;
 // diagnostics (tests): keep and fetch the audio the tracker heard
 if (typeof window !== 'undefined') { window.__qaafTapeOn = () => getWorker().then((w) => w.postMessage({ type: 'tape' })); window.__qaafDump = () => worker?.postMessage({ type: 'dump' }); }
@@ -164,7 +170,7 @@ export class TrackRecognition {
     if (!this.running) { this.stream.getTracks().forEach((t) => t.stop()); this.ctx.close().catch(() => {}); return; }
     this.words = this.getExpected().slice(); this.pos = 0; this.gen = (this.gen ?? 0) + 1;
     current = this;
-    w.postMessage({ type: 'start', words: this.words, gen: this.gen });
+    w.postMessage({ type: 'start', words: this.words, gen: this.gen, listener });
     try {
       const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
       await this.ctx.audioWorklet.addModule(url);
@@ -196,11 +202,13 @@ export class TrackRecognition {
     // the reader has said a few words that are not the text: the page can say so (it is not marked as a mistake:
     // a word is only marked wrong once the reader goes on past it)
     if (m.wrong) window.dispatchEvent(new CustomEvent('ql:offtext'));
+    // the reader's voice is heard (reciting, even where the words cannot be followed): not silence
+    if (m.voice) window.dispatchEvent(new CustomEvent('ql:voice'));
     window.dispatchEvent(new CustomEvent('ql:asr', { detail: { text: `Qāf tracker: ${m.ms.toFixed(0)} ms a look` } }));
     if (m.events.length) {
       // a look-alike word: what was heard is the word with its one letter changed (مالك heard for مالق)
       const heardAs = (e) => { if (!e.letter) return null; const c = [...this.words[e.index]]; c[e.letter.at] = e.letter.heard; return c.join(''); };
-      const track = m.events.map((e) => ({ plain: this.words[e.index], kind: e.kind, score: e.score, heard: heardAs(e) }));
+      const track = m.events.map((e) => ({ plain: this.words[e.index], kind: e.kind, score: e.score, heard: heardAs(e), letter: e.letter, sub: !!e.sub, ahead: e.to != null ? e.to - e.index : 0 }));
       const res = [{ transcript: track.map((x) => x.plain).join(' ') }];
       res.isFinal = true; res.track = track;
       this.results.push(res);
@@ -224,7 +232,7 @@ export class TrackRecognition {
     if (window.__qaafDebug) console.debug('qaaf sync: restart', JSON.stringify({ pos, exp: exp.slice(0, 3), mine: this.words.slice(pos, pos + 3) }));
     // somewhere else altogether (a new question, a jump): start again from there
     this.words = exp.slice(); this.pos = 0; this.gen++;
-    worker?.postMessage({ type: 'start', words: this.words, gen: this.gen });
+    worker?.postMessage({ type: 'start', words: this.words, gen: this.gen, listener });
   }
 
   stop() {
