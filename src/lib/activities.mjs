@@ -138,6 +138,10 @@ export const ACTIVITIES = [
   // The Letter Garden: Alif Ba games in a 3D garden with animated animals, for Levels 1 and 2 (src/lib/letter-garden/).
   { id: 'letter-garden', worlds: ['arabic'], kind: 'letter-garden', icon: 'adventure', group: 'play', levels: [1, 2], suggested: [1, 2],
     title: 'Letter Garden', ar: 'بُسْتَانُ ٱلْحُرُوف', text: 'Feed Alpaca the right letter, hunt for dots with the puppies and hop the harakat with Kitty.' },
+  // Twin Doors: a memory game of pairs behind numbered doors, its own ladder for each level; alone, together on one
+  // screen, or online in a room with the class (page src/pages/play/pairs/, src/lib/pairs/).
+  { id: 'pairs', worlds: ['arabic', 'tawheed', 'dua'], kind: 'pairs', icon: 'match', group: 'play', suggested: [1, 2, 3, 4],
+    title: 'Twin Doors', ar: 'أَبْوَابُ ٱلتَّوَائِم', text: 'Open two doors and find the twins: letters, harakat, words, Names of Allah and du’as. Play alone, together, or online with your class.' },
   { id: 'lanterns', worlds: ['akhlaq', 'tawheed'], kind: 'lanterns', icon: 'adventure', group: 'play', suggested: [1, 2, 3, 4],
     title: 'City of Lanterns', ar: 'مَدِينَةُ ٱلْفَوَانِيس', text: 'The new 3D adventure: six city districts, 36 challenges, puzzles and runs. Your Ta’aleem learning opens the Lantern Gates.' },
   // Ta'aleem Adventure: a 3D game of its own (public/adventure/, also its own GitHub Pages project): runs, exploring with

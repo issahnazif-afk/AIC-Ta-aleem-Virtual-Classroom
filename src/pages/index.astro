@@ -1662,7 +1662,7 @@ const levels = [
       const act = (id) => mine.find((a) => a.id === id);
       const go = (id) => () => { const a = act(id); if (a) openActivity(a); };
       // one family of line icons in muted medallions (src/lib/home-icons.mjs)
-      const ICON_OF = { myquran: 'quran', hifz: 'hifz', reading: 'reading', recite: 'recite', alifba: 'letters', stories: 'stories', library: 'library', tawheed: 'tawheed', prophets: 'prophets', books: 'books', duas: 'duas', sunnah: 'sunnah', prophet: 'prophet', days: 'days', detective: 'detective', ayah: 'ayah', match: 'match', journey: 'journey', salah: 'salah', akhlaq: 'akhlaq', 'maze-hijrah': 'mazes', 'maze-tarawih': 'mazes', 'maze-board': 'trophy', seerah: 'seerah', guardians: 'guardians', tajweed: 'tajweed' };
+      const ICON_OF = { myquran: 'quran', hifz: 'hifz', reading: 'reading', recite: 'recite', alifba: 'letters', stories: 'stories', library: 'library', tawheed: 'tawheed', prophets: 'prophets', books: 'books', duas: 'duas', sunnah: 'sunnah', prophet: 'prophet', days: 'days', detective: 'detective', ayah: 'ayah', match: 'match', pairs: 'match', journey: 'journey', salah: 'salah', akhlaq: 'akhlaq', 'maze-hijrah': 'mazes', 'maze-tarawih': 'mazes', 'maze-board': 'trophy', seerah: 'seerah', guardians: 'guardians', tajweed: 'tajweed' };
       const P = (id, title, ar, ic, tone, open, extra = {}) => ({ id, title, ar, icon: homeIcon(ic, tone), open, ...extra });
       const C = (a, tone) => P(a.id, a.title, a.ar, ICON_OF[a.id] ?? 'stories', tone, () => openActivity(a), { text: a.text });
       const games = mine.filter((a) => a.group === 'play' && (!a.suggested || a.suggested.includes(me.level)));
@@ -1829,6 +1829,12 @@ const levels = [
         location.href = siteUrl('play/trail/');
       }
       else if (a.kind === 'letter-garden') openLetterGarden();
+      else if (a.kind === 'pairs') {
+        stopMedia(); stopSound();
+        // Twin Doors is a page of its own: the sign-in for this tab only (its stars go into the student's progress)
+        try { sessionStorage.setItem('pairs-me', JSON.stringify({ token: me.token, username: me.username, name: me.name.split(' ')[0], level: me.level || 1, url: document.body.dataset.logUrl || '' })); } catch {}
+        location.href = siteUrl('play/pairs/');
+      }
       else if (a.kind === 'lanterns') {
         stopMedia(); stopSound();
         // City of Lanterns is a page of its own (a Godot game): the sign-in for this tab only, and the Alif Ba palms for Ta'aleem light

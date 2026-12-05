@@ -1,0 +1,30 @@
+---
+// Twin Doors (أبواب التوائم): a memory game of pairs behind numbered doors (src/lib/pairs/). Alone, together on one
+// screen, or online in a room. The name lives in src/lib/pairs/content.mjs (GAME); this page's address stays /play/pairs/.
+import '../../../styles/pairs.css';
+const base = import.meta.env.BASE_URL;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Twin Doors · Ta'aleem</title>
+  <meta name="description" content="Twin Doors: open two doors and find the twins. Letters, harakat, Arabic words, Names of Allah and du'as, for every Ta'aleem level. Play alone, together, or online with your class." />
+  <link rel="icon" href={`${base}favicon-64.png`} />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="tw"><p class="tw-wait">Loading Twin Doors…</p></div>
+  <noscript><p class="tw-wait">Twin Doors needs JavaScript turned on.</p></noscript>
+  <script>
+    import { start } from '../../../lib/pairs/app.mjs';
+    start(document.getElementById('tw')).catch((e) => {
+      console.error(e);
+      document.getElementById('tw').innerHTML = '<p class="tw-wait">Twin Doors could not start. Please reload the page.</p>';
+    });
+  </script>
+</body>
+</html>
