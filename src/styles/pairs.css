@@ -259,3 +259,25 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--tw-gold); outli
 .tw-stage-n.pack[data-k="ن"] { background: #8A4B2A; color: #FBE7B5; }
 .tw-stage-n.pack[data-k="د"] { background: #3E5C8A; color: #FBE7B5; }
 .tw-face.ar.long .main { font-size: calc(var(--tw) * .145); line-height: 1.55; }
+
+/* ── voice chat ── */
+.tw-voice { display: grid; gap: 8px; background: var(--tw-card); border-radius: 18px; padding: 12px; color: var(--tw-ink); }
+.tw-voice[hidden] { display: none; }
+.tw-card .tw-voice { width: 100%; box-sizing: border-box; background: #F3F5F8; }
+.tw-voice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tw-voice-row b { margin-right: 4px; }
+.tw-voice .tw-btn, .tw-voice .tw-hold { gap: 6px; }
+.tw-join-voice { font-size: 17px; padding: 10px 16px; }
+.tw-voice-status { margin: 0; font-weight: 700; color: var(--tw-good); }
+.tw-voice-muted { margin: 0; font-weight: 700; color: var(--tw-bad); }
+.tw-btn.small.tw-off { background: #FDE7E5; box-shadow: 0 2px 0 #C9A09B; }
+.tw-hold { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 18px; padding: 14px 18px; font-weight: 800; font-size: 18px; background: var(--tw-gold); color: var(--tw-ink); box-shadow: 0 4px 0 var(--tw-gold-ink); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tw-hold.down { background: var(--tw-good); color: #fff; box-shadow: 0 1px 0 #1E5C33, 0 0 0 4px rgba(47, 138, 76, .35); transform: translateY(3px); }
+.tw-voice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 180px; overflow: auto; }
+.tw-voice-list li { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 10px; background: #F3F5F8; font-weight: 700; }
+.tw-voice-list li .tw-dot { width: 12px; height: 12px; background: var(--c); }
+.tw-voice-list li.talking { background: #E3F4E8; box-shadow: 0 0 0 2px var(--tw-good); }
+.tw-voice-list li.muted span:nth-child(2) { text-decoration: line-through; color: var(--tw-muted); }
+.tw-row.talking .tw-name::after { content: ' 🎙'; }
+.tw-row.talking { box-shadow: 0 0 0 3px var(--tw-good); }
+@media (max-width: 760px) { .tw-voice { padding: 8px; } .tw-voice .tw-tip { display: none; } }

@@ -8,7 +8,13 @@
 //   class   the whole class on one board against the clock: anyone may open a door, and whoever opens the first door
 //           opens the second; the class tries to beat its best time
 // Every change goes to everyone, so the live leaderboard moves on every screen as the game goes.
-// Safety for children: no chat (a few set words only), first names only, the host can remove a player, a room is
+// Voice chat (live talk), only when the host turns it on: the room introduces the devices to each other (WebRTC
+// offers, answers and network candidates pass through here, nothing else), and the audio itself goes device to
+// device through Cloudflare's TURN relay only (the room hands out short-lived relay credentials, so no child's
+// device ever learns another's internet address). Nothing is recorded or stored. The host picks open talk or hold to
+// talk, can mute anyone or everyone (every listener's device obeys, so a mute cannot be undone by the child), and
+// hears every team; in a team race the children hear only their own team while playing.
+// Safety for children: no text chat (a few set words only), first names only, the host can remove a player, a room is
 // closed and forgotten 3 hours after its last move. WebSockets use the hibernation API, so a quiet room costs nothing.
 import { newGame, flip, settle, passTurn, standings, MAX_PLAYERS } from '../src/lib/pairs/rules.mjs';
 
@@ -39,7 +45,7 @@ export class PairsRoom {
       if (this.s && this.s.expireAt > Date.now()) return Response.json({ ok: false, taken: true });
       const b = await request.json();
       this.s = { code: b.code, hostKey: b.hostKey, stage: b.stage, cards: b.cards, phase: 'lobby', players: [], games: [], mode: 'turns', teams: 2,
-        hostPlays: false, reactOn: true, expireAt: Date.now() + LIFE_MS, round: 0, winner: null, best: null };
+        hostPlays: false, reactOn: true, voice: { on: false, mode: 'open' }, vmuted: [], expireAt: Date.now() + LIFE_MS, round: 0, winner: null, best: null };
       await this.save();
       return Response.json({ ok: true });
     }
@@ -87,6 +93,37 @@ export class PairsRoom {
     list.forEach((p, j) => out[j % n].members.push(p));
     return out;
   }
+  // voice: a screen's voice id (its player id, or 'host' for a host who is not playing), and its group: the host
+  // hears everyone; in a race that is being played, a child talks with their own team; otherwise with everyone
+  vid(a) { return a.pid ?? (a.host ? 'host' : null); }
+  vgroup(a) {
+    if (a.host) return '*';
+    const s = this.s;
+    if (s.mode === 'race' && s.phase === 'play') { const G = this.gameOf(a.pid); return G ? 't' + G.k : 'none'; }
+    return 'all';
+  }
+  together(a, b) { const x = this.vgroup(a), y = this.vgroup(b); return x === '*' || y === '*' || (x === y && x !== 'none'); }
+  voicePeers() {
+    const out = new Map();
+    for (const ws of this.ctx.getWebSockets()) { const a = ws.deserializeAttachment(); const id = a && this.vid(a); if (a?.vj && id && !out.has(id)) out.set(id, { id, host: !!a.host, group: this.vgroup(a) }); }
+    return [...out.values()];
+  }
+  turnReady() { return !!(this.env.TURN_KEY_ID && this.env.TURN_KEY_TOKEN); }
+  // local testing only (npx wrangler dev --var VOICE_DIRECT:1): no relay, devices on this computer connect directly.
+  // Never set on the live Worker, where voice works only through the relay.
+  direct() { return !this.turnReady() && this.env.VOICE_DIRECT === '1'; }
+  // short-lived relay credentials from Cloudflare TURN (the key and its token are secrets of this Worker)
+  async iceServers() {
+    if (!this.turnReady()) return this.direct() ? [] : null;
+    if (this.ice && this.ice.until > Date.now()) return this.ice.servers;
+    const call = (path) => fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${this.env.TURN_KEY_ID}/credentials/${path}`, { method: 'POST', headers: { authorization: `Bearer ${this.env.TURN_KEY_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: 7200 }) });
+    let r = await call('generate-ice-servers'); if (!r.ok) r = await call('generate');
+    if (!r.ok) return null;
+    const b = await r.json();
+    const servers = [b.iceServers].flat().filter(Boolean).map((x) => ({ urls: x.urls, username: x.username, credential: x.credential }));
+    this.ice = { servers, until: Date.now() + 3600e3 };
+    return servers;
+  }
   gameOf(pid) { return this.s.games.find((G) => G.g.players.some((p) => p.id === pid)) ?? null; }
 
   // what one screen sees: its own team's board (faces only once turned), and everyone's progress
@@ -125,6 +162,7 @@ export class PairsRoom {
       turnAt: (s.mode === 'class' ? G?.holdAt : G?.turnAt) || 0, moves: g?.moves ?? 0,
       t0: G?.t0 ?? 0, doneAt: G?.doneAt ?? 0, best: s.best, now: Date.now(),
       standings: rows,
+      voice: { on: !!s.voice?.on, mode: s.voice?.mode ?? 'open', ready: this.turnReady() || this.direct(), peers: this.voicePeers(), muted: s.vmuted ?? [], me: this.vid(a) },
     };
   }
   broadcast(extra) {
@@ -136,8 +174,26 @@ export class PairsRoom {
     await this.load(); const s = this.s; if (!s) return;
     const a = ws.deserializeAttachment() ?? {};
     // at most 5 messages a second from one screen
-    const now = Date.now(); if (now - a.t0 > 1000) { a.t0 = now; a.n = 0; } if (++a.n > 5) return; ws.serializeAttachment(a);
+    const now = Date.now();
     let m; try { m = JSON.parse(String(raw).slice(0, 20000)); } catch { return; }
+    // voice: offers, answers and network candidates go only to a screen in the same voice group (at most 60 a second)
+    if (m.t === 'rtc') {
+      if (now - (a.rt0 ?? 0) > 1000) { a.rt0 = now; a.rn = 0; } if (++a.rn > 60) return; ws.serializeAttachment(a);
+      if (!s.voice?.on || !a.vj || typeof m.to !== 'string' || !m.data || JSON.stringify(m.data).length > 16000) return;
+      const from = this.vid(a);
+      for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b?.vj && this.vid(b) === m.to && this.together(a, b)) { try { w.send(JSON.stringify({ t: 'rtc', from, data: m.data })); } catch {} } }
+      return;
+    }
+    if (now - a.t0 > 1000) { a.t0 = now; a.n = 0; } if (++a.n > 5) return; ws.serializeAttachment(a);
+    if (m.t === 'voice-join') {
+      if (!s.voice?.on || !this.vid(a)) return;
+      const servers = await this.iceServers();
+      if (!servers) { ws.send(JSON.stringify({ t: 'ice', servers: null })); return; }
+      a.vj = true; ws.serializeAttachment(a);
+      ws.send(JSON.stringify({ t: 'ice', servers, relay: !this.direct() }));
+      this.broadcast(); return;
+    }
+    if (m.t === 'voice-leave') { a.vj = false; ws.serializeAttachment(a); this.broadcast(); return; }
     s.expireAt = now + LIFE_MS;
     if (m.t === 'flip') return this.onFlip(a, m.i | 0);
     if (m.t === 'react') {
@@ -157,6 +213,15 @@ export class PairsRoom {
       ws.send(JSON.stringify({ t: 'you', host: true, pid: a.pid, pk: null, code: s.code, reactions: REACTIONS }));
     } else if (m.t === 'reacts') {
       s.reactOn = !!m.on;
+    } else if (m.t === 'voice') {
+      s.voice = { on: m.on != null ? !!m.on : !!s.voice?.on, mode: ['open', 'hold'].includes(m.mode) ? m.mode : s.voice?.mode ?? 'open' };
+      // voice turned off: everyone leaves it
+      if (!s.voice.on) for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b?.vj) { b.vj = false; w.serializeAttachment(b); } }
+    } else if (m.t === 'vmute') {
+      const set = new Set(s.vmuted ?? []);
+      if (m.all) { if (m.on) this.s.players.filter((p) => !p.host).forEach((p) => set.add(p.id)); else set.clear(); }
+      else if (typeof m.id === 'string') { if (m.on) set.add(m.id); else set.delete(m.id); }
+      s.vmuted = [...set];
     } else if (m.t === 'mode' && s.phase !== 'play') {
       if (MODES.includes(m.mode)) s.mode = m.mode;
       if ([0, 2, 3, 4].includes(m.teams)) s.teams = m.teams;

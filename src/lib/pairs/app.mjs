@@ -9,6 +9,7 @@ import { GAME, LEVELS, LEVEL_INFO, stagesOf, packsOf, stageById, pairsOf } from 
 import { deal, newGame, flip, settle, standings, soloStars, COLOURS, MAX_PLAYERS } from './rules.mjs';
 import { openRoom, Room } from './online.mjs';
 import { play, wake, soundOn, setSound } from './sounds.mjs';
+import { Voice, voiceSupported } from './voice.mjs';
 import { configure, getProgress, saveProgress, boardAdd } from '../classlog.mjs';
 import { record } from '../rewards.mjs';
 import { say, sayLetter, stopSound } from '../voice.mjs';
@@ -414,7 +415,7 @@ export async function start(root) {
       status.textContent = s === 'retry' ? 'Reconnecting…' : s === 'off' ? 'Disconnected' : '';
       if (s === 'off' && !ended && c !== 4000 && c !== 4001) status.textContent = 'Disconnected. Check the internet and join again.';
     } });
-    leave = () => { room.close(); clearInterval(timerT); board?.stop(); };
+    leave = () => { voice?.leave(); room.close(); clearInterval(timerT); board?.stop(); };
     let screenMode = '', reactBar = null, switchB = null, coolUntil = 0;
     function reactButtons() {
       const bar = h('div.tw-reacts', { role: 'group', 'aria-label': 'Sound reactions' }, (reactions.length ? reactions : Object.keys(REACT_INFO)).filter((r) => REACT_INFO[r]).map((r) =>
@@ -436,6 +437,73 @@ export async function start(root) {
       if (switchB) { switchB.textContent = on ? 'Sound reactions: on' : 'Sound reactions: off'; switchB.setAttribute('aria-pressed', String(on)); }
       if (reactBar && !host) reactBar.hidden = !on;
     }
+    // ── voice chat: the host turns it on and picks open talk or hold to talk; players join with one tap
+    let voice = null, voiceBox = null, holdB = null;
+    const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    const iconBtn = (cls, label, onclick, attrs = {}) => { const b = button(cls, '', onclick, attrs); b.innerHTML = MIC; b.append(document.createTextNode(' ' + label)); return b; };
+    function makeVoiceBox() { voiceBox = h('div.tw-voice', { 'aria-live': 'polite' }); drawVoice(); return voiceBox; }
+    async function joinVoice() {
+      if (!voiceSupported()) { toast('Voice chat does not work in this browser.'); return; }
+      voice ??= new Voice({ send: (m) => room.send(m), onChange: () => { drawVoice(); paintTalking(); } });
+      // with ?test=1 in the address, the automated checks can read the voice connections
+      if (/[?&]test=1(&|$)/.test(location.search)) window.__voice = voice;
+      try { await voice.join(); if (st) voice.update(st); }
+      catch { toast('The microphone was not allowed. You can still listen to the game and play.'); voice = null; drawVoice(); }
+    }
+    function leaveVoice() { voice?.leave(); voice = null; drawVoice(); paintTalking(); }
+    function drawVoice() {
+      if (!voiceBox || !st) return;
+      const v = st.voice ?? { on: false, mode: 'open', peers: [], muted: [] };
+      const kids = [];
+      if (host) {
+        kids.push(h('div.tw-voice-row', h('b', 'Voice chat'),
+          button('tw-chip2' + (v.on ? '.on' : ''), v.on ? 'On' : 'Off', () => room.send({ t: 'voice', on: !v.on }), { 'aria-pressed': String(v.on) }),
+          v.on ? button('tw-chip2' + (v.mode === 'open' ? '.on' : ''), 'Open talk', () => room.send({ t: 'voice', mode: 'open' }), { 'aria-pressed': String(v.mode === 'open') }) : null,
+          v.on ? button('tw-chip2' + (v.mode === 'hold' ? '.on' : ''), 'Hold to talk', () => room.send({ t: 'voice', mode: 'hold' }), { 'aria-pressed': String(v.mode === 'hold') }) : null));
+        if (v.on && !v.ready) kids.push(h('p.tw-tip', 'Voice chat needs its relay set up on the Ta’aleem rooms server first.'));
+      }
+      if (!v.on) { if (!host) { voiceBox.hidden = true; return; } voiceBox.hidden = false; voiceBox.replaceChildren(...kids); return; }
+      voiceBox.hidden = false;
+      const joined = !!voice?.joined, mutedByHost = v.muted.includes(v.me);
+      if (!joined) {
+        kids.push(iconBtn('tw-btn.go.tw-join-voice', host ? 'Join voice chat (listen and talk)' : 'Join voice chat', joinVoice));
+        if (!host) kids.push(h('p.tw-tip', 'Talk with your friends while you play. Be kind: your teacher can hear everyone and can mute anyone.'));
+      } else {
+        const talkers = voice.connected().length;
+        kids.push(h('p.tw-voice-status', talkers ? `In voice chat with ${talkers} ${talkers === 1 ? 'other' : 'others'}` : 'In voice chat. Waiting for others to join…'));
+        if (mutedByHost) kids.push(h('p.tw-voice-muted', 'Your teacher has muted your microphone.'));
+        else if (v.mode === 'hold') {
+          if (!holdB) {
+            holdB = iconBtn('tw-hold', 'Hold to talk', null);
+            const on = (e) => { e.preventDefault(); holdB.setPointerCapture?.(e.pointerId); voice?.hold(true); holdB.classList.add('down'); };
+            const off = () => { voice?.hold(false); holdB.classList.remove('down'); };
+            holdB.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => holdB.addEventListener(ev, off));
+            holdB.addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat) { e.preventDefault(); voice?.hold(true); holdB.classList.add('down'); } });
+            holdB.addEventListener('keyup', (e) => { if (e.key === ' ') off(); });
+          }
+          kids.push(holdB);
+        } else kids.push(iconBtn('tw-btn.small' + (voice.selfMute ? '.tw-off' : ''), voice.selfMute ? 'Unmute me' : 'Mute me', () => voice.setSelfMute(!voice.selfMute), { 'aria-pressed': String(voice.selfMute) }));
+        kids.push(button('tw-x', 'Leave voice chat', leaveVoice));
+      }
+      // the host: everyone in voice, who is talking, and a mute for each (and for everyone)
+      if (host) {
+        const inVoice = v.peers.filter((p) => !p.host);
+        if (inVoice.length) {
+          const talking = voice?.talking() ?? new Set();
+          kids.push(h('div.tw-voice-row', h('b', `${inVoice.length} in voice`),
+            button('tw-chip2', 'Mute everyone', () => room.send({ t: 'vmute', all: true, on: true })),
+            v.muted.length ? button('tw-chip2', 'Unmute everyone', () => room.send({ t: 'vmute', all: true, on: false })) : null));
+          kids.push(h('ul.tw-voice-list', inVoice.map((p) => { const m = v.muted.includes(p.id); return h('li' + (talking.has(p.id) ? '.talking' : '') + (m ? '.muted' : ''), { style: { '--c': colourOf(p.id) } },
+            h('span.tw-dot'), h('span', nameOf(p.id) || 'Player'), button('tw-x', m ? 'Unmute' : 'Mute', () => room.send({ t: 'vmute', id: p.id, on: !m }), { 'aria-label': `${m ? 'Unmute' : 'Mute'} ${nameOf(p.id)}` })); })));
+        }
+      }
+      voiceBox.replaceChildren(...kids);
+    }
+    // a speaking child's leaderboard row (and lobby chip) shows a little microphone
+    function paintTalking() {
+      const talking = voice?.talking() ?? new Set();
+      root.querySelectorAll('.tw-row').forEach((r) => r.classList.toggle('talking', talking.has(r.dataset.id) || (String(r.dataset.id).startsWith('t') && [...talking].some((id) => st?.players.find((p) => p.id === id)?.team === +String(r.dataset.id).slice(1)))));
+    }
     function onReact(m) {
       const info = REACT_INFO[m.r]; if (!info) return;
       if (soundOn()) { if (info.clip) say(info.clip, info.ar); else play(info.snd); }
@@ -449,14 +517,18 @@ export async function start(root) {
       if (m.t === 'error') { ended = true; screen(h('div.tw-page', topbar(menu), h('section.tw-card', h('h2', 'Could not join'), h('p', m.msg), button('tw-btn.go', 'Back', menu)))); return; }
       if (m.t === 'error-soft') { toast(m.msg); return; }
       if (m.t === 'react') { onReact(m); return; }
+      if (m.t === 'rtc') { voice?.signal(m.from, m.data); return; }
+      if (m.t === 'ice') { if (!m.servers) { toast('Voice chat is not ready yet. Please ask your teacher.'); leaveVoice(); } else voice?.setIce(m.servers, m.relay !== false); return; }
       if (m.t !== 'state') return;
       offset = m.now - Date.now();
       let prev = st; st = m;
       paintSwitch();
-      if (st.phase === 'lobby') { if (screenMode !== 'lobby') lobby(); else drawLobby(); return; }
+      voice?.update(st);
+      if (st.phase === 'lobby') { if (screenMode !== 'lobby') lobby(); else drawLobby(); drawVoice(); return; }
       if (screenMode !== 'play' || prev?.round !== st.round) { playScreen(); prev = null; }
       sounds(prev);
       drawPlay(prev);
+      drawVoice(); paintTalking();
       if (st.phase === 'over' && prev?.phase !== 'over') showEnd();
     }
     const overview = () => st.mode === 'race' && st.myTeam == null;   // the host watching a race
@@ -498,6 +570,7 @@ export async function start(root) {
           modeBox,
           h('h3', 'Players'), lobbyList,
           host ? h('label.tw-check', meIn, ' I will play too') : h('p.tw-tip', 'Your teacher will start the game when everyone is here.'),
+          makeVoiceBox(),
           h('div.tw-react-wrap.center', (reactBar = reactButtons()), host ? reactSwitch() : null),
           host ? startB : null, status)));
       paintSwitch();
@@ -538,14 +611,14 @@ export async function start(root) {
       reactBar = isPlayer() || host ? reactButtons() : null;
       const hostRow = h('div.tw-host-row', h('span', 'Room ', h('b', code), ' · ', MODE_INFO[st.mode][0]), host ? button('tw-btn.small', 'End the game', () => room.send({ t: 'end' })) : null);
       const reacts = h('div.tw-react-wrap', reactBar, host ? reactSwitch() : null);
-      show(h('div.tw-game', topbar(menu, st.stage?.title), h('div.tw-banner-row', banner, clock), h('main.tw-main', boardHost, h('div.tw-side-wrap', classBox, side, reacts, hostRow, status))));
+      show(h('div.tw-game', topbar(menu, st.stage?.title), h('div.tw-banner-row', banner, clock), h('main.tw-main', boardHost, h('div.tw-side-wrap', makeVoiceBox(), classBox, side, reacts, hostRow, status))));
       board?.stop(); board = null; raceHost = null;
       if (overview()) { raceHost = h('div.tw-race'); boardHost.replaceChildren(raceHost); }
       else board = makeBoard(boardHost, st.cards.length, (i) => { wake(); room.send({ t: 'flip', i }); });
       leaders = makeLeaders(side, st.mode === 'race' ? 'Team race' : st.mode === 'class' ? 'Pairs found by' : 'Leaderboard');
       clearInterval(timerT);
       timerT = setInterval(tickClock, 250);
-      leave = () => { room.close(); clearInterval(timerT); board?.stop(); };
+      leave = () => { voice?.leave(); room.close(); clearInterval(timerT); board?.stop(); };
     }
     function tickClock() {
       if (!st || !clock) return;
