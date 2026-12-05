@@ -1062,6 +1062,8 @@ const meta = getMeta();
       replay: (idx) => { markReplay(idx); status('Going back over it…', 'good'); },
       endReplay,
       // the Bismillah between surahs is optional
+      // the Bismillah before a surah, left out (the Qāf tracker): passed over, not a mistake
+      skipWord: () => { const w = flat[pos]; if (!w || w.item.a !== 0) return false; w.state = 'skipped'; if (w.el) w.el.className = 'w out'; pos++; updateCurrent(); return true; },
       skipOptional: (spoken, i, th) => {
         const w = flat[pos];
         if (!w || w.item.a !== 0 || w.wi !== 0) return null;
@@ -1163,7 +1165,7 @@ const meta = getMeta();
       });
       if (!SR || listening) return;
       rec = tuneRecognition(new SR());
-      rec.getExpected = () => flat.slice(pos, pos + 24).map((w) => w.plain);   // used by the Qāf aligner
+      rec.getExpected = () => flat.slice(pos, pos + 24).map((w) => (w.item.a === 0 ? '?' : '') + w.plain);   // ? : the optional Bismillah   // used by the Qāf aligner
       rec.lang = 'ar-SA';
       rec.continuous = true;
       rec.interimResults = true;

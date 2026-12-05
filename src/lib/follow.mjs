@@ -88,6 +88,8 @@ export function createFollower(o) {
           clearBack(); misses = 0;
           // the Qāf Sheikh listener holds the reader at a wrong word (wrong) or at words jumped over (skip): nothing is
           // passed over, and the page waits for that word
+          // the Bismillah before a surah, left out: it is optional, so it is passed over without a mistake
+          if (t.kind === 'optional') { if (!o.skipWord?.()) o.accept(1, 'unclear'); continue; }
           if (t.kind === 'wrong') { (o.wrongHeld ?? o.wrong)(t.heard ?? 'something else', t); return; }
           if (t.kind === 'skip') { if (o.skipped) o.skipped(t); else o.wrong('a word left out', t); return; }
           if (t.kind === 'missed') { o.wrong(t.heard ?? 'something else', t); if (held()) return; o.accept(1, 'unclear'); }

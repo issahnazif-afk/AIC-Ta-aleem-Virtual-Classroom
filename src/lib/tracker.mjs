@@ -25,6 +25,8 @@
 // wrong word or a wrong ayah therefore never turns the page green, and the live cursor waits at the reader's place
 // while it is said; the words stay waiting until the reader recites them (or are marked missed if they go on past).
 // Jumping three or more words ahead needs three words said in a row.
+//   A word written with a leading ? is optional (the Bismillah before a surah): left out, it is passed over with
+//   an 'optional' event, never a mistake, by either listener.
 //   t.moveTo(i)               the page jumped (a new start point): follow from word i
 //   t.advance(k)              the page moved on k words by itself (a hint, or a wrong word shown in red): listening for
 //                             the next word starts afresh, so a second wrong word is caught too
@@ -69,7 +71,7 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
     return { opt, alt };
   };
   words = words.slice();
-  let ids = words.map(toIds), meta = ids.map(metaOf);
+  let ids = words.map(toIds), meta = ids.map(metaOf), opt = words.map((w) => w.startsWith('?'));
   const need = (w) => Math.max(1, ids[w].length - meta[w].opt.size);
   const cover = (w, r) => Math.min(1, [...r.letters].filter((li) => !meta[w].opt.has(li)).length / need(w));
 
@@ -334,7 +336,8 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
           // "bismillāh"), or was it left out / something else said in its place?
           const g = gapScore(w);
           // at the end of the passage the reader went on to its last word: a word not followed is unclear, not missed
-          proposed.push({ index: w, kind: g >= o.weak || endOfPassage ? 'unclear' : 'missed', score: g, onPath: false });
+          // (an optional word, the Bismillah before a surah, left out: passed over, not a mistake)
+          proposed.push({ index: w, kind: opt[w] ? 'optional' : g >= o.weak || endOfPassage ? 'unclear' : 'missed', score: g, onPath: false });
         } else {
           const sc = lsc(w), cov = cover(w, r);
           const low = isLast(w) ? 0.25 : 0.34, part = isLast(w) ? 0.4 : 0.5;   // the last word: as in saidLast
@@ -344,7 +347,12 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
           const wl = wrongLetter(w);
           if (wl || !clean(w)) kind = 'missed';
           else if (kind === 'read' && doubtful(w)) kind = 'weak';
-          proposed.push({ index: w, kind, score: sc, letter: wl ?? undefined, onPath: true });
+          // Every letter of the word heard in its place, nothing else heard inside it and no letter said as another: a
+          // low score alone (one faint letter weighs heavily in a two-letter word: لم in "lam yalid", قل after a pause)
+          // is not a wrong word. At worst it is unclear; a wrong word shows itself in wrong or foreign letters.
+          else if (kind === 'missed' && cov >= 1 && heardOwn(w)) kind = 'weak';
+          // proof: what shows the word was really said wrongly (a letter said as another, or other letters heard in it)
+          proposed.push({ index: w, kind, score: sc, letter: wl ?? undefined, onPath: true, proof: !!wl || !clean(w) });
         }
       }
     }
@@ -357,8 +365,20 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
         if (e.kind === 'unclear' && !e.onPath && e.index === skipTold) break;
         // (the first word, cut off because the microphone opened while the reader was already saying it)
         if (e.kind === 'missed' && !e.onPath && !started && clipped && e.index === proposed[0].index) e.kind = 'unclear';
-        if (e.kind !== 'missed') { delete e.onPath; events.push(e); pos = e.index + 1; continue; }
+        // (he stops the reader only on proof of a mistake; a word the model could not hear well is unclear, not wrong)
+        // (not a word already reported as jumped past: the reader must come back and recite it)
+        if (e.kind === 'missed' && e.onPath && !e.proof && e.index !== skipTold) e.kind = 'weak';
+        if (e.kind === 'weak' && e.index === skipTold && !said(e.index)) break;
+        if (e.kind !== 'missed') { delete e.onPath; delete e.proof; events.push(e); pos = e.index + 1; continue; }
         if (!e.onPath) {
+          // a jump is told only once three words after the gap have been said in a row: in ayahs that repeat their own
+          // words (لم يلد ولم يولد) a slow reader is briefly matched further on, and the next looks put it right
+          if (target - e.index < 3 || !said(target) || !said(target - 1) || !said(target - 2)) break;
+          // one short word not heard (two letters, both soft: لم, ما, من after a long madd) is unclear, not a jump: an ayah
+          // left out is several words in a row; a single longer word left out is still a jump
+          const run = proposed.slice(proposed.indexOf(e)).findIndex((x) => x.onPath || x.kind !== 'missed');
+          const hard = ids[e.index].filter((c, li) => !SOFT.has(c) && !meta[e.index].opt.has(li)).length;
+          if (run === 1 && hard <= 2 && skipTold !== e.index) { events.push({ index: e.index, kind: 'unclear', score: e.score }); pos = e.index + 1; continue; }
           // sub: something else was recited in its place (a wrong ayah), not simply left out
           if (skipTold !== e.index) { skipTold = e.index; events.push({ index: e.index, kind: 'skip', to: target, score: e.score, sub: fillVoiced >= 10 }); }
         } else {
@@ -370,7 +390,7 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
       const lastOk = events.filter((e) => e.kind !== 'wrong' && e.kind !== 'skip').at(-1);
       if (lastOk) { started = true; const r = seen.get(lastOk.index); if (r) anchor = Math.max(anchor, dropped + base + Math.max(0, r.lastT - 2)); }
     } else if (proposed.length) {
-      for (const e of proposed) { delete e.onPath; events.push(e); pos = e.index + 1; }
+      for (const e of proposed) { delete e.onPath; delete e.proof; events.push(e); pos = e.index + 1; }
       started = true;
       const r = seen.get(target);
       if (r) anchor = dropped + base + Math.max(0, r.lastT - 2);
@@ -392,9 +412,9 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
 
   // The page supplies the words from its own position on. extend(): same place, more words (or corrected ones)
   // from the committed position; advance(k): the page moved on k words by itself (the Sheikh said them, a hint).
-  function extend(list) { const n = words.length; words = words.slice(0, pos).concat(list); ids = words.map(toIds); meta = ids.map(metaOf); if (words.length !== n) endSeen = -1; }
+  function extend(list) { const n = words.length; words = words.slice(0, pos).concat(list); ids = words.map(toIds); meta = ids.map(metaOf); opt = words.map((w) => w.startsWith('?')); if (words.length !== n) endSeen = -1; }
   function advance(k) { endSeen = -1; offTold = false; skipTold = -1; pos = Math.min(words.length, pos + k); live = { word: pos, frac: 0 }; const a = dropped + frames.length - 2; if (a > anchor) anchor = a; }
-  function reset(list) { endSeen = -1; skipTold = -1; fresh = true; clipped = false; words = list.slice(); ids = words.map(toIds); meta = ids.map(metaOf); pos = 0; dropped += frames.length; frames.length = 0; anchor = dropped; started = false; live = { word: 0, frac: 0 }; }
+  function reset(list) { endSeen = -1; skipTold = -1; fresh = true; clipped = false; words = list.slice(); ids = words.map(toIds); meta = ids.map(metaOf); opt = words.map((w) => w.startsWith('?')); pos = 0; dropped += frames.length; frames.length = 0; anchor = dropped; started = false; live = { word: 0, frac: 0 }; }
 
   return { push, write, update, moveTo, extend, advance, reset, get pos() { return pos; }, get words() { return words; } };
 }

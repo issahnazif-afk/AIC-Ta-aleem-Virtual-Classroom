@@ -879,6 +879,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
       status('Going back over it…', 'good');
     },
     endReplay: () => { inReplay = false; askedRepeat = false; setTimeout(() => stage.querySelectorAll('.w.replay').forEach((x) => x.classList.remove('replay')), 900); },
+    skipWord: () => { const w = flat[pos]; if (!w || w.item.a !== 0) return false; w.state = 'skipped'; if (w.el) w.el.className = 'w out'; pos++; updateCurrent(); return true; },
     skipOptional: (spoken, i, th) => {
       const w = flat[pos];
       if (!w || w.item.a !== 0 || w.wi !== 0) return null;
@@ -928,7 +929,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   function startListening() {
     if (!SR || listening) return;
     rec = tuneRecognition(new SR(), { expect: upcoming() });
-    rec.getExpected = () => flat.slice(pos, pos + 40).map((w) => w.plain);   // the Qāf tracker follows these
+    rec.getExpected = () => flat.slice(pos, pos + 40).map((w) => (w.item.a === 0 ? '?' : '') + w.plain);   // ? : the optional Bismillah   // the Qāf tracker follows these
     rec.lang = 'ar-SA';
     rec.continuous = true;
     rec.interimResults = true;
