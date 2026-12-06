@@ -528,7 +528,9 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
       enqueue(revealStep(w));
     }
     wrongStreak = 0;
-    if (kind !== 'prompt') status(kind === 'help' ? 'Shown. Carry on.' : 'Correct. Keep going.', 'good');
+    if (kind !== 'unclear') softMisses = 0;
+    if (softNote) { status(softNote, 'good'); softNote = null; }
+    else if (kind !== 'prompt') status(kind === 'help' ? 'Shown. Carry on.' : 'Correct. Keep going.', 'good');
     if ((!kind || kind === 'unclear') && phase === 'answer') say('listening', 'carryon');
     updateCurrent();
     armSilence();
@@ -546,9 +548,20 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   let correcting = false, askedRepeat = false;
   // what the reader can see of the word: in the Hifz test and Follow my recitation it is hidden, so it is not named
   const visible = () => mode === 'reading' && !byHeart;
+  // Levels 1 and 2 with the gentle listener: a young voice is the one the speech model hears least well (it learned
+  // from adult reciters), so a word it could not match is never a stop, a red word or a correction aloud. The word is
+  // marked amber (unclear, kept for the report as a word to check) and the child is encouraged to keep going.
+  let softMisses = 0, softNote = null;
   function reject(heard, t) {
     const w = flat[pos];
     if (!w || correcting || phase !== 'answer') return;
+    if (young && !sheikhEar) {
+      softMisses++;
+      softNote = softMisses >= 4 ? 'You skipped some words. That is fine: keep going from the highlighted word.' : 'Good try! Keep going.';
+      // (where the listener would hold the reader at the word, the follower stops here: take the word as unclear now)
+      if (strict()) accept(1, 'unclear');
+      return;
+    }
     // one letter said as another: that letter is shown in red in the word (when the word can be seen)
     if (t?.letter && w.el && w.state !== 'hidden' && visible()) markLetter(w.el, t.letter.at);
     if (t?.letter) heard = `${t.letter.heard} in place of ${letterOf(w.plain, t.letter.at)}`;
@@ -848,7 +861,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   // the tracker heard a few words that are not the next words (not a mistake yet: one is only marked once the
   // reader goes on past it)
   let goingBack = false;
-  const onOffText = () => { if (phase === 'answer' && listening && !noCorrect) status('That did not sound like the next words. Carry on from the highlighted word.', 'bad'); };
+  const onOffText = () => { if (phase === 'answer' && listening && !noCorrect) status(young ? 'Keep going! Recite from the highlighted word.' : 'That did not sound like the next words. Carry on from the highlighted word.', young ? 'good' : 'bad'); };
   addEventListener('ql:offtext', onOffText);
   // the reader's voice is heard (reciting, even where the tracker cannot follow the words): not silence, so the Sheikh
   // does not step in with the next word while they are reciting; he helps only after a real pause
