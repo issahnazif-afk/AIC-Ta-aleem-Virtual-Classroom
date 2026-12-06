@@ -877,6 +877,7 @@ const levels = [
     import { LEVELS as GL_LEVELS, BADGES as GL_BADGES, levelEpisode as glEpisode } from '../lib/guardians/levels.mjs';
     import { renderGuardiansHub } from '../lib/guardians/hub.mjs';
     import { createEngine } from '../lib/engine.mjs';
+    import { mountFriends } from '../lib/friends/friends.mjs';
     import { LEVELS, CATEGORIES, gradeOf, mistakesTotal, topMistakes, review, newSessionId } from '../lib/session.mjs';
     import { store } from '../lib/client.mjs';
     import { mountKidsHome } from '../lib/kids-home.mjs';
@@ -903,6 +904,7 @@ const levels = [
 
     // ── state ────────────────────────────────────────────────
     const me = { name: '', username: '', gender: '', classCode: '', className: '', token: '', loginTime: null, level: 1 };
+    let friends = null;   // who is online and set messages (src/lib/friends/friends.mjs), shown on the home only
     let stream = null, meter = null, watcher = null, snap = '';
     let noCam = false;   // Recite (no camera): microphone only, straight to the setup
     let choice = { mode: 'hifz', level: 'intermediate', ...store.get('choice', {}) };
@@ -917,6 +919,7 @@ const levels = [
       let act = null; try { act = activity; } catch {}   // (show() can run before `activity` is declared)
       if (['s-home', 's-kids'].includes(id) || !act?.title) delete document.documentElement.dataset.activity;
       else document.documentElement.dataset.activity = act.title;
+      friends?.visible(['s-home', 's-kids'].includes(id));
     }
 
     const NEWS_ON = ['s-home', 's-kids'];   // where the leaderboard headlines run
@@ -1062,6 +1065,16 @@ const levels = [
       document.querySelectorAll('[data-name]').forEach((x) => (x.textContent = me.name.split(' ')[0]));
       $('in-pass').value = ''; $('up-pass').value = ''; $('up-pass2').value = ''; $('up-cpass').value = '';
       goHome(true);
+      startFriends();
+    }
+    // friends: a race invitation opens Noor Trail with this tab's sign-in (as the tile does) and the race code
+    function trailHandoff() {
+      try { sessionStorage.setItem('trail-me', JSON.stringify({ token: me.token, username: me.username, name: me.name.split(' ')[0], level: me.level || 1, gender: me.gender || '', palms: palms(), url: document.body.dataset.logUrl || '' })); } catch {}
+    }
+    function startFriends() {
+      friends?.stop(); friends = null;
+      if (!me.token || isDemo()) return;
+      friends = mountFriends({ token: me.token, level: me.level || 1, onRace: (code) => { stopMedia(); stopSound(); trailHandoff(); location.href = siteUrl('play/trail/') + '?race=' + encodeURIComponent(code) + '&go=1'; } });
     }
     function busy(btn, on, label) { btn.disabled = on; btn.textContent = on ? 'Please wait…' : label; }
 
@@ -1995,7 +2008,7 @@ const levels = [
       if (b.dataset.go === 'home') { stopGame(); stopSound(); storyBook?.stop(); storyBook = null; libBook?.stop(); libBook = null; ebook?.stop(); ebook = null; deenView?.stop(); deenView = null; gameView?.stop(); gameView = null; goHome(); }
     }));
     document.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', () => signOut()));
-    function signOut() { stopGame(); stopMedia(); stopSound(); Object.assign(me, { token: '', name: '', username: '', gender: '' }); progress = {}; leaders = null; $('news').hidden = true; $('news').replaceChildren(); document.querySelector('.news-fly')?.remove(); if (familyDevice) { location.assign(siteUrl('family/')); return; } setTab('in', false); show('s-signin'); openStage(store.get('door', '')); }
+    function signOut() { friends?.stop(); friends = null; stopGame(); stopMedia(); stopSound(); Object.assign(me, { token: '', name: '', username: '', gender: '' }); progress = {}; leaders = null; $('news').hidden = true; $('news').replaceChildren(); document.querySelector('.news-fly')?.remove(); if (familyDevice) { location.assign(siteUrl('family/')); return; } setTab('in', false); show('s-signin'); openStage(store.get('door', '')); }
     $('go-lesson').addEventListener('click', () => openLesson(selLesson));
 
     // ── Alif Ba: the Sheikh's reading class (Lessons 1, 4, 5, 7) ──

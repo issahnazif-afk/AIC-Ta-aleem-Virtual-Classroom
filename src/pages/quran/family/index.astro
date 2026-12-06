@@ -75,6 +75,14 @@ import { site } from '../../../quran/lib/url.mjs';
     .fm-adult b { display: block; }
     .fm-adult span { color: var(--muted); font-size: 14px; }
     .kid-stage { font-size: 13.5px; color: var(--gold-text); font-weight: 700; }
+    .fr-box { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .fr-why { margin: 0; font-size: 14.5px; line-height: 1.55; }
+    .fr-codev { letter-spacing: .08em; color: var(--gold-text); }
+    .fr-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 14.5px; }
+    .fr-row > span { flex: 1 1 200px; }
+    ul.fr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .fr-wait { margin: 0; font-size: 14px; color: var(--muted); }
+    .fr-box > .btn { justify-self: start; }
     @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kid { padding: 18px; } .recits li { grid-template-columns: 64px 1fr auto; } }
   </style>
 
@@ -269,8 +277,12 @@ import { site } from '../../../quran/lib/url.mjs';
       const set = el('button', 'btn', 'Set weekly goals'); set.type = 'button';
       const age = el('button', 'btn', c.birthYear ? `Born ${c.birthYear}` : 'Year of birth'); age.type = 'button';
       const rm = el('button', 'btn', 'Remove'); rm.type = 'button';
-      acts.append(set, age, rm);
+      const fr = el('button', 'btn', 'Friends'); fr.type = 'button';
+      acts.append(set, age, fr, rm);
       k.append(acts);
+      const frBox = el('div', 'fr-box'); frBox.hidden = true; k.append(frBox);
+      fr.onclick = () => { frBox.hidden = !frBox.hidden; if (!frBox.hidden) friendsPanel(frBox, c); };
+      if (example) fr.disabled = true;
       const form = el('form', 'goal-form'); form.hidden = true;
       form.innerHTML = `<label>Ayahs a week<input class="field" type="number" min="0" max="6236" name="ayahs"></label><label>Days a week<input class="field" type="number" min="0" max="7" name="days"></label><button class="btn btn-primary" type="submit">Save goals</button>`;
       form.ayahs.value = g.ayahs || ''; form.days.value = g.days || '';
@@ -299,6 +311,48 @@ import { site } from '../../../quran/lib/url.mjs';
         if (r.ok) { data = r; render(); } else alertIn(k, r.message);
       };
       return k;
+    }
+    // Friends: who this child can see online and send set messages to (classmates in a real class, and friends both
+    // families approve here). Each child has a friend code; a parent types another child's code, and that child's
+    // parent approves on their own Family page (apps-script/Code.gs, family-friend-*).
+    async function friendsPanel(box, c) {
+      const first = (c.name || c.username).split(' ')[0];
+      box.replaceChildren(el('p', 'fm-msg', 'Loading friends…'));
+      const show = (r) => {
+        if (!r.ok) { box.replaceChildren(el('p', 'fm-msg err', r.message || 'Friends could not be loaded.')); return; }
+        box.replaceChildren();
+        box.append(el('h3', null, 'Friends'));
+        const intro = el('p', 'fr-why');
+        intro.append(`${first} sees who is online among their classmates and the friends you approve, and can send them set messages by tapping (like “Assalamu alaikum!” or “Race me in Noor Trail!”). Nothing can be typed. ${first}’s friend code is `, el('b', 'fr-codev', r.code), '. Give it to a family you know so they can add them.');
+        box.append(intro);
+        const tog = el('button', 'btn', r.off ? 'Turn friends and messages on' : 'Turn friends and messages off'); tog.type = 'button';
+        tog.onclick = async () => show(await familyCall('family-friends-off', { child: c.username, off: !r.off }));
+        if (r.off) box.append(el('p', 'fm-msg err', `Friends and messages are off for ${first}.`));
+        for (const x of r.incoming) {
+          const row = el('div', 'fr-row'); row.append(el('span', null, `${x.name}’s family would like ${x.name} and ${first} to be friends.`));
+          const yes = el('button', 'btn btn-primary', 'Approve'), no = el('button', 'btn', 'No thanks'); yes.type = no.type = 'button';
+          yes.onclick = async () => show(await familyCall('family-friend-answer', { child: c.username, other: x.username, yes: true }));
+          no.onclick = async () => show(await familyCall('family-friend-answer', { child: c.username, other: x.username, yes: false }));
+          row.append(yes, no); box.append(row);
+        }
+        if (r.friends.length) {
+          const ul = el('ul', 'fr-list');
+          for (const x of r.friends) {
+            const li = el('li', 'fr-row'); li.append(el('b', null, x.name));
+            const rmv = el('button', 'btn', 'Remove'); rmv.type = 'button';
+            rmv.onclick = async () => { if (rmv.dataset.sure !== '1') { rmv.dataset.sure = '1'; rmv.textContent = 'Tap again to remove'; return; } show(await familyCall('family-friend-remove', { child: c.username, other: x.username })); };
+            li.append(rmv); ul.append(li);
+          }
+          box.append(ul);
+        } else box.append(el('p', 'empty', `No friends added yet. ${first} still sees classmates from their class.`));
+        for (const x of r.asked) box.append(el('p', 'fr-wait', `Waiting for ${x.name}’s family to approve.`));
+        const form = el('form', 'goal-form');
+        form.innerHTML = '<label>Friend’s code<input class="field" name="code" placeholder="ABC-123" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" required></label><button class="btn btn-primary" type="submit">Add friend</button>';
+        const msg = el('p', 'fm-msg'); msg.setAttribute('role', 'status');
+        form.onsubmit = async (e) => { e.preventDefault(); msg.className = 'fm-msg'; msg.textContent = 'Checking…'; const rr = await familyCall('family-friend-ask', { child: c.username, code: form.code.value }); if (rr.ok) show(rr); else { msg.className = 'fm-msg err'; msg.textContent = rr.message; } };
+        box.append(form, msg, tog);
+      };
+      show(await familyCall('family-friends', { child: c.username }));
     }
     function alertIn(k, text) { const p = el('p', 'fm-msg err', text); p.setAttribute('role', 'alert'); k.append(p); setTimeout(() => p.remove(), 6000); }
 

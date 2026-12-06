@@ -502,9 +502,9 @@ export async function startTrail(root, { base = '/' } = {}) {
     try { const r = await openRace(); ssSet({ code: r.code, key: r.hostKey }); connectRace({ code: r.code, key: r.hostKey, host: true }); }
     catch (e) { raceMenu(e.message); }
   }
-  function connectRace({ code, key = '', name = '', host }) {
+  function connectRace({ code, key = '', name = '', host, autoHost = false }) {
     const saved = ssGet();
-    race = { code, host, me: null, st: null, round: 0, sendAt: 0, racer: false, done: false };
+    race = { code, host, me: null, st: null, round: 0, sendAt: 0, racer: false, done: false, autoHost };
     ghosts ??= makeGhosts(scene, camera, $('tr-rlayer'), ghostMaker);
     racePanel(h('p', {}, 'Joining the race room…'));
     const r = race;
@@ -520,7 +520,13 @@ export async function startTrail(root, { base = '/' } = {}) {
     if (run?.race) run = null;
   }
   function onRace(m) {
-    if (m.t === 'you') { race.me = m.pid; race.host = m.host; if (!m.host && m.pk) ssSet({ code: race.code, pk: m.pk }); return; }
+    if (m.t === 'you') {
+      race.me = m.pid; race.host = m.host;
+      if (!m.host && m.pk) ssSet({ code: race.code, pk: m.pk });
+      // the child who invited a friend races too
+      if (m.host && race.autoHost && !m.pid) { race.autoHost = false; race.room.send({ t: 'hostplay', on: true, name: firstName() || 'Me', look: myLook() }); }
+      return;
+    }
     if (m.t === 'error') { const msg = m.msg; leaveRace(); raceMenu(msg); return; }
     if (m.t === 'error-soft') { toast(m.msg); return; }
     if (m.t === 'p') { ghosts.pos(m); return; }
@@ -800,6 +806,14 @@ export async function startTrail(root, { base = '/' } = {}) {
   world.start({ endZ: -1e9, treasureZ: [], checkpointZ: [], difficulty: 0, spiderRate: 0 }, 7);
   scene.environment = roomEnv; scene.environmentIntensity = 0.35;
   openMap();
-  if (new URLSearchParams(location.search).get('race')) raceMenu();
+  // ?race=CODE opens the join form; with &go=1 (an invitation from a friend on the Classroom home,
+  // src/lib/friends/friends.mjs) the child joins at once, or, if they sent the invitation, opens the room and races too
+  const q = new URLSearchParams(location.search), qCode = cleanCode(q.get('race') ?? '');
+  if (qCode && q.get('go') === '1') {
+    const saved = ssGet();
+    if (saved?.code === qCode && saved.key) connectRace({ code: qCode, key: saved.key, host: true, autoHost: !!saved.autoHost });
+    else if (firstName()) connectRace({ code: qCode, name: firstName(), host: false });
+    else raceMenu();
+  } else if (qCode) raceMenu();
   return { title: TITLE };
 }

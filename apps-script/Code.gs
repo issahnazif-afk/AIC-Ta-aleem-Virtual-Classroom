@@ -144,6 +144,12 @@ function doPost(e) {
     if (body.action === 'teacher-parent-link') return json(teacherParentLink(body));
     if (body.action === 'teacher-parent-off') return json(teacherParentOff(body));
     if (body.action === 'parent-view') return json(parentView(body));
+    if (body.action === 'friends-me') return json(friendsMe(body));
+    if (body.action === 'family-friends') return json(familyFriends(body));
+    if (body.action === 'family-friend-ask') return json(familyFriendAsk(body));
+    if (body.action === 'family-friend-answer') return json(familyFriendAnswer(body));
+    if (body.action === 'family-friend-remove') return json(familyFriendRemove(body));
+    if (body.action === 'family-friends-off') return json(familyFriendsOff(body));
     return json({ ok: false, error: 'unknown-action' });
   } catch (err) {
     console.error(err);
@@ -1982,4 +1988,174 @@ function teacherStars(body) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ── friends (who is online, and safe set messages) ─────────────────────────
+// A child sees who is online among their classmates (a real class: never the shared "Home · Level n" classes, whose
+// children are strangers to each other) and friends their parents approved. A parent adds a friend on the Family page
+// with the other child's friend code; the other child's parent approves it there. A parent can turn friends and
+// messages off for their child. The online list and the messages themselves are kept by the Ta'aleem rooms Worker
+// (cloudflare/friends-hub.js), which asks this script who a child is ("friends-me") when they connect; messages are
+// only set phrases the children tap, never typed, and nothing is stored.
+const FRIENDS_TAB = 'Friends';
+const FRIENDS_HEADERS = ['Child A (asked)', 'Child B', 'Status (asked or friends)', 'Asked by (parent)', 'Asked', 'Approved by (parent)', 'Approved'];
+const FR = { a: 0, b: 1, status: 2, askedBy: 3, asked: 4, okBy: 5, ok: 6 };
+const CODES_TAB = 'Friend codes';
+const CODES_HEADERS = ['Child', 'Friend code', 'Friends and messages (off = turned off by a parent)'];
+const FC = { child: 0, code: 1, off: 2 };
+const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const FRIEND_TRIES = 10;         // wrong friend codes allowed per parent in 15 minutes
+const FRIENDS_MAX = 40;
+
+function tabWith(name, headers, color) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(headers);
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground(color);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+const friendsSheet = () => tabWith(FRIENDS_TAB, FRIENDS_HEADERS, '#E6F2EC');
+const codesSheet = () => tabWith(CODES_TAB, CODES_HEADERS, '#E6F2EC');
+const firstName = (full) => String(full || '').trim().split(/\s+/)[0] || 'Friend';
+const lc = (v) => String(v || '').trim().toLowerCase();
+const cleanFriendCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{3})(.{3})$/, '$1-$2');
+
+// a child's friend code (made the first time it is needed) and whether a parent turned friends off
+function codeRow(child, make) {
+  const sh = codesSheet(), rows = sh.getDataRange().getValues(), want = lc(child);
+  for (let r = 1; r < rows.length; r++) if (lc(rows[r][FC.child]) === want) return { row: r + 1, code: String(rows[r][FC.code]), off: lc(rows[r][FC.off]) === 'off', sh: sh };
+  if (!make) return null;
+  const taken = {}; rows.forEach(function (v) { taken[String(v[FC.code])] = 1; });
+  let code;
+  do {
+    const b = Utilities.getUuid().replace(/-/g, '');
+    code = '';
+    for (let i = 0; i < 6; i++) code += CODE_ABC[parseInt(b.substr(i * 2, 2), 16) % CODE_ABC.length];
+    code = code.slice(0, 3) + '-' + code.slice(3);
+  } while (taken[code]);
+  sh.appendRow([want, code, '']);
+  return { row: sh.getLastRow(), code: code, off: false, sh: sh };
+}
+function childForCode(code) {
+  const want = cleanFriendCode(code);
+  if (!/^[A-Z0-9]{3}-[A-Z0-9]{3}$/.test(want)) return '';
+  const rows = codesSheet().getDataRange().getValues();
+  for (let r = 1; r < rows.length; r++) if (String(rows[r][FC.code]) === want) return lc(rows[r][FC.child]);
+  return '';
+}
+function friendRows() { const sh = friendsSheet(); return { sh: sh, rows: sh.getDataRange().getValues() }; }
+function friendsOf(child, rows) {
+  const me = lc(child), out = [];
+  for (let r = 1; r < rows.length; r++) {
+    if (lc(rows[r][FR.status]) !== 'friends') continue;
+    if (lc(rows[r][FR.a]) === me) out.push(lc(rows[r][FR.b]));
+    else if (lc(rows[r][FR.b]) === me) out.push(lc(rows[r][FR.a]));
+  }
+  return out;
+}
+// the parent (with a family account) of a child, if any
+function parentOf(child) {
+  const rows = familiesSheet().getDataRange().getValues(), want = lc(child);
+  for (let r = 1; r < rows.length; r++) if (lc(rows[r][F.child]) === want && !isAdultRow(rows[r])) return lc(rows[r][F.parent]);
+  return '';
+}
+
+// the rooms Worker: who is this child? (their own sign-in token)
+function friendsMe(body) {
+  const r = student(body);
+  if (r.error) return { ok: false, error: r.error };
+  const user = lc(r.st.v[S.user]), cls = findClass(r.st.v[S.cls]);
+  const c = codeRow(user, true);
+  if (c.off) return { ok: true, off: true };
+  return { ok: true, off: false, username: user, name: firstName(r.st.v[S.name]), cls: cls ? cls.code : '', home: isHomeClass(cls), level: cls ? classLevel(cls) : 1,
+    code: c.code, friends: friendsOf(user, friendRows().rows) };
+}
+
+// the Family page: a parent's child must be in their family
+function familyChild(body) {
+  const r = familyParent(body);
+  if (r.error) return { error: r.error };
+  const child = lc(body.child);
+  const f = familyRows(familiesSheet(), r.parent).filter(function (x) { return !isAdultRow(x.v) && lc(x.v[F.child]) === child; })[0];
+  if (!f) return { error: 'not-your-child' };
+  return { r: r, child: child };
+}
+function familyFriends(body) {
+  const x = familyChild(body);
+  if (x.error) return { ok: false, error: x.error };
+  const c = codeRow(x.child, true), fr = friendRows(), st = studentsSheet();
+  const nameOf = function (u) { const s = findStudent(st, u); return s ? firstName(s.v[S.name]) : u; };
+  const friends = [], asked = [], incoming = [];
+  for (let r = 1; r < fr.rows.length; r++) {
+    const v = fr.rows[r], a = lc(v[FR.a]), b = lc(v[FR.b]), status = lc(v[FR.status]);
+    if (a !== x.child && b !== x.child) continue;
+    const other = a === x.child ? b : a;
+    if (status === 'friends') friends.push({ username: other, name: nameOf(other) });
+    else if (a === x.child) asked.push({ username: other, name: nameOf(other) });
+    else incoming.push({ username: other, name: nameOf(other) });
+  }
+  return { ok: true, child: x.child, code: c.code, off: c.off, friends: friends, asked: asked, incoming: incoming };
+}
+function familyFriendAsk(body) {
+  const x = familyChild(body);
+  if (x.error) return { ok: false, error: x.error };
+  const cache = CacheService.getScriptCache(), key = 'friend-tries-' + x.r.parent.slice(0, 40);
+  const tries = Number(cache.get(key) || 0);
+  if (tries >= FRIEND_TRIES) return { ok: false, error: 'too-many' };
+  const other = childForCode(body.code);
+  if (!other) { cache.put(key, String(tries + 1), 900); return { ok: false, error: 'no-such-code' }; }
+  if (other === x.child) return { ok: false, error: 'own-code' };
+  if (!parentOf(other)) return { ok: false, error: 'no-parent' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const fr = friendRows();
+    if (friendsOf(x.child, fr.rows).length >= FRIENDS_MAX) return { ok: false, error: 'too-many-friends' };
+    for (let r = 1; r < fr.rows.length; r++) {
+      const v = fr.rows[r], a = lc(v[FR.a]), b = lc(v[FR.b]);
+      if (a === x.child && b === other || a === other && b === x.child) {
+        // the other family asked already: this parent's request is their approval
+        if (a === other && lc(v[FR.status]) === 'asked') { fr.sh.getRange(r + 1, FR.status + 1).setValue('friends'); fr.sh.getRange(r + 1, FR.okBy + 1, 1, 2).setValues([[x.r.parent, new Date()]]); }
+        return familyFriends(body);
+      }
+    }
+    fr.sh.appendRow([x.child, other, 'asked', x.r.parent, new Date(), '', '']);
+  } finally {
+    lock.releaseLock();
+  }
+  return familyFriends(body);
+}
+function familyFriendAnswer(body) {
+  const x = familyChild(body);
+  if (x.error) return { ok: false, error: x.error };
+  const other = lc(body.other), fr = friendRows();
+  for (let r = fr.rows.length - 1; r >= 1; r--) {
+    const v = fr.rows[r];
+    if (lc(v[FR.a]) === other && lc(v[FR.b]) === x.child && lc(v[FR.status]) === 'asked') {
+      if (body.yes) { fr.sh.getRange(r + 1, FR.status + 1).setValue('friends'); fr.sh.getRange(r + 1, FR.okBy + 1, 1, 2).setValues([[x.r.parent, new Date()]]); }
+      else fr.sh.deleteRow(r + 1);
+    }
+  }
+  return familyFriends(body);
+}
+function familyFriendRemove(body) {
+  const x = familyChild(body);
+  if (x.error) return { ok: false, error: x.error };
+  const other = lc(body.other), fr = friendRows();
+  for (let r = fr.rows.length - 1; r >= 1; r--) {
+    const a = lc(fr.rows[r][FR.a]), b = lc(fr.rows[r][FR.b]);
+    if (a === x.child && b === other || a === other && b === x.child) fr.sh.deleteRow(r + 1);
+  }
+  return familyFriends(body);
+}
+function familyFriendsOff(body) {
+  const x = familyChild(body);
+  if (x.error) return { ok: false, error: x.error };
+  const c = codeRow(x.child, true);
+  c.sh.getRange(c.row, FC.off + 1).setValue(body.off ? 'off' : '');
+  return familyFriends(body);
 }
