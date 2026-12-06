@@ -1711,33 +1711,42 @@ const levels = [
         // Canva pictures (public/img/home/) where there is one, the colourful drawn icons for the rest, each on its own
         // soft colour. Pointing at a tile says its name, and it bounces.
         // the school's storybook pictures (public/img/home/): the place's own picture; three of them carry their name
-        const ART = { letters: 'letters', duas: 'duas', sunnah: 'sunnah', prophet: 'prophet', stories: 'stories', books: 'books', prophets: 'prophets', library: 'morals', tawheed: 'kinder', quran: 'quran', games: 'games', garden: 'garden', stars: 'stars', trail: 'trail', 'letter-garden': 'letter-garden' };
+        const ART = { letters: 'letters', duas: 'duas', sunnah: 'sunnah', prophet: 'prophet', stories: 'stories', books: 'books', prophets: 'prophets', library: 'morals', tawheed: 'kinder', quran: 'quran', games: 'games', garden: 'garden', stars: 'stars', trail: 'trail', 'letter-garden': 'letter-garden', pairs: 'pairs' };
         const LOGO = new Set(['books', 'duas', 'garden']);
-        const Y = (id, title, ar, ic, color, open, extra = {}) => ({ id, title, ar, color, open, ...extra,
-          logo: LOGO.has(id), pic: !!ART[id],
-          icon: ART[id] ? `<img src="${siteUrl(`img/home/${ART[id]}.webp`)}" alt="" width="360" height="300" decoding="async">` : ICONS[ic] ?? ICONS.mushaf });
-        const YC = (a) => Y(a.id, a.title, a.ar, a.icon, '#FFF6DE', () => openActivity(a));
+        const Y = (id, title, ar, ic, color, open, extra = {}) => { const art = extra.art ?? ART[id]; return { id, title, ar, color, open, ...extra,
+          logo: LOGO.has(id), pic: !!art,
+          icon: art ? `<img src="${siteUrl(`img/home/${art}.webp`)}" alt="" width="360" height="300" decoding="async">` : ICONS[ic] ?? ICONS.mushaf }; };
+        // an activity inside a folder; section: the heading it sits under in that folder
+        const YC = (a, section, extra = {}) => Y(a.id, extra.title ?? a.title, a.ar, a.icon, '#FFF6DE', () => openActivity(a), { section, ...extra });
+        const pick = (ids, section, extra = {}) => ids.map(act).filter((a) => a && (section === undefined || games.includes(a))).map((a) => YC(a, section, extra[a.id]));
+        // The Qur'an: everything recited to the Sheikh, in one place (Learn with the Sheikh first)
+        const quran = [
+          ...['learn', 'recite'].map(act).filter(Boolean).map((a) => YC(a, undefined, a.id === 'recite' ? { title: 'Read to the Sheikh', say: 'Read to the Sheikh' } : { say: 'Learn the Quran with the Sheikh', art: 'quran' })),
+          Y('myquran', 'My Qur’an', 'قُرْآنِي', 'mushaf', '#E8F4EC', () => openMyQuran(), { say: 'My Quran' }),
+          ...['follow', 'hifz', 'guardians'].map(act).filter(Boolean).map((a) => YC(a)),
+        ];
+        // Games: every game in one place, sorted into shelves (Noor Trail and Twin Doors first in theirs)
+        const gameList = [
+          ...pick(['trail', 'letter-garden', 'lanterns', 'adventure'], 'Adventure games'),
+          ...pick(['pairs', 'match', 'detective', 'ayah'], 'Card and puzzle games'),
+          ...pick(['journey', 'salah', 'akhlaq'], 'Learning journeys'),
+          ...pick(['maze-hijrah', 'maze-tarawih', 'maze-board'], 'Mazes', { 'maze-board': { title: 'Maze leaderboards' } }),
+        ];
+        for (const a of games) if (!gameList.some((g) => g.id === a.id)) gameList.push(YC(a, 'More games'));   // a new game is never lost
         places = [
           Y('letters', 'My letters', 'حُرُوفِي', 'lantern', '#FBE3A6', go('alifba')),
-          ...(act('letter-garden') ? [Y('letter-garden', 'Letter Garden', 'بُسْتَانُ ٱلْحُرُوف', 'lantern', '#DDF2D6', go('letter-garden'), { say: 'Letter Garden' })] : []),
+          Y('quran', 'Qur’an', 'ٱلْقُرْآن', 'mushaf', '#FFFBEF', null, { say: "Qur'an", text: 'Learn and read with the Sheikh.', children: quran }),
           Y('duas', "My du'as", 'أَدْعِيَتِي', 'dua', '#DDF2E6', () => openDeen('duas')),
+          Y('stories', 'Stories', 'قِصَص', 'stories', '#FCE1E8', go('stories')),
+          Y('prophets', 'Stories of the Prophets', 'قَصَصُ ٱلْأَنْبِيَاء', 'prophets', '#DCEBFA', go('prophets')),
+          Y('books', 'My books', 'كُتُبِي', 'books', '#DDF2E6', go('books')),
+          ...(me.level >= 2 ? [Y('library', 'Reading Library', 'ٱلْمَكْتَبَة', 'library', '#EDE4FA', go('library')), Y('tawheed', 'Knowing Allah', 'ٱلتَّوْحِيد', 'tawheed', '#FFF0C2', go('tawheed'))] : []),
+          Y('games', 'Games', 'أَلْعَاب', 'match', '#FFE4CC', null, { children: gameList }),
+          Y('garden', 'My garden', 'حَدِيقَتِي', 'garden', '#DDF2D6', () => openGarden()),
           Y('sunnah', 'Sunnah of the day', 'سُنَّةُ الْيَوْمِ', 'sunnah', '#FFF0C2', () => openDeen('sunnah'), { shelf: true }),
           Y('prophet', 'Our Prophet ﷺ', 'نَبِيُّنَا ﷺ', 'prophet', '#DCEBFA', () => openDeen('prophet'), { shelf: true }),
-          Y('stories', 'Stories', 'قِصَص', 'stories', '#FCE1E8', go('stories')),
-          // Noor Trail near the top, with a picture of the game (public/img/home/trail.webp, a frame of the game itself)
-          ...(act('trail') ? [Y('trail', 'Noor Trail', 'دَرْبُ ٱلنُّور', 'beacon', '#FFE4CC', go('trail'), { say: 'Noor Trail' })] : []),
-          Y('books', 'My books', 'كُتُبِي', 'books', '#DDF2E6', go('books')),
-          Y('prophets', 'Stories of the Prophets', 'قَصَصُ ٱلْأَنْبِيَاء', 'prophets', '#DCEBFA', go('prophets')),
-          ...(me.level >= 2 ? [Y('library', 'Reading Library', 'ٱلْمَكْتَبَة', 'library', '#EDE4FA', go('library')), Y('tawheed', 'Knowing Allah', 'ٱلتَّوْحِيد', 'tawheed', '#FFF0C2', go('tawheed'))] : []),
-          Y('learn', 'Learn with the Sheikh', 'مَعَ ٱلشَّيْخ', 'mushaf', '#E8F4EC', go('learn'), { say: 'Learn the Quran with the Sheikh' }),
-          Y('quran', 'Qur’an', 'ٱلْقُرْآن', 'mushaf', '#FFFBEF', go(me.level >= 2 ? 'ayah' : 'recite'), { say: "Qur'an" }),
-          ...(act('guardians') ? [Y('guardians', 'Guardians of Light', 'حُرَّاسُ ٱلنُّور', 'beacon', '#FFF0C2', go('guardians'))] : []),
-          Y('games', 'Games', 'أَلْعَاب', 'match', '#FFE4CC', null, { children: games.map(YC) }),
-          Y('garden', 'My garden', 'حَدِيقَتِي', 'garden', '#DDF2D6', () => openGarden()),
-          Y('mazes', 'Mazes', 'مَتَاهَات', 'maze', '#F6E3BC', null, { shelf: true, children: ['maze-hijrah', 'maze-tarawih', 'maze-board'].map(act).filter(Boolean).map(YC) }),
           Y('days', 'Special days', 'أَيَّامٌ مُبَارَكَة', 'calendar', '#E0E6FA', () => openDeen('days'), { shelf: true }),
           Y('stars', 'My stars', 'نُجُومِي', 'awards', '#FFF0C2', () => openAwards(), { shelf: true }),
-          Y('myquran', 'My Qur’an', 'قُرْآنِي', 'mushaf', '#E8F4EC', () => openMyQuran(), { shelf: true, say: 'My Quran' }),
           Y('leaders', 'Leaderboard', 'ٱلْأَبْطَال', 'awards', '#FFE9A8', () => openLeaders(), { shelf: true, say: 'Leaderboard' }),
         ];
       } else {
@@ -1770,7 +1779,7 @@ const levels = [
       }
       const last = act(store.get('lastAct', ''));
       // the picture for "Play again" (Levels 1 and 2): the place the activity belongs to
-      const PIC_OF = { alifba: 'letters', stories: 'stories', books: 'books', prophets: 'prophets', library: 'morals', tawheed: 'kinder', recite: 'quran', ayah: 'quran', hifz: 'quran', guardians: 'quran' };
+      const PIC_OF = { alifba: 'letters', stories: 'stories', books: 'books', prophets: 'prophets', library: 'morals', tawheed: 'kinder', recite: 'quran', ayah: 'quran', hifz: 'quran', follow: 'quran', learn: 'quran', guardians: 'quran', trail: 'trail', 'letter-garden': 'letter-garden', pairs: 'pairs' };
       const nextIcon = last && me.level <= 2 && PIC_OF[last.id] ? `<img src="${siteUrl(`img/home/${PIC_OF[last.id]}.webp`)}" alt="" width="360" height="300" decoding="async">` : last ? homeIcon(ICON_OF[last.id] ?? 'stories', 'sage') : '';
       const next = last ? { title: last.title, ar: last.ar, text: last.text, icon: nextIcon, open: () => openActivity(last) } : null;
       const h = hijri();

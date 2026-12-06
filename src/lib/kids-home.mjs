@@ -2,7 +2,7 @@
 // Ta'aleem) with a short greeting and big labelled places to tap. Nothing else is on the page: details appear only
 // after a place is opened (the redesign kit, Phase 2: "what should I do next?" first, everything else one tap away).
 //   mountKidsHome(root, { level, name, hijri, special, places, next, missions, card, onClassic }) → { stop() }
-//     places:   [{ id, title, ar?, text?, icon (html), open?, children?: places }]
+//     places:   [{ id, title, ar?, text?, icon (html), open?, children?: places, section? (its heading inside the opened place) }]
 //     next:     { title, text?, icon?, open } — the one prominent next action (the last activity opened), or null
 //     missions: { list: [{ title, done }], open } — today's missions (Levels 3 and 4)
 //     card:     { name, level, stars, badges, palms } — the student card (Levels 3 and 4)
@@ -253,6 +253,7 @@ export function mountKidsHome(root, { level = 1, name = '', hijri = '', special 
     stage.querySelectorAll('.kh-step, .kh-subjects-h, .kh-hide-sub').forEach((x) => { if (!x.dataset.off) x.hidden = !!parent; });
     if (shelf) shelf.replaceChildren();
     grid.classList.toggle('kh-sub', !!parent);
+    stage.querySelector('.kh-ywrap')?.classList.toggle('kh-insub', !!parent);   // an opened place uses the whole width
     if (parent) {
       head.replaceChildren();
       const back = el('button', 'kh-backbtn'); back.type = 'button';
@@ -265,7 +266,10 @@ export function mountKidsHome(root, { level = 1, name = '', hijri = '', special 
       if (parent.text) head.append(el('p', 'kh-group-t', parent.text));
       setTimeout(() => back.focus({ preventScroll: true }), 0);
     }
+    let section = null;
     list.forEach((p, i) => {
+      // inside a place, its activities can sit on shelves with a heading each (the Games: adventures, card games, mazes…)
+      if (parent && p.section && p.section !== section) { section = p.section; grid.append(el('h3', 'kh-sec-h', section)); }
       const b = el('button', 'kh-place'); b.type = 'button'; b.dataset.place = p.id;
       // Levels 3 and 4: a subject with its own picture (art) is a picture card: the level badge in the corner, the
       // name on the picture and a round arrow
