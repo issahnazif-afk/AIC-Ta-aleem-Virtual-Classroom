@@ -5,7 +5,7 @@
   "main": "rooms.js",
   "compatibility_date": "2026-11-01",
   // one SQLite-backed Durable Object per room (available on the Workers Free plan)
-  "durable_objects": { "bindings": [{ "name": "PAIRS", "class_name": "PairsRoom" }] },
-  "migrations": [{ "tag": "pairs-v1", "new_sqlite_classes": ["PairsRoom"] }],
+  "durable_objects": { "bindings": [{ "name": "PAIRS", "class_name": "PairsRoom" }, { "name": "TRAIL", "class_name": "TrailRoom" }] },
+  "migrations": [{ "tag": "pairs-v1", "new_sqlite_classes": ["PairsRoom"] }, { "tag": "trail-v1", "new_sqlite_classes": ["TrailRoom"] }],
   "observability": { "enabled": true }
 }

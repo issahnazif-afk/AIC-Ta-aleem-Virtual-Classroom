@@ -466,10 +466,14 @@ export function createWorld(scene, { lite = false, theme = 'oasis', assets = nul
   const spiderPool = [];
   const getSpider = () => { let s = spiderPool.find((x) => !x.used); if (!s) { s = makeSpider(bend, { shadows: !lite }); scene.add(s.root); roots.push(s.root); spiderPool.push(s); } s.used = true; s.alive = true; s.dead = 0; s.root.rotation.set(0, 0, 0); s.root.visible = true; s.thread.visible = false; return s; };
 
-  let R = rng(1), front = 0, curSeg = null;
+  // each segment draws from its own two seeded sequences: R for what the runner meets (obstacles, stars, treasures,
+  // spiders) and S for the scenery and the look of things, so the same seed gives the same trail on every device, with
+  // or without the downloaded props (a Noor Trail race relies on this)
+  let R = rng(1), baseSeed = 1, front = 0, curSeg = null;
   const nearPlanned = (z) => [...plan.treasureZ, ...plan.checkpointZ, plan.endZ].some((p) => Math.abs(p - z) < 7);
   function fill(seg, index) {
     seg.index = index;
+    R = rng(baseSeed + index * 7919); const S = rng(baseSeed * 3 + index * 104729 + 99);
     const z0 = -index * SEG; seg.g.position.z = z0;
     const kind = TH.kinds[Math.floor(index / 4) % TH.kinds.length];
     for (const [k, grp] of Object.entries(seg.kinds)) grp.visible = k === kind;
@@ -480,8 +484,8 @@ export function createWorld(scene, { lite = false, theme = 'oasis', assets = nul
         const d = new THREE.Object3D(), n = kind === 'dunes' ? 3 : 6;
         for (let k = 0; k < 6; k++) {
           const side = k % 2 ? 1 : -1, far = k >= 4 || kind === 'dunes';
-          d.position.set(side * (far ? 9 + R() * 8 : 7.2 + R() * 1.2), 0, -1.5 - ((k >> 1) * 6.5 + R() * 3));
-          d.rotation.set(0, R() * Math.PI * 2, 0); d.scale.setScalar(k < n ? 0.85 + R() * 0.35 : 0.0001); d.updateMatrix();
+          d.position.set(side * (far ? 9 + S() * 8 : 7.2 + S() * 1.2), 0, -1.5 - ((k >> 1) * 6.5 + S() * 3));
+          d.rotation.set(0, S() * Math.PI * 2, 0); d.scale.setScalar(k < n ? 0.85 + S() * 0.35 : 0.0001); d.updateMatrix();
           seg.trunks.setMatrixAt(k, d.matrix); seg.fronds.setMatrixAt(k, d.matrix);
         }
         seg.trunks.instanceMatrix.needsUpdate = seg.fronds.instanceMatrix.needsUpdate = true;
@@ -491,14 +495,14 @@ export function createWorld(scene, { lite = false, theme = 'oasis', assets = nul
     // scenery: rocks and downloaded props beside the path
     const open = kind !== 'arcade' && kind !== 'bazaar';
     for (let k = 0; k < (open ? 4 : 3); k++) {
-      const side = R() < 0.5 ? -1 : 1, z = -R() * SEG;
+      const side = S() < 0.5 ? -1 : 1, z = -S() * SEG;
       if (kind === 'cliff' && side > 0) continue;
-      let o, key = sceneryKeys.length && R() < 0.8 ? sceneryKeys[Math.floor(R() * sceneryKeys.length)] : null;
+      let o, key = sceneryKeys.length && S() < 0.8 ? sceneryKeys[Math.floor(S() * sceneryKeys.length)] : null;
       if (key && BIG.has(key) && !open && kind !== 'cave') key = null;
-      if (key) { const [a, b] = SCALE[key] ?? [1, 1.5]; o = cloneModel(key, a + R() * (b - a)).g; o.rotation.y = R() * 6; }
-      else if (open) { o = new THREE.Mesh(G.rocks[k % 3], M.rock); o.castShadow = !lite; o.receiveShadow = true; o.rotation.y = R() * 6; o.scale.setScalar(0.6 + R() * 0.8); key = 'boulder'; }
+      if (key) { const [a, b] = SCALE[key] ?? [1, 1.5]; o = cloneModel(key, a + S() * (b - a)).g; o.rotation.y = S() * 6; }
+      else if (open) { o = new THREE.Mesh(G.rocks[k % 3], M.rock); o.castShadow = !lite; o.receiveShadow = true; o.rotation.y = S() * 6; o.scale.setScalar(0.6 + S() * 0.8); key = 'boulder'; }
       else continue;
-      const x = side * (BIG.has(key) ? 6 + R() * (kind === 'cave' ? 0.5 : 7) : kind === 'cave' ? 4.3 + R() * 0.6 : 4.15 + R() * 0.9);
+      const x = side * (BIG.has(key) ? 6 + S() * (kind === 'cave' ? 0.5 : 7) : kind === 'cave' ? 4.3 + S() * 0.6 : 4.15 + S() * 0.9);
       o.position.set(x, 0, z); seg.deco.add(o);
     }
     // the stage's planned treasures, checkpoints and end gate in this segment
@@ -523,15 +527,17 @@ export function createWorld(scene, { lite = false, theme = 'oasis', assets = nul
       if (nearPlanned(z)) { line(z + 4, (Math.floor(R() * 3) - 1) * LANE, 5); continue; }
       const roll = R();
       if (roll < 0.2) {
-        place(lowMaker && R() < 0.5 ? lowMaker() : kit.low(), 0, rz, { kind: 'low', z0: z - 0.25, z1: z + 0.25, x0: -3.6, x1: 3.6 });
+        place(lowMaker && S() < 0.5 ? lowMaker() : kit.low(), 0, rz, { kind: 'low', z0: z - 0.25, z1: z + 0.25, x0: -3.6, x1: 3.6 });
         arc(z, LANE * (Math.floor(R() * 3) - 1));
       } else if (roll < 0.38 && kind !== 'cave') {
         place(kit.high(), 0, rz, { kind: 'high', z0: z - 0.25, z1: z + 0.25, x0: -3.6, x1: 3.6 });
         line(z + 3, LANE * (Math.floor(R() * 3) - 1), 4, 0.55);
       } else {
-        const lanes = [-1, 0, 1].sort(() => R() - 0.5), n = d > 0.25 && R() < 0.35 + d * 0.4 ? 2 : 1;
+        const lanes = [-1, 0, 1];   // shuffled step by step (a random sort differs between browsers)
+        for (let i = 2; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [lanes[i], lanes[j]] = [lanes[j], lanes[i]]; }
+        const n = d > 0.25 && R() < 0.35 + d * 0.4 ? 2 : 1;
         for (let i = 0; i < n; i++) {
-          const obj = tallMaker && R() < 0.5 ? tallMaker(R) : kit.tall(R);
+          const obj = tallMaker && S() < 0.5 ? tallMaker(S) : kit.tall(S);
           place(obj, lanes[i] * LANE, rz, { kind: 'tall', z0: z - 0.85, z1: z + 0.85, x0: lanes[i] * LANE - 0.9, x1: lanes[i] * LANE + 0.9 });
         }
         line(z + 4, lanes[n] * LANE, 6);
@@ -556,7 +562,7 @@ export function createWorld(scene, { lite = false, theme = 'oasis', assets = nul
   // from: the segment to start at (a checkpoint restarts the run part-way along)
   function start(p, seed = 1, from = 0) {
     plan = { ...plan, ...p };
-    R = rng(seed + from); stars = []; treasures = []; front = from;
+    baseSeed = seed >>> 0; stars = []; treasures = []; front = from;
     for (const sp of spiderPool) { sp.used = false; sp.root.visible = false; }
     spiders = [];
     for (const s of segs) fill(s, front++);

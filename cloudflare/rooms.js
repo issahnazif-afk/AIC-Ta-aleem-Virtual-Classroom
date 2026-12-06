@@ -1,8 +1,10 @@
-// Ta'aleem rooms: a small Worker of its own for the Twin Doors online rooms (cloudflare/pairs-room.js), so it can be
+// Ta'aleem rooms: a small Worker of its own for the Twin Doors online rooms (cloudflare/pairs-room.js) and the Noor
+// Trail race rooms (cloudflare/trail-room.js), so it can be
 // deployed without the site's files. Deploy: npx wrangler deploy -c cloudflare/rooms.wrangler.jsonc
 // Live at https://taaleem-rooms.issahnazif.workers.dev (src/lib/pairs/online.mjs points here).
 import { PairsRoom, pairsApi } from './pairs-room.js';
-export { PairsRoom };
+import { TrailRoom, trailApi } from './trail-room.js';
+export { PairsRoom, TrailRoom };
 
 const ORIGINS = ['https://taaleem.ca', 'https://www.taaleem.ca', 'https://taaleem.issahnazif.workers.dev'];
 // the site's own addresses, and a developer's own computer (local testing)
@@ -19,6 +21,9 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(request) });
     if (url.pathname.startsWith('/api/pairs/')) {
       try { return await pairsApi(request, env, url, json, allowed); } catch { return json(request, { error: 'Something went wrong. Please try again.' }, 500); }
+    }
+    if (url.pathname.startsWith('/api/trail/')) {
+      try { return await trailApi(request, env, url, json, allowed); } catch { return json(request, { error: 'Something went wrong. Please try again.' }, 500); }
     }
     return json(request, { error: 'Not found.' }, 404);
   },

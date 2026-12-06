@@ -118,11 +118,45 @@ const base = import.meta.env.BASE_URL;
     @keyframes sp { to { transform: rotate(360deg); } }
     .corner { position: absolute; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 5px; }
     .corner .chip { background: var(--glass); padding: 6px 10px; font-size: 12px; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
+    /* race with friends */
+    .rlayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .rtag { position: absolute; left: 0; top: 0; background: rgba(20,30,40,.78); color: #fff; font-weight: 800; font-size: 13px; padding: 2px 8px; border-radius: 8px; white-space: nowrap; will-change: transform; }
+    .count { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); font-family: 'Playfair Display', Georgia, serif; font-size: min(28vw, 180px); color: #FFE7A0; text-shadow: 0 6px 24px rgba(0,0,0,.55); pointer-events: none; }
+    .rank { position: absolute; right: 10px; top: max(92px, calc(env(safe-area-inset-top) + 86px)); display: flex; flex-direction: column; gap: 2px; background: rgba(20,30,40,.72); color: #fff; border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 700; min-width: 110px; }
+    .rank b { font-size: 16px; color: #FFE7A0; }
+    .rank .me { color: #FFE7A0; }
+    .rank .chip { pointer-events: auto; margin-top: 6px; }
+    .bar .rd { position: absolute; top: -3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+    .racing [data-act="pause"], .racing .powers, .watching #tr-hearts, .watching .shieldbtn, .watching .pill { display: none !important; }
+    .inp { font: inherit; font-size: 17px; padding: 11px 12px; border-radius: 12px; border: 2px solid var(--line); background: #fff; min-width: 0; flex: 1 1 140px; }
+    .inp:focus { outline: none; border-color: var(--teal); }
+    .rbox { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
+    .rbox h3, #tr-race h3 { font-size: 18px; margin-top: 10px; }
+    .err { color: #A02C2C; font-weight: 700; min-height: 1em; }
+    .rcode { font-size: 42px; font-weight: 800; letter-spacing: 4px; text-align: center; margin: 6px 0; color: var(--teal); }
+    .tick { gap: 8px; font-weight: 700; }
+    .tick input { width: 20px; height: 20px; }
+    .rlist { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+    .rlist li { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 7px 10px; }
+    .rdot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+    .rx { margin-left: auto; border: 0; background: none; font-size: 16px; padding: 2px 6px; opacity: .6; }
+    .rstand { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 5px; }
+    .rstand li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; background: #fff; border-radius: 12px; padding: 7px 10px; }
+    .rstand li.me { outline: 2px solid var(--gold); }
+    .rplace { font-weight: 800; text-align: center; }
+    .podium { display: flex; justify-content: center; align-items: flex-end; gap: 8px; margin: 12px 0 4px; }
+    .pod { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 100px; border-radius: 14px 14px 4px 4px; background: #FFF6DC; padding: 8px 4px; text-align: center; }
+    .pod span { font-size: 30px; } .pod b { font-size: 15px; overflow-wrap: anywhere; } .pod small { opacity: .7; }
+    .pod.p1 { min-height: 130px; background: #FFE7A0; } .pod.p2 { min-height: 104px; } .pod.p3 { min-height: 86px; }
     @media (max-width: 600px) {
       .maphead h1 { font-size: 26px; }
       #tr-look { place-items: end center; }
       #tr-look .card { margin: 0 0 60px; }
       .shieldbtn b { font-size: 13px; }
+      .rank { min-width: 0; padding: 6px 10px; top: max(78px, calc(env(safe-area-inset-top) + 72px)); }
+      .rank span { display: none; }
+      .rcode { font-size: 34px; }
+      .rstand li { grid-template-columns: 28px 1fr auto; } .rstand li .muted { display: none; }
     }
   </style>
 </head>
@@ -142,12 +176,15 @@ const base = import.meta.env.BASE_URL;
       <div class="compass" id="tr-compass" hidden></div>
       <div class="chase" id="tr-chase" hidden>🕷️ The giant spider is right behind you!</div>
       <div class="hint" id="tr-hint" hidden></div>
+      <div class="rank" id="tr-rank" hidden></div>
       <div class="powers">
         <button type="button" data-act="p2" id="tr-p2" hidden title="Double Stars (key 2)">✨×2<i></i></button>
         <button type="button" data-act="p3" id="tr-p3" hidden title="Slow Steps (key 3)">🐢<i></i></button>
       </div>
       <button class="shieldbtn" type="button" data-act="shield" id="tr-shield" data-state="ready" title="Shield of light (Q)"><span>🛡️</span><b>Say “SubhanAllah”</b></button>
     </div>
+    <div class="rlayer" id="tr-rlayer" aria-hidden="true"></div>
+    <div class="count" id="tr-count" aria-live="assertive" hidden></div>
     <div class="toast" id="tr-toast" role="status" hidden></div>
 
     <div class="panel" id="tr-loading"><div class="loading"><div class="spin"></div><p><b>Preparing the trail…</b></p><p id="tr-tip" style="max-width:420px"></p></div></div>
@@ -157,6 +194,7 @@ const base = import.meta.env.BASE_URL;
         <div class="maphead">
           <div><h1>Noor Trail</h1><span id="tr-who" class="muted" style="color:#fff;opacity:.85"></span></div>
           <div class="grow"></div>
+          <button class="btn gold" type="button" data-act="race">👫 Race friends</button>
           <button class="btn" type="button" data-act="look">🧒 My runner</button>
           <button class="btn gold" type="button" data-act="shop">🌱 Powers</button>
           <button class="btn" type="button" data-act="home">🏠 Ta'aleem</button>
@@ -198,6 +236,10 @@ const base = import.meta.env.BASE_URL;
 
     <div class="panel" id="tr-story" hidden>
       <div class="card"><h2 id="tr-story-h"></h2><div id="tr-story-body"></div><div class="row"><button class="btn gold" type="button" id="tr-story-go">Continue</button></div></div>
+    </div>
+
+    <div class="panel" id="tr-race" hidden>
+      <div class="card" id="tr-race-body"></div>
     </div>
 
     <div class="panel" id="tr-look" hidden>
