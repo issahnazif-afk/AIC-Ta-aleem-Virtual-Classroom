@@ -34,12 +34,13 @@ export function makeRunner(o = {}, prep = (m) => m) {
     add(new RoundedBoxGeometry(0.135, 0.03, 0.25, 1, 0.012), M.sole, L.lower, 0, -0.37, -0.04);
   }
 
-  // the tunic (a lathe, flattened front to back) with a gold hem and collar
+  // the tunic (a lathe, flattened front to back) with a gold hem and collar. It narrows evenly from the hem to the
+  // shoulders: no pinched waist and no fullness at the chest, for a boy or a girl
   const torso = new THREE.Group(); hips.add(torso);
   const shell = new THREE.Group(); shell.scale.z = 0.78; torso.add(shell);
   const prof = girl
-    ? [[0, -0.47], [0.27, -0.47], [0.25, -0.3], [0.2, -0.05], [0.16, 0.1], [0.175, 0.3], [0.155, 0.42], [0.07, 0.48], [0, 0.49]]
-    : [[0, -0.22], [0.205, -0.22], [0.188, -0.08], [0.16, 0.1], [0.175, 0.3], [0.155, 0.42], [0.07, 0.48], [0, 0.49]];
+    ? [[0, -0.47], [0.27, -0.47], [0.25, -0.3], [0.215, -0.05], [0.195, 0.1], [0.18, 0.3], [0.16, 0.42], [0.07, 0.48], [0, 0.49]]
+    : [[0, -0.22], [0.205, -0.22], [0.195, -0.08], [0.187, 0.1], [0.178, 0.3], [0.16, 0.42], [0.07, 0.48], [0, 0.49]];
   add(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28), M.cloth, shell);
   const ring = (r, y, tube = 0.013) => { const k = add(new THREE.TorusGeometry(r, tube, 6, 32), M.trim, shell, 0, y, 0); k.rotation.x = Math.PI / 2; };
   ring(prof[1][0] + 0.002, prof[1][1] + 0.02);
@@ -96,10 +97,10 @@ export function makeRunner(o = {}, prep = (m) => m) {
       P.thL = s * 0.95; P.thR = -s * 0.95;
       P.knL = -(0.2 + 1.3 * Math.max(0, c)); P.knR = -(0.2 + 1.3 * Math.max(0, -c));
       P.arL = -s * 0.85; P.arR = s * 0.85; P.elL = P.elR = 1.35;
-      P.lean = -0.2; P.hipY = 0.705 + Math.abs(c) * 0.075; P.armZ = 0.08; P.headX = 0.12;
+      P.lean = -0.05; P.hipY = 0.705 + Math.abs(c) * 0.075; P.armZ = 0.08; P.headX = 0.03;   // upright, only a slight lean
       rate = 30;
     } else if (mode === 'jump') {
-      P.thL = 1.25; P.thR = 0.35; P.knL = -1.6; P.knR = -1.05; P.arL = 2.5; P.arR = 2.2; P.elL = P.elR = 0.5; P.armZ = 0.35; P.lean = -0.12;
+      P.thL = 1.25; P.thR = 0.35; P.knL = -1.6; P.knR = -1.05; P.arL = 2.5; P.arR = 2.2; P.elL = P.elR = 0.5; P.armZ = 0.35; P.lean = 0;
     } else if (mode === 'slide') {
       P.thL = P.thR = 1.25; P.knL = -0.1; P.knR = -0.35; P.arL = P.arR = -0.5; P.elL = P.elR = 0.3; P.armZ = 0.65; P.lean = 1.0; P.hipY = 0.3; P.headX = -0.5;
       rate = 22;
