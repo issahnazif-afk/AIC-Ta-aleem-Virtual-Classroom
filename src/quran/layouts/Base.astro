@@ -1,4 +1,5 @@
 ---
+import PrayerVisit from '../../components/PrayerVisit.astro';
 // The adults' Quran Library (taaleem.ca/quran/). Every page needs an adult account, except the sign-in page and
 // About & Privacy (open). Brought over from the Qa-af Wal Quran-ul-Majeed app.
 import '@fontsource/manrope/400.css';
@@ -234,5 +235,6 @@ const more = [
       navigator.serviceWorker.register(u('sw.js'), { scope: u() }).catch(() => {});
     }
   </script>
+  <PrayerVisit />
 </body>
 </html>

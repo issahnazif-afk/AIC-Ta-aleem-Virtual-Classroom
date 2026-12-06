@@ -1,4 +1,5 @@
 ---
+import PrayerVisit from '../components/PrayerVisit.astro';
 import '../styles/global.css';
 import cfg from '../../site.config.mjs';
 import { u } from '../lib/url.mjs';
@@ -102,5 +103,6 @@ const nav = [
       navigator.serviceWorker.register(u('sw.js'), { scope: u() }).catch(() => {});
     }
   </script>
+  <PrayerVisit />
 </body>
 </html>

@@ -1,4 +1,5 @@
 ---
+import PrayerVisit from '../components/PrayerVisit.astro';
 import fs from 'node:fs';
 import path from 'node:path';
 import '@fontsource/manrope/300.css';
@@ -912,6 +913,10 @@ const levels = [
       const nb = document.getElementById('news');
       if (nb) nb.hidden = !(['s-home', 's-kids'].includes(id) && nb.childElementCount && !nb.dataset.closed);
       window.scrollTo(0, 0);
+      // the Sheikh's prayer visit names what the learner is doing ("I know you are enjoying Story Time")
+      let act = null; try { act = activity; } catch {}   // (show() can run before `activity` is declared)
+      if (['s-home', 's-kids'].includes(id) || !act?.title) delete document.documentElement.dataset.activity;
+      else document.documentElement.dataset.activity = act.title;
     }
 
     const NEWS_ON = ['s-home', 's-kids'];   // where the leaderboard headlines run
@@ -2805,5 +2810,6 @@ const levels = [
     }
     addEventListener('beforeunload', (e) => { if (engine && engine.phase !== 'done') { e.preventDefault(); e.returnValue = ''; } });
   </script>
+  <PrayerVisit />
 </body>
 </html>

@@ -59,7 +59,18 @@ const WORKLET = `class QaafMic extends AudioWorkletProcessor {
 }
 registerProcessor('qaaf-mic', QaafMic);`;
 
+// While any recitation is being listened to, html[data-reciting] is set: the Sheikh's prayer visit waits for it to end.
+const listening = new Set();
+function markReciting(r, on) {
+  if (on) listening.add(r); else listening.delete(r);
+  if (typeof document === 'undefined') return;
+  if (listening.size) document.documentElement.dataset.reciting = '1';
+  else delete document.documentElement.dataset.reciting;
+}
+
 export class TrackRecognition {
+  get running() { return !!this._running; }
+  set running(v) { this._running = !!v; markReciting(this, !!v); }
   constructor() {
     this.lang = 'ar'; this.continuous = true; this.interimResults = true; this.maxAlternatives = 1;
     this.onresult = null; this.onend = null; this.onerror = null; this.onstart = null;

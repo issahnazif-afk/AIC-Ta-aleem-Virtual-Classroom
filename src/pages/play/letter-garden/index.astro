@@ -1,4 +1,5 @@
 ---
+import PrayerVisit from '../../../components/PrayerVisit.astro';
 // The Letter Garden (بستان الحروف): Alif Ba games in a 3D garden for Levels 1 and 2 (src/lib/letter-garden/).
 // Opened from the home screen or an Alif Ba lesson's Play step, which hand over the student's sign-in for this tab;
 // opened on its own, it plays as a guest. Garden colours stay daylight; no music, only the Sheikh and the letters.
@@ -106,5 +107,6 @@ const base = import.meta.env.BASE_URL;
     import { start } from '../../../lib/letter-garden/app.mjs';
     start(document.getElementById('lg'));
   </script>
+  <PrayerVisit activity="the Letter Garden" />
 </body>
 </html>

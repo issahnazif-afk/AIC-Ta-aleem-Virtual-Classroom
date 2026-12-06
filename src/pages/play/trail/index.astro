@@ -1,4 +1,5 @@
 ---
+import PrayerVisit from '../../../components/PrayerVisit.astro';
 // Noor Trail: Ta'aleem's treasure-hunt runner (src/lib/runner/trail.mjs). Opened from the home screen, which hands
 // over the student's sign-in for this tab; opened on its own, it plays as a guest.
 const base = import.meta.env.BASE_URL;
@@ -218,5 +219,6 @@ const base = import.meta.env.BASE_URL;
     import { startTrail } from '../../../lib/runner/trail.mjs';
     startTrail(document.getElementById('tr'), { base: import.meta.env.BASE_URL });
   </script>
+  <PrayerVisit activity="Noor Trail" />
 </body>
 </html>

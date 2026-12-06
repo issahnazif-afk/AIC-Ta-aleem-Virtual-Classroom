@@ -1,0 +1,11 @@
+---
+// The Sheikh's prayer visit (src/lib/prayer/visit.mjs). `activity` names what the learner is doing on this page,
+// for "I know you are enjoying …"; a page can change it as it goes with html[data-activity].
+interface Props { activity?: string; }
+const { activity = '' } = Astro.props;
+---
+<script is:inline define:vars={{ activity }}>window.__prayerActivity = activity;</script>
+<script>
+  import { startPrayerVisits } from '../lib/prayer/visit.mjs';
+  startPrayerVisits({ activity: window.__prayerActivity || '' });
+</script>

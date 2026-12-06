@@ -1,4 +1,5 @@
 ---
+import PrayerVisit from '../../../components/PrayerVisit.astro';
 // Twin Doors (أبواب التوائم): a memory game of pairs behind numbered doors (src/lib/pairs/). Alone, together on one
 // screen, or online in a room. The name lives in src/lib/pairs/content.mjs (GAME); this page's address stays /play/pairs/.
 import '@fontsource/amiri/400.css';
@@ -28,5 +29,6 @@ const base = import.meta.env.BASE_URL;
       document.getElementById('tw').innerHTML = '<p class="tw-wait">Twin Doors could not start. Please reload the page.</p>';
     });
   </script>
+  <PrayerVisit activity="Twin Doors" />
 </body>
 </html>

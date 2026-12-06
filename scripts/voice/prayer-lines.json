@@ -1,0 +1,202 @@
+{
+ "voice": "sheikh (warm, calm, older man; English with Arabic names said properly)",
+ "out": "public/voice/prayer/<file>.mp3",
+ "lines": [
+  {
+   "file": "salam",
+   "text": "Assalamu alaikum!"
+  },
+  {
+   "file": "enjoying",
+   "text": "I know you are enjoying what you are doing,"
+  },
+  {
+   "file": "act-learn-qur-an-with-the-sheikh",
+   "text": "I know you are enjoying Learn Qur'an with the Sheikh,"
+  },
+  {
+   "file": "act-my-qur-an",
+   "text": "I know you are enjoying My Qur'an,"
+  },
+  {
+   "file": "act-hifz-test",
+   "text": "I know you are enjoying Hifz test,"
+  },
+  {
+   "file": "act-follow-my-recitation",
+   "text": "I know you are enjoying Follow my recitation,"
+  },
+  {
+   "file": "act-mujawwadah",
+   "text": "I know you are enjoying Mujawwadah,"
+  },
+  {
+   "file": "act-recite",
+   "text": "I know you are enjoying Recite,"
+  },
+  {
+   "file": "act-tajweed-with-the-sheikh",
+   "text": "I know you are enjoying Tajweed with the Sheikh,"
+  },
+  {
+   "file": "act-alif-ba",
+   "text": "I know you are enjoying Alif Ba,"
+  },
+  {
+   "file": "act-story-time",
+   "text": "I know you are enjoying Story Time,"
+  },
+  {
+   "file": "act-reading-library",
+   "text": "I know you are enjoying Reading Library,"
+  },
+  {
+   "file": "act-tawheed",
+   "text": "I know you are enjoying Tawheed,"
+  },
+  {
+   "file": "act-stories-of-the-prophets",
+   "text": "I know you are enjoying Stories of the Prophets,"
+  },
+  {
+   "file": "act-my-books",
+   "text": "I know you are enjoying My Books,"
+  },
+  {
+   "file": "act-sunnah-of-the-day",
+   "text": "I know you are enjoying Sunnah of the Day,"
+  },
+  {
+   "file": "act-our-prophet",
+   "text": "I know you are enjoying Our Prophet sallallahu alayhi wa sallam,"
+  },
+  {
+   "file": "act-special-days",
+   "text": "I know you are enjoying Special Days,"
+  },
+  {
+   "file": "act-arabic-letter-detective",
+   "text": "I know you are enjoying Arabic Letter Detective,"
+  },
+  {
+   "file": "act-build-the-ayah",
+   "text": "I know you are enjoying Build the Ayah,"
+  },
+  {
+   "file": "act-match-the-deen",
+   "text": "I know you are enjoying Match the Deen,"
+  },
+  {
+   "file": "act-journey-to-knowledge",
+   "text": "I know you are enjoying Journey to Knowledge,"
+  },
+  {
+   "file": "act-salah-master",
+   "text": "I know you are enjoying Salah Master,"
+  },
+  {
+   "file": "act-akhlaq-heroes",
+   "text": "I know you are enjoying Akhlaq Heroes,"
+  },
+  {
+   "file": "act-makkah-to-madinah",
+   "text": "I know you are enjoying Makkah to Madinah,"
+  },
+  {
+   "file": "act-to-the-masjid-for-tarawih",
+   "text": "I know you are enjoying To the masjid for Tarawih,"
+  },
+  {
+   "file": "act-leaderboards",
+   "text": "I know you are enjoying Leaderboards,"
+  },
+  {
+   "file": "act-letter-garden",
+   "text": "I know you are enjoying Letter Garden,"
+  },
+  {
+   "file": "act-twin-doors",
+   "text": "I know you are enjoying Twin Doors,"
+  },
+  {
+   "file": "act-city-of-lanterns",
+   "text": "I know you are enjoying City of Lanterns,"
+  },
+  {
+   "file": "act-ta-aleem-adventure",
+   "text": "I know you are enjoying Ta-aleem Adventure,"
+  },
+  {
+   "file": "act-noor-trail",
+   "text": "I know you are enjoying Noor Trail,"
+  },
+  {
+   "file": "act-the-seerah-quest",
+   "text": "I know you are enjoying The Seerah Quest,"
+  },
+  {
+   "file": "act-guardians-of-light",
+   "text": "I know you are enjoying Guardians of Light,"
+  },
+  {
+   "file": "act-qur-an",
+   "text": "I know you are enjoying Qur'an,"
+  },
+  {
+   "file": "act-arabic",
+   "text": "I know you are enjoying Arabic,"
+  },
+  {
+   "file": "act-seerah",
+   "text": "I know you are enjoying Seerah,"
+  },
+  {
+   "file": "act-hadith",
+   "text": "I know you are enjoying Hadith,"
+  },
+  {
+   "file": "act-akhlaq",
+   "text": "I know you are enjoying Akhlaq,"
+  },
+  {
+   "file": "act-du-a-salah",
+   "text": "I know you are enjoying Du'a & Salah,"
+  },
+  {
+   "file": "act-the-letter-garden",
+   "text": "I know you are enjoying the Letter Garden,"
+  },
+  {
+   "file": "act-story-books",
+   "text": "I know you are enjoying Story Books,"
+  },
+  {
+   "file": "act-reading-the-qur-an",
+   "text": "I know you are enjoying reading the Qur'an,"
+  },
+  {
+   "file": "connect",
+   "text": "but it is time to connect with Allah."
+  },
+  {
+   "file": "p-fajr",
+   "text": "Time for Salatul-Fajr."
+  },
+  {
+   "file": "p-dhuhr",
+   "text": "Time for Salatul-Dhuhr."
+  },
+  {
+   "file": "p-asr",
+   "text": "Time for Salatul-'Asr."
+  },
+  {
+   "file": "p-maghrib",
+   "text": "Time for Salatul-Maghrib."
+  },
+  {
+   "file": "p-isha",
+   "text": "Time for Salatul-'Isha."
+  }
+ ]
+}

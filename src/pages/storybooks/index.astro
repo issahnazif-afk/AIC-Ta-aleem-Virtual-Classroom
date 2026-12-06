@@ -1,4 +1,5 @@
 ---
+import PrayerVisit from '../../components/PrayerVisit.astro';
 // Story Books: true stories of the Prophet ﷺ, his Companions and the righteous, as swipe-through picture books for
 // ages 4–9 (src/lib/storybooks/). The shelf is #/, a story is #/<id>.
 const base = import.meta.env.BASE_URL;
@@ -117,5 +118,6 @@ const base = import.meta.env.BASE_URL;
     import { startStorybooks } from '../../lib/storybooks/reader.mjs';
     startStorybooks(document.getElementById('sb'));
   </script>
+  <PrayerVisit activity="Story Books" />
 </body>
 </html>
