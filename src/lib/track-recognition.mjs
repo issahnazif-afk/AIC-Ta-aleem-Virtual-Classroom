@@ -236,7 +236,7 @@ export class TrackRecognition {
     const pos = this.pos;
     const same = (k) => exp.slice(0, 3).every((x, i) => this.words[k + i] === x || this.words[k + i] === undefined);
     if (same(pos)) {
-      if (this.words.length - pos < 16 && exp.length > this.words.length - pos) { this.words = this.words.slice(0, pos).concat(exp); worker?.postMessage({ type: 'extend', words: exp }); }
+      if (this.words.length - pos < 64 && exp.length > this.words.length - pos) { this.words = this.words.slice(0, pos).concat(exp); worker?.postMessage({ type: 'extend', words: exp }); }
       return;
     }
     for (let k = 1; k <= 4; k++) if (same(pos + k)) { if (window.__qaafDebug) console.debug('qaaf sync: page ahead by', k); this.pos = pos + k; worker?.postMessage({ type: 'advance', k }); return; }

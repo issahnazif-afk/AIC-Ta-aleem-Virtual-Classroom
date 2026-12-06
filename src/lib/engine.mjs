@@ -929,7 +929,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   function startListening() {
     if (!SR || listening) return;
     rec = tuneRecognition(new SR(), { expect: upcoming() });
-    rec.getExpected = () => flat.slice(pos, pos + 40).map((w) => (w.item.a === 0 ? '?' : '') + w.plain);   // ? : the optional Bismillah   // the Qāf tracker follows these
+    rec.getExpected = () => flat.slice(pos, pos + 80).map((w) => (w.item.a === 0 ? '?' : '') + w.plain);   // ? : the optional Bismillah   // the Qāf tracker follows these
     rec.lang = 'ar-SA';
     rec.continuous = true;
     rec.interimResults = true;

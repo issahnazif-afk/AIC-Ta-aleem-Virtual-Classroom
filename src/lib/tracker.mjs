@@ -33,8 +33,13 @@
 
 export function createTracker({ letters, blank, words = [], opts = {} }) {
   const o = {
-    history: 100,        // frames re-aligned each time (4 s)
-    ahead: 25,           // words of text after the committed position that the reader may be in
+    history: 150,        // frames re-aligned each time (6 s: a slow tarteel reader says three words in it)
+    ahead: 60,           // words of text after the committed position that the reader may be in (more than two long
+                         // ayahs, so a reader who leaves one out is still found: Yunus ayahs are 26–29 words)
+    jumpProof: 15,       // the Sheikh listener: how much better a jump must explain the audio than reading on in order
+    subSpan: 40,         // frames (1.6 s) per word left out in which those other letters are looked for
+    subLetters: 2,       // other letters clearly heard where words were left out: they were replaced, not unheard
+    gapRun: 4,          // words in a row not heard: left out (an ayah jumped), not run into their neighbours
     behind: 30,          // words before it: a reader going back to repeat words or a whole ayah
     filler: -2.2,        // per frame cost of "not in the text" (vs. the best letter)
     toFiller: -4, fromFiller: -2,
@@ -55,7 +60,10 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
   };
   const C = letters.length + 1, space = letters.indexOf(' ');
   const idx = new Map(letters.map((c, i) => [c, i]));
-  const toIds = (w) => { const a = [...w].map((c) => idx.get(c)).filter((x) => x !== undefined && x !== space); return a.length ? a : [idx.get('ا')]; };
+  // The disconnected letters that open some surahs are said by their names: الر is "alif lām rā", not "alr". They are
+  // listened for as said. (الم is left as written: the same letters spell the everyday word ألم, "did not…".)
+  const SPOKEN = { 'الر': 'الفلامرا', 'المر': 'الفلامميمرا', 'المص': 'الفلامميمصاد', 'كهيعص': 'كافهايا عينصاد', 'طه': 'طاها', 'طسم': 'طاسينميم', 'طس': 'طاسين', 'يس': 'ياسين', 'حم': 'حاميم', 'عسق': 'عينسينقاف', 'ص': 'صاد', 'ق': 'قاف', 'ن': 'نون' };
+  const toIds = (w) => { w = SPOKEN[w] ?? w; const a = [...w].map((c) => idx.get(c)).filter((x) => x !== undefined && x !== space); return a.length ? a : [idx.get('ا')]; };
   // What is written is not always what is said. opt: letters that may go unheard — the alif of ال when joined to
   // the word before (also after و ف ب ك), and its ل before a sun letter ("ar-raḥmān", "wan-nās"); the path may
   // pass them by, and they are not needed for a word to count as said. alt: a final ه (the page writes ة as ه) is
@@ -84,6 +92,7 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
   let offTold = false, wrongNow = false;   // the reader is saying something that is not the text
   let endSeen = -1;        // absolute frame of the reader's voice in the passage's last word (see the end of update)
   let skipTold = -1;       // the Sheikh listener: the word a jump past was last reported at (once per place)
+  let wrongTold = -1;      // ... and the word last held as said wrongly: a reader is never held twice at one word
   let fresh = true, clipped = false;   // the first look after a (re)start: was the reader already speaking (the start cut off)?
 
   function push(lp, n) { write(dropped + frames.length, lp, n); }
@@ -99,7 +108,7 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
     const keep = o.history * 3;
     if (frames.length > keep) { const k = frames.length - keep; frames.splice(0, k); dropped += k; }
   }
-  function moveTo(i) { endSeen = -1; skipTold = -1; fresh = true; clipped = false; pos = Math.max(0, Math.min(words.length, i)); dropped += frames.length; frames.length = 0; anchor = dropped; started = false; live = { word: pos, frac: 0 }; }
+  function moveTo(i) { endSeen = -1; skipTold = -1; wrongTold = -1; fresh = true; clipped = false; pos = Math.max(0, Math.min(words.length, i)); dropped += frames.length; frames.length = 0; anchor = dropped; started = false; live = { word: pos, frac: 0 }; }
 
   // emissions of one frame: blank (blank or space) and the best free choice
   function emis(f) {
@@ -113,67 +122,73 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
     const events = [];
     if (!frames.length || pos >= words.length) return { pos, word: live.word, frac: live.frac, events };
     const w0 = Math.max(0, pos - o.behind), w1 = Math.min(words.length, pos + o.ahead);
-    // states: 0 = filler; then per word: [letter, blank] × letters (blank after each letter)
-    const tok = [0], wOf = [-1], liOf = [-1], nOf = [0], altS = [-1], optS = [false], entryS = [false], first = [], last = [];
-    for (let w = w0; w < w1; w++) {
-      first[w] = tok.length;
-      let allOpt = true;   // every letter so far may go unheard: the word can be entered here
-      ids[w].forEach((id, li) => {
-        tok.push(id, -1); wOf.push(w, w); liOf.push(li, li); nOf.push(ids[w].length, ids[w].length);
-        altS.push(meta[w].alt.get(li) ?? -1, -1); optS.push(meta[w].opt.has(li), false); entryS.push(allOpt, false);
-        allOpt = allOpt && meta[w].opt.has(li);
-      });
-      last[w] = tok.length - 2;
-    }
-    const em = (f, s) => (altS[s] >= 0 ? Math.max(f[tok[s]], f[altS[s]]) : f[tok[s]]);
-    const S = tok.length;
     const base = Math.max(frames.length - o.history, anchor - dropped, 0), F = frames.length - base;
     if (F < 3) return { pos, word: live.word, frac: live.frac, events };
     // the microphone opened while the reader was already speaking: the first word is cut, not left out
     if (fresh && F >= 4) { fresh = false; clipped = [0, 1, 2, 3].some((k) => frames[base + k][blank] < -0.7); }
-    let d = new Float64Array(S).fill(-Infinity), nd = new Float64Array(S);
-    const bp = new Int32Array(F * S);
-    // start: anywhere in the window (a word's first letter), the filler, or the blank before the committed word
-    const startCost = (w) => (w >= pos ? (w - pos) * (started ? 4 : 1) : (pos - w)) * o.jump;
-    const reenter = (w) => o.fromFiller + (w >= pos ? Math.max(0, w - pos - 1) * 1.5 : (pos - w) * 0.5) * o.jump * 2;
-    const e0 = emis(frames[base]);
-    d[0] = o.toFiller + e0.free + o.filler;
-    for (let w = w0; w < w1; w++) for (let s = first[w]; s <= last[w] && entryS[s]; s += 2) d[s] = startCost(w) + em(frames[base], s) - e0.free;
-    if (pos > w0) { const s = last[pos - 1] + 1; d[s] = Math.max(d[s], e0.eB - e0.free); }
-    for (let t = 1; t < F; t++) {
-      const f = frames[base + t], { eB, free } = emis(f);
-      for (let s = 0; s < S; s++) {
-        let best = d[s], arg = s;
-        if (s === 0) {                                   // filler: from itself, or out of any state
-          for (let r = 1; r < S; r++) if (d[r] + o.toFiller > best) { best = d[r] + o.toFiller; arg = r; }
-          nd[0] = best + free + o.filler - free; bp[t * S] = arg; continue;
-        }
-        if (s >= 2 && d[s - 1] > best) { best = d[s - 1]; arg = s - 1; }                       // advance
-        if (tok[s] >= 0 && s >= 3 && tok[s - 2] >= 0 && tok[s - 2] !== tok[s] && d[s - 2] > best) { best = d[s - 2]; arg = s - 2; }  // skip a blank
-        // pass by letters that may go unheard: from the letter (or its blank) before them
-        if (tok[s] >= 0 && liOf[s] > 0) for (let j = s - 2; j >= 3 && optS[j] && liOf[j] > 0; j -= 2) {
-          if (d[j - 2] > best) { best = d[j - 2]; arg = j - 2; }
-          if (d[j - 1] > best) { best = d[j - 1]; arg = j - 1; }
-        }
-        if (tok[s] >= 0 && entryS[s]) {
-          const w = wOf[s];
-          if (w > w0) {                                  // from the end of the previous word (letter or its blank)
-            const a = last[w - 1];
-            if (d[a] > best) { best = d[a]; arg = a; }
-            if (d[a + 1] > best) { best = d[a + 1]; arg = a + 1; }
-          }
-          const v = d[0] + reenter(w);
-          if (v > best) { best = v; arg = 0; }
-        }
-        nd[s] = best + (tok[s] >= 0 ? em(f, s) : eB) - free; bp[t * S + s] = arg;
+    // The alignment of the recent frames against words w0..w1-1 of the text: the best path through them, and its score.
+    // (also run a second time over a narrower window, to check a jump: see the Sheikh listener below)
+    function align(w0, w1) {
+      // states: 0 = filler; then per word: [letter, blank] × letters (blank after each letter)
+      const tok = [0], wOf = [-1], liOf = [-1], nOf = [0], altS = [-1], optS = [false], entryS = [false], first = [], last = [];
+      for (let w = w0; w < w1; w++) {
+        first[w] = tok.length;
+        let allOpt = true;   // every letter so far may go unheard: the word can be entered here
+        ids[w].forEach((id, li) => {
+          tok.push(id, -1); wOf.push(w, w); liOf.push(li, li); nOf.push(ids[w].length, ids[w].length);
+          altS.push(meta[w].alt.get(li) ?? -1, -1); optS.push(meta[w].opt.has(li), false); entryS.push(allOpt, false);
+          allOpt = allOpt && meta[w].opt.has(li);
+        });
+        last[w] = tok.length - 2;
       }
-      [d, nd] = [nd, d];
+      const em = (f, s) => (altS[s] >= 0 ? Math.max(f[tok[s]], f[altS[s]]) : f[tok[s]]);
+      const S = tok.length;
+      let d = new Float64Array(S).fill(-Infinity), nd = new Float64Array(S);
+      const bp = new Int32Array(F * S);
+      // start: anywhere in the window (a word's first letter), the filler, or the blank before the committed word
+      const startCost = (w) => (w >= pos ? (w - pos) * (started ? 4 : 1) : (pos - w)) * o.jump;
+      const reenter = (w) => o.fromFiller + (w >= pos ? Math.max(0, w - pos - 1) * 1.5 : (pos - w) * 0.5) * o.jump * 2;
+      const e0 = emis(frames[base]);
+      d[0] = o.toFiller + e0.free + o.filler;
+      for (let w = w0; w < w1; w++) for (let s = first[w]; s <= last[w] && entryS[s]; s += 2) d[s] = startCost(w) + em(frames[base], s) - e0.free;
+      if (pos > w0) { const s = last[pos - 1] + 1; d[s] = Math.max(d[s], e0.eB - e0.free); }
+      for (let t = 1; t < F; t++) {
+        const f = frames[base + t], { eB, free } = emis(f);
+        for (let s = 0; s < S; s++) {
+          let best = d[s], arg = s;
+          if (s === 0) {                                   // filler: from itself, or out of any state
+            for (let r = 1; r < S; r++) if (d[r] + o.toFiller > best) { best = d[r] + o.toFiller; arg = r; }
+            nd[0] = best + free + o.filler - free; bp[t * S] = arg; continue;
+          }
+          if (s >= 2 && d[s - 1] > best) { best = d[s - 1]; arg = s - 1; }                       // advance
+          if (tok[s] >= 0 && s >= 3 && tok[s - 2] >= 0 && tok[s - 2] !== tok[s] && d[s - 2] > best) { best = d[s - 2]; arg = s - 2; }  // skip a blank
+          // pass by letters that may go unheard: from the letter (or its blank) before them
+          if (tok[s] >= 0 && liOf[s] > 0) for (let j = s - 2; j >= 3 && optS[j] && liOf[j] > 0; j -= 2) {
+            if (d[j - 2] > best) { best = d[j - 2]; arg = j - 2; }
+            if (d[j - 1] > best) { best = d[j - 1]; arg = j - 1; }
+          }
+          if (tok[s] >= 0 && entryS[s]) {
+            const w = wOf[s];
+            if (w > w0) {                                  // from the end of the previous word (letter or its blank)
+              const a = last[w - 1];
+              if (d[a] > best) { best = d[a]; arg = a; }
+              if (d[a + 1] > best) { best = d[a + 1]; arg = a + 1; }
+            }
+            const v = d[0] + reenter(w);
+            if (v > best) { best = v; arg = 0; }
+          }
+          nd[s] = best + (tok[s] >= 0 ? em(f, s) : eB) - free; bp[t * S + s] = arg;
+        }
+        [d, nd] = [nd, d];
+      }
+      // where is the reader now: the best final state
+      let end = 0; for (let s = 1; s < S; s++) if (d[s] > d[end]) end = s;
+      // trace back: which frames went to which word, and how well
+      const path = new Int32Array(F); path[F - 1] = end;
+      for (let t = F - 1; t > 0; t--) path[t - 1] = bp[t * S + path[t]];
+      return { tok, wOf, liOf, nOf, altS, first, last, S, em, path, end, score: d[end] };
     }
-    // where is the reader now: the best final state
-    let end = 0; for (let s = 1; s < S; s++) if (d[s] > d[end]) end = s;
-    // trace back: which frames went to which word, and how well
-    const path = new Int32Array(F); path[F - 1] = end;
-    for (let t = F - 1; t > 0; t--) path[t - 1] = bp[t * S + path[t]];
+    const { tok, wOf, liOf, nOf, altS, first, last, S, em, path, end, score } = align(w0, w1);
     const seen = new Map();    // word → { score, frames, letters: Set, lastT }
     const fillerBefore = new Map();   // word → filler frames just before the path reached it
     const ownLetter = (w, c) => ids[w].includes(c) || [...meta[w].alt.values()].includes(c) || (ids[w - 1] || []).at(-1) === c || (ids[w + 1] || [])[0] === c;
@@ -329,15 +344,38 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
       // landing beyond the next word: the two words it lands on must both be said, one after the other
       // (three or more words on: three said in a row, so that a stray match far ahead never skips the reader's place)
       const solid = endOfPassage || target === pos || (target === pos + 1 && seen.get(pos)?.n && clean(pos)) || (target - 1 >= pos && said(target - 1) && (target - pos < 3 || said(target - 2)));
+      // a run of words not on the path this long is an ayah (or part of one) left out: over a stretch that long the
+      // letters of a word can be found somewhere in the other speech, so gapScore proves nothing there
+      // Other words said in their place: between the words on the path either side of the gap, letters clearly heard
+      // that belong to none of the words left out (nor their neighbours). A word the model only heard faintly leaves
+      // its own letters there (a slow قال: ق, ل); another ayah recited in its place leaves other letters.
+      const saidElse = (w) => {
+        let a = w, b = w; while (a - 1 >= pos && !seen.get(a - 1)?.n) a--; while (b + 1 < w1 && !seen.get(b + 1)?.n) b++;
+        // (no word before the gap on the path: from the last committed word on, even before the look-back window)
+        const t0 = a - 1 >= 0 && seen.get(a - 1)?.n ? seen.get(a - 1).lastT + 1 : Math.max(-base, Math.min(0, anchor - dropped - base)), t1 = seen.get(b + 1)?.n ? seen.get(b + 1).firstT - 1 : F - 1;
+        const own = new Set(); for (let k = Math.max(0, a - 1); k <= Math.min(words.length - 1, b + 1); k++) { ids[k].forEach((c) => own.add(c)); meta[k].alt.forEach((c) => own.add(c)); }
+        let n = 0, prev = -1;
+        // (only as long before the next word as the words left out take to say: a long pause or a held madd before the gap
+        // is not where they belong)
+        for (let t = Math.max(t0, t1 - o.subSpan * (b - a + 1)); t <= t1; t++) {
+          const fr = frames[base + t]; let bc = -1, bv = fr[blank];
+          for (let c = 0; c < C - 1; c++) if (c !== space && fr[c] > bv) { bv = fr[c]; bc = c; }
+          const peak = bc >= 0 && bv > -0.7 ? bc : -1;
+          if (peak >= 0 && peak !== prev && !SOFT.has(peak) && !own.has(peak)) n++;
+          prev = peak;
+        }
+        return n >= o.subLetters;
+      };
+      const offRun = (w) => { let a = w, b = w; while (a - 1 >= pos && !seen.get(a - 1)?.n) a--; while (b + 1 <= target && !seen.get(b + 1)?.n) b++; return b - a + 1; };
       if (solid) for (let w = pos; w <= target; w++) {
         const r = seen.get(w);
         if (!r || !r.n) {
           // not on the path: were its letters heard around where it should be (run into its neighbours, as in
           // "bismillāh"), or was it left out / something else said in its place?
-          const g = gapScore(w);
+          const g = offRun(w) >= o.gapRun && !endOfPassage ? -8 : gapScore(w);
           // at the end of the passage the reader went on to its last word: a word not followed is unclear, not missed
           // (an optional word, the Bismillah before a surah, left out: passed over, not a mistake)
-          proposed.push({ index: w, kind: opt[w] ? 'optional' : g >= o.weak || endOfPassage ? 'unclear' : 'missed', score: g, onPath: false });
+          proposed.push({ index: w, kind: opt[w] ? 'optional' : g >= o.weak || endOfPassage ? 'unclear' : 'missed', score: g, onPath: false, run: offRun(w), said: saidElse(w) });
         } else {
           const sc = lsc(w), cov = cover(w, r);
           const low = isLast(w) ? 0.25 : 0.34, part = isLast(w) ? 0.4 : 0.5;   // the last word: as in saidLast
@@ -361,6 +399,8 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
       // wrongly is never passed over: the reader is held at it ('skip' or 'wrong'), and nothing after it is taken until
       // it is recited. A wrong attempt is forgotten once it is reported, so the next attempt is judged afresh.
       for (const e of proposed) {
+        // (the opening letters, الر, said in so many ways — each name drawn out to six counts — are never a hold: unclear at worst)
+        if (e.kind === 'missed' && SPOKEN[words[e.index]]) e.kind = 'unclear';
         // (a word already reported as jumped past is only taken when it is now heard on its own, not run into others)
         if (e.kind === 'unclear' && !e.onPath && e.index === skipTold) break;
         // (the first word, cut off because the microphone opened while the reader was already saying it)
@@ -369,19 +409,34 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
         // (not a word already reported as jumped past: the reader must come back and recite it)
         if (e.kind === 'missed' && e.onPath && !e.proof && e.index !== skipTold) e.kind = 'weak';
         if (e.kind === 'weak' && e.index === skipTold && !said(e.index)) break;
-        if (e.kind !== 'missed') { delete e.onPath; delete e.proof; events.push(e); pos = e.index + 1; continue; }
+        if (e.kind !== 'missed') { delete e.onPath; delete e.proof; delete e.run; delete e.said; events.push(e); pos = e.index + 1; continue; }
         if (!e.onPath) {
           // a jump is told only once three words after the gap have been said in a row: in ayahs that repeat their own
           // words (لم يلد ولم يولد) a slow reader is briefly matched further on, and the next looks put it right
           if (target - e.index < 3 || !said(target) || !said(target - 1) || !said(target - 2)) break;
+          // One to three words in a row not heard, the reader going on clearly and nothing else said there: the model's
+          // blind spot far more often than a reader's mistake (Minshawy's القوم المجرمين, Husary's قال), so they are
+          // marked unclear, never a hold. Other words said in their place (e.said) are a mistake: held.
+          const run = proposed.slice(proposed.indexOf(e)).findIndex((x) => x.onPath || x.kind !== 'missed');
+          if (run >= 1 && run < o.gapRun && !e.said && skipTold !== e.index) { events.push({ index: e.index, kind: 'unclear', score: e.score }); pos = e.index + 1; continue; }
+          // Second opinion on a longer jump: the same audio aligned with only the words from the gap on (no jump
+          // possible). A slow reader still in the gap is explained about as well that way (a repeated phrase matched
+          // further on): not told, and the reader is waited for. A reader who really left an ayah out is not (what they
+          // recited has nowhere to go but "not the text").
+          if (skipTold !== e.index && align(w0, Math.min(words.length, e.index + 6)).score > score - o.jumpProof) break;
           // one short word not heard (two letters, both soft: لم, ما, من after a long madd) is unclear, not a jump: an ayah
           // left out is several words in a row; a single longer word left out is still a jump
-          const run = proposed.slice(proposed.indexOf(e)).findIndex((x) => x.onPath || x.kind !== 'missed');
           const hard = ids[e.index].filter((c, li) => !SOFT.has(c) && !meta[e.index].opt.has(li)).length;
           if (run === 1 && hard <= 2 && skipTold !== e.index) { events.push({ index: e.index, kind: 'unclear', score: e.score }); pos = e.index + 1; continue; }
           // sub: something else was recited in its place (a wrong ayah), not simply left out
           if (skipTold !== e.index) { skipTold = e.index; events.push({ index: e.index, kind: 'skip', to: target, score: e.score, sub: fillVoiced >= 10 }); }
         } else {
+          if (e.index === skipTold) break;   // (already told it was left out: waiting for the reader to come back to it)
+          // held once already at this word and recited again: the reader goes on, the word marked to check later
+          // (amber, never green). Holding a reader twice at one word is what frustrates most, and the model is not
+          // sure enough of a single letter to do it.
+          if (wrongTold === e.index) { events.push({ index: e.index, kind: 'weak', score: e.score, letter: e.letter, recheck: true }); pos = e.index + 1; wrongTold = -1; continue; }
+          wrongTold = e.index;
           events.push({ index: e.index, kind: 'wrong', score: e.score, letter: e.letter });
           anchor = dropped + frames.length - 1;
         }
@@ -390,7 +445,13 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
       const lastOk = events.filter((e) => e.kind !== 'wrong' && e.kind !== 'skip').at(-1);
       if (lastOk) { started = true; const r = seen.get(lastOk.index); if (r) anchor = Math.max(anchor, dropped + base + Math.max(0, r.lastT - 2)); }
     } else if (proposed.length) {
-      for (const e of proposed) { delete e.onPath; delete e.proof; events.push(e); pos = e.index + 1; }
+      // Red only with proof. A word on the path with no wrong or foreign letter in it, or one to three words the path
+      // went past while the reader carried on clearly, is the model not hearing well (short words: ما, ان, ثم, هو),
+      // marked unclear, not wrong. Four or more words in a row not heard is a part of an ayah left out: marked.
+      for (const e of proposed) {
+        if (e.kind === 'missed' && (SPOKEN[words[e.index]] || (e.onPath ? !e.proof : e.run < o.gapRun && !e.said))) e.kind = e.onPath ? 'weak' : 'unclear';
+        delete e.onPath; delete e.proof; delete e.run; delete e.said; events.push(e); pos = e.index + 1;
+      }
       started = true;
       const r = seen.get(target);
       if (r) anchor = dropped + base + Math.max(0, r.lastT - 2);
@@ -413,8 +474,8 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
   // The page supplies the words from its own position on. extend(): same place, more words (or corrected ones)
   // from the committed position; advance(k): the page moved on k words by itself (the Sheikh said them, a hint).
   function extend(list) { const n = words.length; words = words.slice(0, pos).concat(list); ids = words.map(toIds); meta = ids.map(metaOf); opt = words.map((w) => w.startsWith('?')); if (words.length !== n) endSeen = -1; }
-  function advance(k) { endSeen = -1; offTold = false; skipTold = -1; pos = Math.min(words.length, pos + k); live = { word: pos, frac: 0 }; const a = dropped + frames.length - 2; if (a > anchor) anchor = a; }
-  function reset(list) { endSeen = -1; skipTold = -1; fresh = true; clipped = false; words = list.slice(); ids = words.map(toIds); meta = ids.map(metaOf); opt = words.map((w) => w.startsWith('?')); pos = 0; dropped += frames.length; frames.length = 0; anchor = dropped; started = false; live = { word: 0, frac: 0 }; }
+  function advance(k) { endSeen = -1; offTold = false; skipTold = -1; wrongTold = -1; pos = Math.min(words.length, pos + k); live = { word: pos, frac: 0 }; const a = dropped + frames.length - 2; if (a > anchor) anchor = a; }
+  function reset(list) { endSeen = -1; skipTold = -1; wrongTold = -1; fresh = true; clipped = false; words = list.slice(); ids = words.map(toIds); meta = ids.map(metaOf); opt = words.map((w) => w.startsWith('?')); pos = 0; dropped += frames.length; frames.length = 0; anchor = dropped; started = false; live = { word: 0, frac: 0 }; }
 
   return { push, write, update, moveTo, extend, advance, reset, get pos() { return pos; }, get words() { return words; } };
 }

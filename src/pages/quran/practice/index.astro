@@ -210,6 +210,7 @@ const meta = getMeta();
       <div class="progress" aria-hidden="true"><span id="bar"></span></div>
       <div class="tool-row">
         <button class="btn btn-primary mic" type="button" id="mic" aria-pressed="false" aria-label="Start reciting"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mic-i"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg><span class="mic-t">Start reciting</span></button>
+        <button class="btn btn-primary" type="button" id="carry" hidden><span class="lab-long">Carry on from here</span><span class="lab-short">Carry on</span></button>
         <button class="btn" type="button" id="hint"><span class="lab-long">Hint</span><span class="lab-short">Hint</span></button>
         <button class="btn" type="button" id="reveal"><span class="lab-long">Show next word</span><span class="lab-short">Next word</span></button>
         <button class="btn" type="button" id="listen"><span class="lab-long">Listen</span><span class="lab-short">Listen</span></button>
@@ -870,15 +871,39 @@ const meta = getMeta();
       else say('This passage appears in more than one place. Keep reciting…');
     }
 
-    let offStreak = 0;   // wrong words in a row shown in red by the Sheikh (see ql:offtext below)
+    let offStreak = 0;   // times in a row the tracker could not follow the reader at this word (see ql:offtext below)
+    let skipHold = null; // the Sheikh listener stopped the reader for words left out: { at, n } (see Carry on)
+    const endSkipHold = () => { skipHold = null; $('carry').hidden = true; };
+    $('carry').addEventListener('click', () => {
+      if (!skipHold || phase !== 'tracking' || pos !== skipHold.at) { endSkipHold(); return; }
+      // the words left out stay red (mistakes, in the report); the reader is followed on from where they are
+      const n = skipHold.n;
+      for (let k = 0; k < n && pos + k < flat.length; k++) { const w = flat[pos + k]; if (!w.mistake) { w.mistake = true; onMistake({ key: w.item.key, word: w.display }); } }
+      endSkipHold();
+      offStreak = 0;
+      accept(n, false, true);
+      say('Carry on. The words left out are marked in red for later.', 'good');
+    });
     const follower = createFollower({
       getFlat: () => flat,
       getPos: () => pos,
       threshold,
-      accept: (n, kind) => { if (kind !== 'unclear') offStreak = 0; accept(n, kind === 'unclear' ? 'unclear' : false); },
+      accept: (n, kind) => { offStreak = 0; if (skipHold) endSkipHold(); accept(n, kind === 'unclear' ? 'unclear' : false); },
       wrong: (heard, t) => reject(heard, t),
       // the Qāf Sheikh listener: words jumped over (an ayah left out) or another ayah recited in their place
-      skipped: (t) => { const w = flat[pos]; reject(t.sub ? 'another ayah' : 'words left out', t); if (w) say(`${t.sub ? 'That is not the next ayah.' : 'You left out words.'} Go back to the word marked in red.`, 'bad'); },
+      // He says which ayah was left out, and offers both ways on: go back and recite it, or carry on from where the
+      // reader is (the words left out are marked in red and kept for the report). Never a silent wait.
+      skipped: (t) => {
+        const w = flat[pos];
+        reject(t.sub ? 'another ayah' : 'words left out', t);
+        if (!w) return;
+        const n = Math.max(1, t.ahead || 0), to = flat[Math.min(flat.length - 1, pos + n)];
+        const whole = w.wi === 0 && to && to.item !== w.item;
+        const what = t.sub ? 'That is not the next ayah.' : whole ? `You left out ${w.item.a ? `ayah ${w.item.a}` : 'the Bismillah'}.` : `You left out words in ${w.item.a ? `ayah ${w.item.a}` : 'the Bismillah'}.`;
+        skipHold = { at: pos, n };
+        $('carry').hidden = false;
+        say(`${what} Go back to the word marked in red, or press Carry on.`, 'bad');
+      },
       replay: (idx) => { markReplay(idx); say('Going back over it…', 'good'); },
       endReplay,
       // When following, the Bismillah is optional: if the reader goes straight into ayah 1, skip it.
@@ -910,24 +935,34 @@ const meta = getMeta();
     // what the free-text model heard (not the tracker's timing, which is only for testing), written only when it changes
     let heardLast = '';
     window.addEventListener('ql:asr', (e) => { const t = e.detail.text || ''; if ((t.startsWith('Qāf tracker') && !window.__qaafDebug) || t === heardLast) return; heardLast = t; const h = document.getElementById('asr-heard'); if (h) h.textContent = t ? 'Model hears: ' + t : ''; });
-    // The Qāf tracker heard the reader say something that is not the next word (a wrong word or ayah; not silence or
-    // noise). As a teacher would, the Sheikh shows the right word, written in red as a mistake, and listens for the one
-    // after it: word by word, in order. After two wrong words in a row he stops showing and waits on the next word,
-    // marked in red, until the reader recites it (or asks for a hint): talk nearby never runs through the passage.
+    // The Qāf tracker could not follow the reader for a moment: speech it could not place in the next words. That is
+    // not proof of a mistake (a slow madd, a word the model hears faintly, talk nearby), so nothing is marked red and the
+    // page does not move by itself: the tracker looks up to two ayahs ahead and picks the reader up where they are.
+    // The reader is only told where the page is; after a few times at the same word, that Hint can help.
+    // (A word said wrongly, with proof — a letter said as another, other letters heard in it — is marked by the tracker.)
     window.addEventListener('ql:offtext', () => {
-      if (!listening) return;
+      if (!listening || skipHold) return;
       const w = flat[pos];
       if (!w) return;
-      if (!w.mistake) { w.mistake = true; onMistake({ key: w.item.key, word: w.display }); }
-      if ((offStreak < 2 || $('p-listener').value === 'none') && !sheikhEar()) {
-        offStreak++;
-        accept(1, false, true);
-        say(`Not right. The word was “${w.display}”, shown in red. Recite the next word.`, 'bad');
-      } else {
-        if (w.el) { w.el.classList.add('current', 'wrong', 'missed'); setTimeout(() => w.el?.classList.remove('wrong'), 800); }
-        say('Recite the word marked in red, or press Hint to hear it.', 'bad');
-      }
+      offStreak++;
+      if (w.el) w.el.classList.add('current');
+      say(offStreak >= 3 ? `I could not follow that. Recite “${w.display}” (highlighted), or press Hint to hear it.` : 'I could not follow that. Carry on from the highlighted word.', '');
     });
+    // No silent stall: the reader keeps reciting (voice heard) but the page has not moved for a while. The status
+    // must never go on saying "Correct. Keep going." then: it says where the page is waiting.
+    {
+      let voiceAt = 0, movedAt = Date.now(), lastSeen = -1;
+      window.addEventListener('ql:voice', () => { voiceAt = Date.now(); });
+      setInterval(() => {
+        if (pos !== lastSeen) { lastSeen = pos; movedAt = Date.now(); return; }
+        if (!listening || phase !== 'tracking' || skipHold || !flat[pos]) return;
+        const now = Date.now();
+        if (now - movedAt > 12000 && now - voiceAt < 2500) {
+          movedAt = now;
+          say(`Still listening for “${flat[pos].display}” (highlighted). Carry on from there, or press Hint.`, '');
+        }
+      }, 1000);
+    }
     let live = null;
     let askedLocal = false;
     // ── the tajweed ear: judges each breath for the rules chosen, beside the word checker ──
@@ -985,7 +1020,7 @@ const meta = getMeta();
       });
       if (!SR || phase === 'done') return;
       rec = tuneRecognition(new SR());
-      rec.getExpected = () => flat.slice(pos, pos + 24).map((w) => (w.item.a === 0 ? '?' : '') + w.plain);   // ? : the optional Bismillah   // used by the Qāf aligner
+      rec.getExpected = () => flat.slice(pos, pos + 80).map((w) => (w.item.a === 0 ? '?' : '') + w.plain);   // ? : the optional Bismillah   // used by the Qāf aligner
       rec.lang = 'ar-SA';
       rec.continuous = true;
       rec.interimResults = true;
