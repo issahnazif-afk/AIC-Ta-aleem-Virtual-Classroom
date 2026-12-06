@@ -5,7 +5,7 @@ import { LEVELS, REGIONS, BADGES, unlocked } from './levels.mjs';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-export function renderGuardiansHub(root, { level = 3, gl, onPlay }) {
+export function renderGuardiansHub(root, { level = 3, gl, onPlay, onCircle }) {
   const done = gl.done ?? {};
   root.replaceChildren();
   const hero = el('div', 'gl-hero');
@@ -24,6 +24,17 @@ export function renderGuardiansHub(root, { level = 3, gl, onPlay }) {
     const go = el('button', 'btn btn-primary big gl-go', `${done[LEVELS[0].id] ? 'Continue your journey' : 'Start your journey'}: ${next.title}`); go.type = 'button';
     go.addEventListener('click', () => onPlay(next.id));
     root.append(go);
+  }
+
+  // read together: the reading circle with friends (src/lib/circle/circle.mjs)
+  if (onCircle) {
+    const c = el('section', 'gl-region gl-circle');
+    const head = el('div', 'gl-region-head');
+    head.append(el('span', 'gl-region-n', 'With friends'), el('h2', 'gl-region-t', 'Reading circle'), el('span', 'gl-region-theme', 'A halaqah'));
+    const b = el('button', 'btn btn-primary', 'Open or join a reading circle'); b.type = 'button';
+    b.addEventListener('click', () => onCircle());
+    c.append(head, el('p', 'gl-region-text', 'Read together with your friends, one ayah each. Your Sheikh listens on your turn, and every ayah lights a lantern on the way to the beacon.'), b);
+    root.append(c);
   }
 
   const regions = level <= 2 ? REGIONS.slice(0, 1) : REGIONS;

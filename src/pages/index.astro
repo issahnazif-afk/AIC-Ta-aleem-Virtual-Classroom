@@ -434,6 +434,16 @@ const levels = [
     <div class="flow-main hq-wide"><div id="hq-root"></div></div>
   </section>
 
+  <!-- Guardians of Light: the reading circle with friends (src/lib/circle/circle.mjs) ─ -->
+  <section class="screen flow" id="s-circle" hidden aria-label="Reading circle">
+    <header class="topbar">
+      <div class="brand"><img class="brand-logo" src={u('logo-160.png')} alt="Ta'aleem logo" width="44" height="44" /><span><b>Ta'aleem</b><small>Classroom · Guardians of Light · Reading circle</small></span></div>
+      <nav class="tabs-nav" aria-label="Sections"><button type="button" class="navb" id="cc-back">‹ Guardians of Light</button></nav>
+      <span class="push who"><span class="pill star-pill" data-stars>★ 0</span><span class="pill gold" data-level-pill>Level 1</span><span data-fullname></span></span>
+    </header>
+    <div class="flow-main hq-wide"><div id="cc-root"></div></div>
+  </section>
+
   <!-- The leaderboards, Levels 1 to 4 (src/lib/leaders.mjs) ─ -->
   <section class="screen flow" id="s-myquran" hidden aria-labelledby="mq-h">
     <header class="topbar">
@@ -1074,7 +1084,8 @@ const levels = [
     function startFriends() {
       friends?.stop(); friends = null;
       if (!me.token || isDemo()) return;
-      friends = mountFriends({ token: me.token, level: me.level || 1, onRace: (code) => { stopMedia(); stopSound(); trailHandoff(); location.href = siteUrl('play/trail/') + '?race=' + encodeURIComponent(code) + '&go=1'; } });
+      friends = mountFriends({ token: me.token, level: me.level || 1, onRace: (code) => { stopMedia(); stopSound(); trailHandoff(); location.href = siteUrl('play/trail/') + '?race=' + encodeURIComponent(code) + '&go=1'; },
+        onCircle: (code, key) => openCircleRoom(key ? { code, key, autoHost: true } : { code }) });
     }
     function busy(btn, on, label) { btn.disabled = on; btn.textContent = on ? 'Please wait…' : label; }
 
@@ -2765,10 +2776,31 @@ const levels = [
     function openGuardians() {
       if (locked()) { paywall('This quest'); return; }
       stopSound();
-      renderGuardiansHub($('gl-hub'), { level: me.level || 3, gl: glState(), onPlay: startGuardian });
+      renderGuardiansHub($('gl-hub'), { level: me.level || 3, gl: glState(), onPlay: startGuardian, onCircle: () => openCircleRoom() });
       renderDashboard();
       show('s-guardians');
     }
+    // the reading circle with friends: a halaqah, one ayah each (src/lib/circle/circle.mjs). code/key: straight into a
+    // circle (an invitation from a friend on the home, src/lib/friends/friends.mjs)
+    let circleView = null;
+    async function openCircleRoom(join = {}) {
+      if (locked()) { paywall('The reading circle'); return; }
+      stopMedia(); stopSound();
+      const { mountCircle } = await import('../lib/circle/circle.mjs');
+      circleView?.stop();
+      show('s-circle');
+      circleView = mountCircle($('cc-root'), {
+        name: me.name, level: me.level || 3, gender: me.gender, reciter: reciter(), localAsr: !!document.body.dataset.localAsr, ...join,
+        onExit: () => { circleView?.stop(); circleView = null; openGuardians(); },
+        // taking part: Noor Shards for the readings, and a Mastery Seal when the Sheikh found one well read (as in the levels)
+        onFinished: ({ read, good }) => {
+          if (!read) return;
+          const g = glState(); g.shards += 10; if (good) g.seals += 1; sqSave();
+          logGame({ token: me.token, game: { board: 'guardians', game: 'Guardians of Light', lesson: 'Reading circle', rounds: read, first: good, accuracy: '', score: '', practise: '', known: '', minutes: '' } });
+        },
+      });
+    }
+    $('cc-back').addEventListener('click', () => { circleView?.stop(); circleView = null; openGuardians(); });
     function glAward(id) { const g = glState(); if (g.badges.includes(id) || !GL_BADGES.some((b) => b.id === id)) return false; g.badges.push(id); sqSave(); return true; }
     // a reading for the adventure: the camera check, the set-up and the Mujawwadah classroom, then back to the level
     function glReadNow(s) {

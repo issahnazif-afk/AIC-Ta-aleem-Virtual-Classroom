@@ -1,6 +1,7 @@
 // Ta'aleem rooms: a small Worker of its own, so it can be deployed without the site's files:
 //   the Twin Doors online rooms (cloudflare/pairs-room.js),
 //   the Noor Trail race rooms (cloudflare/trail-room.js),
+//   the Guardians of Light reading circles (cloudflare/circle-room.js),
 //   who is online and set messages between children (cloudflare/friends-hub.js). Its secret CLASSLOG_URL is the class
 //   log web app address: npx wrangler secret put CLASSLOG_URL -c cloudflare/rooms.wrangler.jsonc
 // Deploy: npx wrangler deploy -c cloudflare/rooms.wrangler.jsonc
@@ -8,7 +9,8 @@
 import { PairsRoom, pairsApi } from './pairs-room.js';
 import { TrailRoom, trailApi } from './trail-room.js';
 import { FriendsHub, friendsApi } from './friends-hub.js';
-export { PairsRoom, TrailRoom, FriendsHub };
+import { CircleRoom, circleApi } from './circle-room.js';
+export { PairsRoom, TrailRoom, FriendsHub, CircleRoom };
 
 const ORIGINS = ['https://taaleem.ca', 'https://www.taaleem.ca', 'https://taaleem.issahnazif.workers.dev'];
 // the site's own addresses, and a developer's own computer (local testing)
@@ -28,6 +30,9 @@ export default {
     }
     if (url.pathname.startsWith('/api/trail/')) {
       try { return await trailApi(request, env, url, json, allowed); } catch { return json(request, { error: 'Something went wrong. Please try again.' }, 500); }
+    }
+    if (url.pathname.startsWith('/api/circle/')) {
+      try { return await circleApi(request, env, url, json, allowed); } catch { return json(request, { error: 'Something went wrong. Please try again.' }, 500); }
     }
     if (url.pathname.startsWith('/api/friends/')) {
       try { return await friendsApi(request, env, url, json, allowed); } catch { return json(request, { error: 'Something went wrong. Please try again.' }, 500); }

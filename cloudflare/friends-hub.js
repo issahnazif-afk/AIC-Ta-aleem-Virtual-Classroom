@@ -5,10 +5,10 @@
 // approved. A child sees, and can message, only:
 //   - classmates in a real class (never the shared "Home · Level n" classes, whose children do not know each other),
 //   - friends both families approved on the Family page.
-// Messages are only the set phrases below, tapped, never typed; an invitation can carry a Noor Trail race room code.
+// Messages are only the set phrases below, tapped, never typed; an invitation can carry a Noor Trail race or a reading circle room code.
 // Nothing is kept: a message that finds nobody online is simply dropped. At most one message every 2 seconds from a
 // child, and the same friend at most every 3 seconds, so no one can be flooded. A parent can turn all of it off.
-const PHRASES = ['salam', 'wasalam', 'mashaallah', 'jazak', 'race', 'learn', 'star', 'miss', 'bye', 'yes', 'later'];
+const PHRASES = ['salam', 'wasalam', 'mashaallah', 'jazak', 'race', 'circle', 'learn', 'star', 'miss', 'bye', 'yes', 'later'];
 const DOING = ['home', 'quran', 'alifba', 'trail', 'pairs', 'garden', 'lanterns', 'guardians', 'seerah', 'stories', 'games'];
 const enc = new TextEncoder();
 const hex = (buf) => Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
@@ -72,8 +72,9 @@ export class FriendsHub {
     if (m.t === 'say') {
       if (!PHRASES.includes(m.m) || now - a.last < 2000) return;
       if (now - (a.pair[m.to] ?? 0) < 3000) return;
-      const room = m.m === 'race' && /^[A-Z]{4}-\d{2}$/.test(String(m.room || '')) ? m.room : null;
-      if (m.m === 'race' && !room) return;
+      const invite = m.m === 'race' || m.m === 'circle';
+      const room = invite && /^[A-Z]{4}-\d{2}$/.test(String(m.room || '')) ? m.room : null;
+      if (invite && !room) return;
       let sent = false;
       const out = JSON.stringify({ t: 'msg', from: a.pid, name: a.name, m: m.m, room, at: now });
       for (const { ws: w, a: b } of this.people()) {

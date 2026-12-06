@@ -3,7 +3,8 @@
 // cloudflare/friends-hub.js on the Ta'aleem rooms Worker; it checks the child's own sign-in with the class log.
 // "Race me in Noor Trail!" opens a race room (src/lib/runner/race.mjs) and sends its code; the friend taps
 // "Join the race". Young readers (Levels 1 and 2) hear every message read aloud by the device's own voice.
-//   mountFriends({ token, level, onRace(code, host) }) → { visible(on), stop() }
+//   mountFriends({ token, level, onRace(code, host), onCircle(code, key) }) → { visible(on), stop() }
+// "Read with me in Guardians of Light!" opens a reading circle (src/lib/circle/circle.mjs) the same way.
 import { apiBase } from '../pairs/online.mjs';
 import { openRace } from '../runner/race-room.mjs';
 
@@ -13,6 +14,7 @@ export const PHRASES = {
   mashaallah: { text: 'MashaAllah!', ar: 'مَا شَاءَ ٱللَّٰهُ', icon: 'spark' },
   jazak: { text: 'JazakAllahu khayran!', ar: 'جَزَاكَ ٱللَّٰهُ خَيْرًا', icon: 'heart' },
   race: { text: 'Race me in Noor Trail!', icon: 'flag' },
+  circle: { text: 'Read with me in Guardians of Light!', icon: 'book' },
   learn: { text: "Let's learn together!", icon: 'book' },
   star: { text: 'You are a star!', icon: 'star' },
   miss: { text: 'I miss you!', icon: 'heart' },
@@ -21,7 +23,7 @@ export const PHRASES = {
   later: { text: 'Not now, maybe later.', icon: 'clock' },
 };
 // what to tap after a message arrives
-const REPLIES = { salam: ['wasalam'], wasalam: ['mashaallah', 'learn'], mashaallah: ['jazak'], jazak: ['star'], star: ['jazak'], learn: ['yes', 'later'], miss: ['miss', 'race'], bye: ['bye'], race: ['later'], yes: ['star'], later: ['bye'] };
+const REPLIES = { circle: ['later'], salam: ['wasalam'], wasalam: ['mashaallah', 'learn'], mashaallah: ['jazak'], jazak: ['star'], star: ['jazak'], learn: ['yes', 'later'], miss: ['miss', 'race'], bye: ['bye'], race: ['later'], yes: ['star'], later: ['bye'] };
 const ICONS = {
   wave: '<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5V4.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v4.5a7 7 0 0 1-7 7h-.6a6 6 0 0 1-4.6-2.2L4.6 15a1.6 1.6 0 0 1 2.4-2.1L8 14"/>',
   spark: '<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
@@ -67,8 +69,9 @@ const CSS = `
 .fr-p { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px solid var(--line, #E3DDCD); background: var(--surface, #fff); border-radius: var(--r-surface, 14px); padding: 12px 8px; font: 700 14.5px var(--font-ui, system-ui); color: inherit; cursor: pointer; text-align: center; }
 .fr-p .fr-ic { width: 30px; height: 30px; color: var(--forest, #173D32); }
 .fr-p small { font: 400 16px var(--font-ar-ui, serif); color: var(--muted, #5C625B); direction: rtl; }
-.fr-p.fr-race { grid-column: 1 / -1; flex-direction: row; justify-content: center; background: var(--forest, #173D32); color: #fff; }
-.fr-p.fr-race .fr-ic { color: #fff; }
+.fr-p.fr-race, .fr-p.fr-circle { grid-column: 1 / -1; flex-direction: row; justify-content: center; background: var(--forest, #173D32); color: #fff; }
+.fr-p.fr-race .fr-ic, .fr-p.fr-circle .fr-ic { color: #fff; }
+.fr-p.fr-circle { background: var(--gold-text, #7A6232); }
 .fr-p:disabled { opacity: .5; cursor: default; }
 .fr-young .fr-p { font-size: 16px; padding: 14px 8px; }
 .fr-sent { min-height: 1.4em; margin: 10px 0 0; font-weight: 700; color: var(--forest, #173D32); }
@@ -84,7 +87,7 @@ const CSS = `
 .fr-toast .fr-acts .fr-go { background: var(--forest, #173D32); color: #fff; border-color: transparent; }
 `;
 
-export function mountFriends({ token, level = 1, onRace }) {
+export function mountFriends({ token, level = 1, onRace, onCircle }) {
   const young = level <= 2;
   if (!document.getElementById('fr-css')) { const st = el('style'); st.id = 'fr-css'; st.textContent = CSS; document.head.append(st); }
   const wrap = el('div', young ? 'fr-young' : ''); document.body.append(wrap);
@@ -166,9 +169,9 @@ export function mountFriends({ token, level = 1, onRace }) {
       card.append(el('p', 'fr-note', here ? `Tap a message to send it to ${p.name}.` : `${p.name} has gone away for now.`));
       const grid = el('div', 'fr-phr');
       // the race first (a full row), then the rest in pairs
-      for (const id of ['race', 'salam', 'mashaallah', 'jazak', 'learn', 'star', 'miss', 'bye']) {
+      for (const id of [...(onCircle && level >= 2 ? ['circle'] : []), 'race', 'salam', 'mashaallah', 'jazak', 'learn', 'star', 'miss', 'bye']) {
         const ph = PHRASES[id];
-        const b = el('button', 'fr-p' + (id === 'race' ? ' fr-race' : '')); b.type = 'button'; b.disabled = !here;
+        const b = el('button', 'fr-p' + (id === 'race' ? ' fr-race' : id === 'circle' ? ' fr-circle' : '')); b.type = 'button'; b.disabled = !here;
         b.innerHTML = svg(ph.icon); b.append(el('span', null, ph.text)); if (ph.ar) b.append(el('small', null, ph.ar));
         b.onmouseenter = () => say(ph.text);
         b.onclick = () => sendTo(p, id);
@@ -181,6 +184,17 @@ export function mountFriends({ token, level = 1, onRace }) {
   }
 
   async function sendTo(p, id) {
+    if (id === 'circle') {
+      if (sentNote) sentNote.textContent = 'Opening a reading circle…';
+      try {
+        const { openCircle } = await import('../circle/circle.mjs');
+        const r = await openCircle();
+        sayTo(p.id, 'circle', r.code);
+        close();
+        setTimeout(() => onCircle?.(r.code, r.hostKey), Math.max(300, lastSay - Date.now() + 300));
+      } catch { if (sentNote) sentNote.textContent = 'The circle could not be opened. Please try again.'; }
+      return;
+    }
     if (id === 'race') {
       if (sentNote) sentNote.textContent = 'Opening a race…';
       try {
@@ -206,6 +220,10 @@ export function mountFriends({ token, level = 1, onRace }) {
     const gone = () => t.remove();
     if (m.m === 'race' && m.room) {
       const go = el('button', 'fr-go', 'Join the race'); go.type = 'button'; go.onclick = () => { gone(); onRace?.(m.room, false); };
+      acts.append(go);
+    }
+    if (m.m === 'circle' && m.room) {
+      const go = el('button', 'fr-go', 'Join the circle'); go.type = 'button'; go.onclick = () => { gone(); onCircle?.(m.room, null); };
       acts.append(go);
     }
     for (const r of REPLIES[m.m] ?? []) {
