@@ -169,6 +169,26 @@ body.has-qbar.has-player { padding-bottom: calc(var(--qbar-h) + 84px + env(safe-
 .mp .mp-flow { font-size: var(--mfs); line-height: 2.15; text-align: justify; text-align-last: center; direction: rtl; }
 .mp.mp-flowpage .mp-lines { justify-content: flex-start; gap: .3em; }
 .mp .mk { font-family: 'KFGQPC Hafs', var(--font-quran); }
+/* the printed calligraphy (src/lib/qpc.mjs): each word drawn by its page's QPC font; V4 draws the tajweed colours itself */
+.mp.qpc .qg { font-family: var(--qf), 'KFGQPC Hafs', var(--font-quran); font-weight: normal; }
+.mp.qpc .mk.qg { font-family: var(--qf), 'KFGQPC Hafs', var(--font-quran); }
+.mp.qpc .qg-join { display: none !important; }
+/* Focus: one ayah at a time (src/lib/mushaf.mjs focusPaper) */
+.mp.mp-focus .mp-ay, .mp.mp-focus .mp-banner, .mp.mp-focus .mp-bism { display: none; }
+.mp.mp-focus .mp-ay.on { display: block; text-align: center; text-align-last: center; line-height: 2.1; }
+.mp.mp-focus .mp-banner.on, .mp.mp-focus .mp-bism.on { display: flex; justify-content: center; }
+.mp.mp-focus .mp-lines { justify-content: center !important; flex: 1 1 auto; }
+.mp.mp-focus .mp-ay.on .w { padding: 0 .08em; }
+.mp.qpc4 .qg { font-palette: var(--qpal); }
+.mp.qpc4 .qg.hidden, .mp.qpc4 .mk.hidden { font-palette: var(--qclear); }
+/* words outside the passage are hidden in a session, and shown faintly with "context" (the colour font ignores color) */
+.mp.qpc4 .qg.out, .mp.qpc4 .mk.out { font-palette: var(--qclear); }
+.paper.context.qpc4 .qg.out, .paper.context.qpc4 .mk.out { font-palette: var(--qpal); opacity: .4; }
+/* how a word was read, on the tajweed page: a tint behind the word, as its colours are the tajweed's */
+.mp.qpc4 .qg.weak, .mp.qpc4 .qg.missed { background: rgba(200, 40, 40, .16); border-radius: .12em; }
+.mp.qpc4 .qg.helped { background: rgba(214, 150, 20, .22); border-radius: .12em; }
+.mp.qpc .mp-banner { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg fill='none' stroke='%2314284B' stroke-opacity='.16' stroke-width='1'%3E%3Cpath d='M13 2l3.2 7.8L24 13l-7.8 3.2L13 24l-3.2-7.8L2 13l7.8-3.2z'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E"); background-size: .9em .9em; background-position: center; }
+
 
 /* ── app mode: the phone app's focus views ───────────────────── */
 .appbar { display: none; }

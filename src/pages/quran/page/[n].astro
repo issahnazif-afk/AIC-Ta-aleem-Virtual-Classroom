@@ -76,6 +76,7 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
     html[data-app] .mushaf-v2 .spread { padding: 8px 6px 12px; }
     html[data-app] .mushaf-v2 .paper { border-radius: 4px; box-shadow: none; }
     .mushaf-v2 .trbox { position: fixed; left: 10px; right: 10px; bottom: calc(108px + env(safe-area-inset-bottom, 0px)); z-index: 31; padding: 12px 14px; font-size: 15px; line-height: 1.55; max-height: 30vh; overflow-y: auto; }
+    #dock .trbox { position: static !important; padding: 6px 10px; max-height: 18vh; box-shadow: none; }   /* in the app: inside the controls, never over the page */
     body.focus .site-header, body.focus .site-footer, body.focus .mushaf-v2 .bar, body.focus .mushaf-v2 .hintline { display: none; }
     body.focus .mushaf-v2 .spread { min-height: 100vh; align-items: center; padding: 8px; }
     body.focus .mushaf-v2 .paper { max-height: calc(100vh - 16px); }
@@ -584,6 +585,7 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
     const dkTr = document.getElementById('dk-tr');
     const dkPlay = document.getElementById('dk-play');
     const trBox = document.getElementById('dk-trbox');
+    if (document.documentElement.dataset.app === '1') document.getElementById('dock')?.prepend(trBox);
     // Mistakes (how the Sheikh checks a recitation; "Recite this page" opens Recite here), Tajweed colours, Riwayah
     // (changed while listening, the recitation carries on from the same ayah in the new riwayah)
     const sheet = mistakesSheet({
@@ -697,11 +699,11 @@ const trOf = (s, a) => getSurah(s).ayahs[a - 1].tr[cfg.defaultTranslation] ?? ''
     // ── start ─────────────────────────────────────────────────
     (async () => {
       const k = new URLSearchParams(location.search).get('k');
-      // The first page is already in the HTML; redraw it only if it needs tajweed colours or the second page.
+      // The first page is already in the HTML (KFGQPC Hafs); it is drawn again at once in the printed calligraphy
+      // (the page's own QPC font, src/lib/qpc.mjs), and with tajweed colours or the second page if chosen.
       try { await document.fonts.load(`40px "KFGQPC Hafs"`); } catch {}   // measure the lines in the Qur'an font, not a fallback
       document.fonts?.ready.then(() => fitAll(), () => {});
-      if (script() === 'tajweed' || riwayah() !== 'hafs' || spreading()) await render(n, 0);
-      else { fitAll(); afterRender(); }
+      await render(n, 0);
       if (k) {
         await select(k);
         // in the app, opening at your place should not cover the page with a panel

@@ -90,7 +90,7 @@ const juz = s.ayahs[0].juz;
         {meta.wbw && (
           <label class="control" style="min-height:44px"><input type="checkbox" id="wbw-toggle" style="width:18px;height:18px" /> Word by word</label>
         )}
-        <label class="control" style="min-height:44px"><input type="checkbox" id="tr-toggle" checked style="width:18px;height:18px" /> Show translation</label>
+        <label class="control" style="min-height:44px"><input type="checkbox" id="tr-toggle" style="width:18px;height:18px" /> Show translation</label>
       </section>
 
       <p class="card" id="rw-note" hidden style="margin:0;padding:12px 16px;font-size:14px">The text and the recitation follow the riwāyah you chose (Qunbul has no openly available recitation yet, so it is text only).</p>
@@ -116,7 +116,7 @@ const juz = s.ayahs[0].juz;
             <div class="quran" lang="ar">{qpc(ay.ar)} <span class="marker">﴿{arNum(ay.a)}﴾</span></div>
             <div class="wbw" hidden></div>
             {cfg.translations.map((t) => (
-              <p class="tr" lang={t.lang} dir={t.dir} data-tr={t.id} hidden={t.id !== cfg.defaultTranslation}>{ay.tr[t.id]}</p>
+              <p class="tr" lang={t.lang} dir={t.dir} data-tr={t.id} hidden>{ay.tr[t.id]}</p>
             ))}
           </div>
         </article>
@@ -179,7 +179,9 @@ const juz = s.ayahs[0].juz;
       });
     }
     if (trSel) { trSel.value = settings.translation; trSel.addEventListener('change', () => { settings.translation = trSel.value; applyTr(); }); }
-    showTr.addEventListener('change', applyTr);
+    // off unless the reader turns it on (the Arabic comes first); the choice is remembered on this device
+    try { showTr.checked = localStorage.getItem('ql-show-tr') === '1'; } catch {}
+    showTr.addEventListener('change', () => { try { localStorage.setItem('ql-show-tr', showTr.checked ? '1' : '0'); } catch {} applyTr(); });
     applyTr();
 
     // arabic size

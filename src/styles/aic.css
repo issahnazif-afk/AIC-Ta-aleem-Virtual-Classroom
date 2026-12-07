@@ -857,6 +857,7 @@ figure.mk figcaption { display: grid; gap: 4px; font-size: 14px; line-height: 1.
 .room-tools .seg button { border: 0; background: none; padding: 7px 11px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; min-height: 36px; }
 .room-tools .seg button sup { font-size: 9px; }
 .room-tools .seg button[aria-checked="true"] { background: var(--aic-green); color: #fff; }
+.room-tools .tj-btn[aria-pressed="true"] { background: var(--aic-green); color: #fff; border-color: var(--aic-green); }
 .room-tools .icon-btn { display: inline-flex; width: auto; height: auto; align-items: center; gap: 6px; padding: 7px 12px; min-height: 36px; font-size: 13.5px; }
 .room-tools .icon-btn svg { flex: none; }   /* (the icon was squeezed to nothing by the general 44px icon button) */
 .room-tools .icon-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }

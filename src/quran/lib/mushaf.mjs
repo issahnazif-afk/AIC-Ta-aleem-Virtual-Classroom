@@ -2,6 +2,7 @@
 // so every line breaks exactly where it does in the printed Madani mushaf.
 import { tokenize, qpc } from '../../lib/recite.mjs';
 import { classicFit } from '../../lib/mushaf-fit.mjs';
+import { qpcFor, qpcLines, qpcGlyph, qpcSpan, qpcPaper, qpcPalette } from '../../lib/qpc.mjs';
 
 const AR = '٠١٢٣٤٥٦٧٨٩';
 export const arNum = (n) => String(n).replace(/\d/g, (d) => AR[d]);
@@ -15,19 +16,23 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export async function buildPaper(p, opts) {
   const { getJson, pad, items = new Map(), wordSpan, markerSpan, script = 'plain', riwayah = 'hafs' } = opts;
   const layout = await getJson(`layout/${pad(p)}.json`);
+  // the printed calligraphy (src/lib/qpc.mjs): each word drawn by the page's own font; tajweed colours by its V4 font
+  const flowing = riwayah !== 'hafs';
+  const Q = await qpcFor(p, { tajweed: script === 'tajweed', riwayah, next: flowing });
   const nums = new Set();
   for (const l of layout.lines) { if (l.t === 'a') for (const w of l.w) nums.add(w[0]); else nums.add(l.s); }
   const suras = new Map();
   await Promise.all([...nums].map(async (s) => suras.set(s, await getJson(`surah/${pad(s)}.json`))));
   // tajweed colours, one HTML snippet per word (built from Quran Foundation data)
   const tj = new Map();
-  if (script === 'tajweed') {
+  if (script === 'tajweed' && !Q) {
     await Promise.all([...nums].map(async (s) => { try { tj.set(s, await getJson(`tajweed/${pad(s)}.json`)); } catch {} }));
   }
-  const paint = (span, s, a, wi) => {
+  const paint = (span, s, a, wi, g) => {
     span.dataset.k = `${s}:${a}`;
     span.dataset.w = wi;   // the word's place in the āyah, for the word-by-word highlight ('ql:word')
     const h = tj.get(s)?.[a]?.[wi];
+    if (Q) return qpcSpan(span, Q, g);
     if (h) { span.innerHTML = h; span.classList.add('tj'); }
     return span;
   };
@@ -47,7 +52,7 @@ export async function buildPaper(p, opts) {
   head.append(el('span', null, onPage.map((s) => suras.get(s).ar).join(' · ')), el('span', null, `الجزء ${arNum(layout.juz)}`));
   const box = el('div', 'mp-lines');
 
-  for (const l of layout.lines) {
+  for (const l of qpcLines(layout.lines, Q)) {
     if (l.t === 's') { box.append(el('div', 'mp-line mp-banner', `سورة ${suras.get(l.s).ar}`)); continue; }
     if (l.t === 'b') {
       const line = el('div', 'mp-line mp-bism c');
@@ -58,21 +63,22 @@ export async function buildPaper(p, opts) {
       continue;
     }
     const line = el('div', 'mp-line' + (l.c ? ' c' : ''));
-    l.w.forEach(([s, a, wi], k) => {
+    l.w.forEach(([s, a, wi, g], k) => {
       if (k) line.append(' ');
       const it = items.get(`${s}:${a}`);
       if (wi === -1) {
         const mk = it && markerSpan ? markerSpan(it, a) : el('span', 'mk' + (items.size ? ' out' : ''), `﴿${arNum(a)}﴾`);
         mk.dataset.k = `${s}:${a}`;
+        qpcSpan(mk, Q, g);
         line.append(mk);
       }
-      else if (it && wordSpan) line.append(paint(wordSpan(it.words[wi]), s, a, wi));
-      else line.append(paint(el('span', items.size ? 'out' : '', outWords(s, a)[wi].display), s, a, wi));
+      else if (it && wordSpan) line.append(paint(wordSpan(it.words[wi]), s, a, wi, g));
+      else line.append(paint(el('span', items.size ? 'out' : '', outWords(s, a)[wi].display), s, a, wi, g));
     });
     box.append(line);
   }
   paper.append(head, box, el('div', 'mp-folio', arNum(p)));
-  return paper;
+  return qpcPaper(paper, Q);
 }
 
 async function buildFlowPaper(p, layout, suras, { getJson, pad, items = new Map(), wordSpan, markerSpan, riwayah }) {
@@ -122,6 +128,7 @@ async function buildFlowPaper(p, layout, suras, { getJson, pad, items = new Map(
 const MIN_LINE = 0.8;   // a wide line is never set smaller than this share of the page's size
 export async function fitPaper(paper) {
   if (!paper?.isConnected) return;
+  qpcPalette(paper);
   try { await document.fonts.load('24px "KFGQPC Hafs"'); } catch {}
   const box = paper.querySelector('.mp-lines');
   if (!box) return;

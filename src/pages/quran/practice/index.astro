@@ -189,7 +189,7 @@ const meta = getMeta();
       </div>
       <div class="checks">
         <label><input type="checkbox" id="p-bism" checked /> Recite the Bismillah at the start of a surah</label>
-        <label><input type="checkbox" id="p-tr" checked /> Show the translation of each ayah when it is done</label>
+        <label><input type="checkbox" id="p-tr" /> Show the translation of each ayah when it is done</label>
         <label><input type="checkbox" id="p-outline" /> Show faint lines where words go</label>
         <label><input type="checkbox" id="p-context" /> Show ayahs outside my range faintly</label>
       </div>
@@ -1201,6 +1201,8 @@ const meta = getMeta();
     // are shown, are in the settings sheet (opened by itself each time the page opens). Following a recitation from any ayah
     // needs the microphone at once, so that one waits for "Get started".
     if (sheet) {
+      // the translation (if chosen) sits in the controls below the page, never over the ayahs being recited
+      $('toolbar').prepend($('tr-panel'));
       fullPage({ stage: $('stage'), bottoms: ['#toolbar'] });
       trayPills($('r-pills'), { sheet });
       if (mode === 'follow') sheet.open();

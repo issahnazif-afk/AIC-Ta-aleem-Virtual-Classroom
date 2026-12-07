@@ -299,10 +299,12 @@ const levels = [
       <span class="timer" id="c-timer">00:00</span>
       <div class="room-tools" role="group" aria-label="View">
         <div class="seg" role="radiogroup" aria-label="Text size" id="c-size">
+          <button type="button" role="radio" data-size="focus" aria-checked="false" title="One ayah at a time, large">Focus</button>
           <button type="button" role="radio" data-size="page" aria-checked="true" title="The printed page (15 lines)">Page</button>
           <button type="button" role="radio" data-size="large" aria-checked="false" title="Large text">A<sup>+</sup></button>
           <button type="button" role="radio" data-size="xl" aria-checked="false" title="Extra large text">A<sup>++</sup></button>
         </div>
+        <button class="btn tj-btn" type="button" id="c-tj" aria-pressed="false" title="Tajweed colours">Tajweed</button>
         <button class="btn icon-btn" type="button" id="c-notes" aria-pressed="false" title="Sheikh's notes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 9h6M9 13h6M9 17h3"></path></svg><span>Notes <b id="c-notes-n"></b></span></button>
         <button class="btn icon-btn" type="button" id="c-full" aria-pressed="false" title="Full screen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg><span>Full screen</span></button>
       </div>
@@ -1399,6 +1401,7 @@ const levels = [
       sessionStart = Date.now(); clearInterval(timerT); timerT = setInterval(tickTimer, 1000); tickTimer();
 
       const tjChecks = me.level >= 3 && !$('su-tajweed').hidden ? tjPick?.checks() : null;
+      showSize();   // Focus or Page, now that the child's level is known
       engine = createEngine({
         stage: $('stage'), SR, level: choice.level, reciter: $('su-voice').value, gender: me.gender, young: (me.level || 1) <= 2, listener: ['sheikh', 'none'].includes(choice.listener) ? choice.listener : 'base',
         tajweed: tjChecks ? { checks: tjChecks, young: me.level < 4 } : null,
@@ -1412,7 +1415,8 @@ const levels = [
             $('c-dots').hidden = mode !== 'hifz';
           },
           page: (p) => { $('c-sub').textContent = `${$('su-sum').textContent.split(' · ').slice(2).join(' · ')} · page ${p}${asr === 'qaaf-track' ? ' · Qāf tracker' : asr === 'qaaf' ? ' · Qāf speech model' : asr === 'on-device' ? ' · on-device listening' : ''}`; },
-          textSize: () => textSize,
+          textSize: () => sizeNow(),
+          script: () => (tajweedOn ? 'tajweed' : 'plain'),
           finished: (res) => endSession(res),
         },
       });
@@ -1436,11 +1440,17 @@ const levels = [
       }
     }
     // ── the room's view: text size, the Sheikh's notes, full screen ──
-    let textSize = store.get('textSize') ?? 'page';
-    const showSize = () => document.querySelectorAll('#c-size [data-size]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.size === textSize)));
+    // Focus (one ayah at a time) is where Levels 1–2 start; the page for everyone else
+    // (decided when a session starts, once the child's level is known, unless they chose one before)
+    let textSize = store.get('textSize') ?? null;
+    const sizeNow = () => textSize ?? ((me.level || 3) <= 2 ? 'focus' : 'page');
+    let tajweedOn = store.get('tajweedPage') ?? false;
+    $('c-tj').setAttribute('aria-pressed', String(tajweedOn));
+    $('c-tj').addEventListener('click', () => { tajweedOn = !tajweedOn; store.set('tajweedPage', tajweedOn); $('c-tj').setAttribute('aria-pressed', String(tajweedOn)); engine?.relayout(); });
+    const showSize = () => document.querySelectorAll('#c-size [data-size]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.size === sizeNow())));
     showSize();
     $('c-size').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-size]'); if (!b || b.dataset.size === textSize) return;
+      const b = e.target.closest('[data-size]'); if (!b || b.dataset.size === sizeNow()) return;
       textSize = b.dataset.size; store.set('textSize', textSize); showSize(); engine?.relayout();
     });
     $('c-notes').addEventListener('click', () => {

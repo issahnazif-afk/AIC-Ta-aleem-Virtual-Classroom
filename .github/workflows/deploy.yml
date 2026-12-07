@@ -93,6 +93,13 @@ jobs:
         with:
           path: public/audio/narration
           key: narration3-${{ hashFiles('scripts/voice/narration.json', 'scripts/voice/make_narration.py', 'scripts/voice/kokoro_direct.py', 'public/audio/cast/grandpa/**') }}
+      # The mushaf page fonts (King Fahd Complex QPC V2 and V4 tajweed, 2 × 604 small files, scripts/quran/qpc.mjs):
+      # downloaded once and kept here, so later deploys do not fetch them again.
+      - name: Restore the mushaf page fonts
+        uses: actions/cache@v4
+        with:
+          path: .cache/qpc
+          key: qpc-fonts-v1
       - name: Build data and site
         env:
           # Settings → Secrets and variables → Actions → Variables → CLASS_LOG_URL

@@ -119,14 +119,19 @@ export function mountHalaqah(root, opts = {}) {
   const bar = el('div', 'hq-bar');
   const title = el('b', 'hq-title'), step = el('span', 'hq-step'), clock = el('span', 'hq-clock', '00:00');
   const size = el('div', 'hq-size'); size.setAttribute('role', 'radiogroup'); size.setAttribute('aria-label', 'Text size');
-  let textSize = store.get('hq-size', 'page');   // Madani Classic, the whole page, for every level; A+ and A++ are the reader's choice
-  [['page', 'Page'], ['large', 'A+'], ['xl', 'A++']].forEach(([id, t]) => {
+  // Focus: one ayah at a time, large (Levels 1–2 start here); Page: Madani Classic, the whole page; A+ and A++ larger flowing text
+  let textSize = store.get('hq-size', young ? 'focus' : 'page');
+  [['focus', 'Focus'], ['page', 'Page'], ['large', 'A+'], ['xl', 'A++']].forEach(([id, t]) => {
     const b = btn('hq-size-b', t); b.setAttribute('role', 'radio'); b.dataset.size = id; b.setAttribute('aria-checked', String(id === textSize));
     b.addEventListener('click', () => { textSize = id; store.set('hq-size', id); size.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.size === id))); engine?.relayout(); });
     size.append(b);
   });
+  // tajweed colours drawn by the mushaf font (src/lib/qpc.mjs)
+  let tajweedOn = store.get('hq-tajweed', false);
+  const tjBtn = btn('hq-size-b hq-tj', 'Tajweed'); tjBtn.setAttribute('aria-pressed', String(tajweedOn)); tjBtn.title = 'Tajweed colours';
+  tjBtn.addEventListener('click', () => { tajweedOn = !tajweedOn; store.set('hq-tajweed', tajweedOn); tjBtn.setAttribute('aria-pressed', String(tajweedOn)); engine?.relayout(); });
   const end = btn('hq-end', 'End');
-  bar.append(title, step, size, clock, end);
+  bar.append(title, step, size, tjBtn, clock, end);
   const side = el('aside', 'hq-side');
   const sheikhBox = el('div', 'hq-sheikh'); sheikhBox.dataset.state = 'idle';
   const avatar = sheikhAvatar();
@@ -166,6 +171,7 @@ export function mountHalaqah(root, opts = {}) {
       room.dataset.step = st.kind;
     },
     textSize: () => textSize,
+    script: () => (tajweedOn ? 'tajweed' : 'plain'),
     finished: (res) => done(res),
   };
 

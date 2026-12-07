@@ -406,7 +406,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   function makePaper(p) {
     const map = new Map(items.map((it) => [it.key, it]));
     const size = sizeNow();
-    return buildPaper(p, { getJson, pad, items: map, wordSpan, markerSpan, script: 'plain', layout: size === 'page' ? 'fixed' : 'flow' }).then((paper) => {
+    return buildPaper(p, { getJson, pad, items: map, wordSpan, markerSpan, script: ui.script?.() ?? 'plain', layout: size === 'page' ? 'fixed' : 'flow' }).then((paper) => {
       paper.classList.add(shown() ? 'context' : 'outlines', size === 'page' ? 'mp-fixed' : 'mp-big');
       if (size !== 'page') paper.dataset.size = size;
       return paper;
