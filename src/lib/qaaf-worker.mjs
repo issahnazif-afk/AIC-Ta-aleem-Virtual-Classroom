@@ -98,16 +98,16 @@ async function look() {
     // Is the reader speaking? The model hears letters in the new frames (two or more), or the new audio is clearly
     // louder than the room. The page uses it to tell a reader who is reciting (even where the words cannot be
     // followed: a young voice, a noisy room) from one who has stopped, so the Sheikh does not step in while they recite.
-    let voice = false;
+    let voice = false, level = -1;
     { let lett = 0; for (let k = Math.max(a, emitted + 1); k <= b; k++) if (lp[(k - first) * C + vocab.blank] < -0.7) lett++;
       const tail = audio.subarray(Math.max(0, audio.length - (total - prevRun))); let e = 0; for (let i = 0; i < tail.length; i++) e += tail[i] * tail[i];
       const rms = tail.length ? Math.sqrt(e / tail.length) : 0, loud = rms > Math.max(0.012, floor * 3);
       if (!loud) floor = 0.9 * floor + 0.1 * rms;
-      voice = lett >= 2 || loud; }
+      voice = lett >= 2 || loud; level = tail.length ? rms : -1; }
     if (b >= a && running) { tracker.write(a, lp.subarray((a - first) * C, (b - first + 1) * C), b - a + 1); emitted = Math.max(emitted, b); }
     const ms = performance.now() - t0;
     hop = Math.min(SR * 0.4, Math.max(SR * 0.12, ms * 1.3 * 16));     // keep up on slower devices
-    if (running) { const u = tracker.update(); postMessage({ type: 'track', gen, pos: u.pos, word: u.word, frac: u.frac, events: u.events, filler: !!u.inFiller, back: !!u.back, wrong: !!u.wrong, ms, voice }); }
+    if (running) { const u = tracker.update(); postMessage({ type: 'track', gen, pos: u.pos, word: u.word, frac: u.frac, events: u.events, filler: !!u.inFiller, back: !!u.back, wrong: !!u.wrong, ms, voice, rms: level }); }
   } catch (e) {
     postMessage({ type: 'error', message: String(e?.message ?? e) });
   } finally { busy = false; }

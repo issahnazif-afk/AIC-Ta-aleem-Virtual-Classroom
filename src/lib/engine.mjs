@@ -954,6 +954,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
       if (phrasesRefused(e)) return;   // biasing not supported here: the restart below carries on without it
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { listening = false; ui.mic?.(false); status('Microphone access is blocked. Allow the microphone for this site in the browser settings.', 'bad'); }
       else if (e.error === 'network') status('The speech service could not be reached. Check your internet connection.', 'bad');
+      else if (e.error === 'audio-capture') status('The microphone is not sending any sound. Check it is not muted, and close other apps that use it.', 'bad');
     };
     // Chrome ends a session every so often: restart at once, re-aimed at the words now expected,
     // and retry straight away if the browser was not quite ready (so no recitation is lost)

@@ -68,6 +68,33 @@ function markReciting(r, on) {
   else delete document.documentElement.dataset.reciting;
 }
 
+// One microphone for the whole visit. The pages stop listening each time the Sheikh speaks and start again after;
+// asking the phone for the microphone every time made it flicker on and off, and some phones (Samsung, other Android)
+// were slow to give it back or gave a silent one. So it is opened once and kept while the reader is in a session,
+// and let go after a quiet spell (20 s with no listening) or when the page is hidden.
+const mic = { stream: null, ctx: null, src: null, node: null, proc: null, release: null };
+const micAlive = () => !!(mic.stream?.active && mic.stream.getAudioTracks().some((t) => t.readyState === 'live') && mic.ctx && mic.ctx.state !== 'closed');
+function releaseMic() {
+  clearTimeout(mic.release);
+  try { mic.node?.disconnect(); mic.proc?.disconnect(); mic.src?.disconnect(); } catch {}
+  mic.stream?.getTracks().forEach((t) => t.stop());
+  mic.ctx?.close().catch(() => {});
+  Object.assign(mic, { stream: null, ctx: null, src: null, node: null, proc: null, release: null });
+}
+function scheduleRelease() { clearTimeout(mic.release); mic.release = setTimeout(() => { if (!current?.running) releaseMic(); }, 20000); }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && !current?.running) releaseMic(); });
+// The raw voice (noise suppression and echo cancellation smear recitation; automatic gain helps quiet readers). Some
+// phones refuse those settings, or the microphone is still held for a moment by the speech service or the last
+// session: wait half a second and ask again with the phone's own settings.
+async function openStream() {
+  try { return await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); }
+  catch (e) {
+    if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') throw e;
+    await new Promise((r) => setTimeout(r, 500));
+    return navigator.mediaDevices.getUserMedia({ audio: true });
+  }
+}
+
 export class TrackRecognition {
   get running() { return !!this._running; }
   set running(v) { this._running = !!v; markReciting(this, !!v); }
@@ -83,12 +110,13 @@ export class TrackRecognition {
   // tap, and by the time the model has loaded and the microphone was allowed, the tap was long gone (the context
   // then stayed paused and heard nothing). Paused again until the tracker needs it.
   prepareAudio() {
+    if (micAlive()) { this.ctx = mic.ctx; if (mic.ctx.state !== 'running') mic.ctx.resume?.().catch(() => {}); return; }
     if (this.ctx && this.ctx.state !== 'closed') return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { this.ctx = appleWebKit() ? new AC() : new AC({ sampleRate: 16000 }); } catch { this.ctx = new AC(); }
     const c = this.ctx;
-    c.resume?.().then(() => { if (!this.stream && c === this.ctx && c.state === 'running') c.suspend().catch(() => {}); }, () => {});
+    c.resume?.().then(() => { if (!this.stream && !mic.stream && c === this.ctx && c.state === 'running') c.suspend().catch(() => {}); }, () => {});
   }
 
   async start() {
@@ -101,7 +129,9 @@ export class TrackRecognition {
     // The same while the model is still loading (the first visit downloads it): the browser listens meanwhile, so
     // nothing the reader says is lost, and the tracker takes over the moment it is ready.
     const S = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (S && (!this.getExpected().length || !loaded)) {
+    // (not on Android while the model loads: the browser's recogniser there beeps and restarts every few seconds and
+    // holds the microphone, so the hand-over to the tracker could find it busy; the tracker starts as soon as it is ready)
+    if (S && (!this.getExpected().length || (!loaded && !/Android/i.test(navigator.userAgent)))) {
       this.locate();
       if (!loaded && !failed) getWorker().then(() => this.handoff(), () => {});
       return;
@@ -161,44 +191,56 @@ export class TrackRecognition {
       if (window.SpeechRecognition || window.webkitSpeechRecognition) { this.locate(); return; }
       this.running = false; this.onerror?.({ error: 'network', message: String(e) }); this.onend?.(); return;
     }
-    try {
-      // the raw voice: noise suppression and echo cancellation smear recitation; automatic gain helps quiet readers
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
-    } catch { this.running = false; this.onerror?.({ error: 'not-allowed' }); this.onend?.(); return; }
-    if (!this.running) { this.stream.getTracks().forEach((t) => t.stop()); return; }
-    // the microphone taken away (the phone locked, a call, another app): end, so the page starts listening again
-    this.stream.getAudioTracks().forEach((t) => { t.onended = () => { if (this.running) this.stop(); }; });
-    const AC = window.AudioContext || window.webkitAudioContext;
-    this.prepareAudio();
-    if (this.ctx.state !== 'running') { try { await this.ctx.resume(); } catch {} }
-    this.ctx.onstatechange = () => { if (this.running && this.ctx && /suspended|interrupted/.test(this.ctx.state)) this.ctx.resume().catch(() => {}); };
-    let src;
-    try { src = this.ctx.createMediaStreamSource(this.stream); }
-    catch {
-      // Firefox will not mix a 16 kHz context with a 48 kHz microphone: use the microphone's own rate (the worker resamples)
-      this.ctx.close().catch(() => {}); this.ctx = new AC(); src = this.ctx.createMediaStreamSource(this.stream);
+    if (!micAlive()) {
+      releaseMic();
+      try { mic.stream = await openStream(); }
+      catch { this.running = false; this.onerror?.({ error: 'not-allowed' }); this.onend?.(); return; }
+      if (!this.running) { mic.stream.getTracks().forEach((t) => t.stop()); mic.stream = null; return; }
+      // the microphone taken away (the phone locked, a call, another app): end, so the page starts listening again
+      mic.stream.getAudioTracks().forEach((t) => { t.onended = () => { const c = current; releaseMic(); if (c?.running) c.stop(); }; });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.prepareAudio();
+      let ctx = this.ctx, src;
+      try { src = ctx.createMediaStreamSource(mic.stream); }
+      catch {
+        // Firefox (and some older Android browsers) will not mix a 16 kHz context with a 48 kHz microphone: use the
+        // microphone's own rate (the worker resamples). Started at once: a context made outside a tap starts paused.
+        ctx.close().catch(() => {}); ctx = this.ctx = new AC(); src = ctx.createMediaStreamSource(mic.stream);
+      }
+      mic.ctx = ctx; mic.src = src;
+      if (ctx.state !== 'running') { try { await ctx.resume(); } catch {} }
+      ctx.onstatechange = () => { if (mic.ctx === ctx && current?.running && /suspended|interrupted/.test(ctx.state)) ctx.resume().catch(() => {}); };
+      if (!this.running) { scheduleRelease(); return; }
+      try {
+        const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
+        await ctx.audioWorklet.addModule(url);
+        mic.node = new AudioWorkletNode(ctx, 'qaaf-mic');
+        const ch = new MessageChannel();
+        mic.node.port.postMessage(ch.port1, [ch.port1]);
+        w.postMessage({ type: 'mic', port: ch.port2, rate: ctx.sampleRate }, [ch.port2]);
+        src.connect(mic.node);
+        // the node must be pulled to run; a muted gain keeps it silent
+        const mute = ctx.createGain(); mute.gain.value = 0; mic.node.connect(mute).connect(ctx.destination);
+      } catch {
+        // older browsers: a ScriptProcessor on the page's thread, still decoded in the worker
+        mic.proc = ctx.createScriptProcessor(2048, 1, 1);
+        const rate = ctx.sampleRate;
+        mic.proc.onaudioprocess = (e) => { if (current?.running) w.postMessage({ type: 'audio', data: e.inputBuffer.getChannelData(0).slice(), rate }); };
+        src.connect(mic.proc); mic.proc.connect(ctx.destination);
+      }
+    } else {
+      // the same microphone as a moment ago (the Sheikh spoke in between): no new request to the phone, so it does not
+      // flicker on and off, and a phone slow to give it back (Samsung) never leaves the reader unheard
+      clearTimeout(mic.release); mic.release = null;
+      if (this.ctx && this.ctx !== mic.ctx) this.ctx.close().catch(() => {});
+      this.ctx = mic.ctx;
+      if (mic.ctx.state !== 'running') { try { await mic.ctx.resume(); } catch {} }
     }
-    if (!this.running) { this.stream.getTracks().forEach((t) => t.stop()); this.ctx.close().catch(() => {}); return; }
+    if (!this.running) { scheduleRelease(); return; }
+    this.stream = mic.stream; this.silent = 0;
     this.words = this.getExpected().slice(); this.pos = 0; this.gen = (this.gen ?? 0) + 1;
     current = this;
     w.postMessage({ type: 'start', words: this.words, gen: this.gen, listener });
-    try {
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-      await this.ctx.audioWorklet.addModule(url);
-      this.node = new AudioWorkletNode(this.ctx, 'qaaf-mic');
-      const ch = new MessageChannel();
-      this.node.port.postMessage(ch.port1, [ch.port1]);
-      w.postMessage({ type: 'mic', port: ch.port2, rate: this.ctx.sampleRate }, [ch.port2]);
-      src.connect(this.node);
-      // the node must be pulled to run; a muted gain keeps it silent
-      const mute = this.ctx.createGain(); mute.gain.value = 0; this.node.connect(mute).connect(this.ctx.destination);
-    } catch {
-      // older browsers: a ScriptProcessor on the page's thread, still decoded in the worker
-      this.proc = this.ctx.createScriptProcessor(2048, 1, 1);
-      const rate = this.ctx.sampleRate;
-      this.proc.onaudioprocess = (e) => { if (this.running) w.postMessage({ type: 'audio', data: e.inputBuffer.getChannelData(0).slice(), rate }); };
-      src.connect(this.proc); this.proc.connect(this.ctx.destination);
-    }
     if (!this.proxy) this.onstart?.();
   }
 
@@ -207,6 +249,14 @@ export class TrackRecognition {
     if (m.type === 'error') { this.onerror?.({ error: 'network', message: m.message }); return; }
     if (window.__qaafDebug && m.type === 'track') console.debug('qaaf', JSON.stringify({ gen: m.gen, mine: this.gen, pos: m.pos, word: m.word, frac: +m.frac.toFixed(2), filler: m.filler, ev: m.events.map((e) => e.index + e.kind) }));
     if (m.type !== 'track' || !this.running || m.gen !== this.gen) return;
+    // a microphone that sends pure silence (exact zeros, not a quiet room) for about 3 s: some phones hand back a dead
+    // one. Open it again, once; if it is still dead, tell the page
+    if (m.rms === 0) {
+      if (++this.silent === 12) {
+        if (!this.reopened) { this.reopened = true; releaseMic(); current = null; this.track(); return; }
+        this.onerror?.({ error: 'audio-capture' });
+      }
+    } else this.silent = 0;
     this.pos = Math.max(this.pos, m.pos);
     // offset < 0: the reader has gone back to repeat words the page already has (the cursor follows them back)
     window.dispatchEvent(new CustomEvent('ql:align', { detail: { offset: m.word - m.pos, frac: m.frac, t: performance.now(), filler: m.filler, back: m.back } }));
@@ -251,9 +301,10 @@ export class TrackRecognition {
     this.running = false;
     if (this.proxy) { const r = this.proxy; this.proxy = null; r.onend = null; try { r.stop(); } catch {} }
     if (current === this) { current = null; worker?.postMessage({ type: 'stop' }); }
-    try { this.node?.disconnect(); this.proc?.disconnect(); } catch {}
-    this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null;
-    this.ctx?.close().catch(() => {}); this.ctx = null;
+    // the microphone stays open a little while (the Sheikh speaks, then listens again): see scheduleRelease
+    if (this.ctx && this.ctx !== mic.ctx) this.ctx.close().catch(() => {});
+    this.stream = null; this.ctx = null;
+    scheduleRelease();
     setTimeout(() => this.onend?.(), 0);
   }
   abort() { this.stop(); }
