@@ -159,3 +159,18 @@ CREATE TABLE IF NOT EXISTS vault (
   k TEXT PRIMARY KEY,
   v TEXT NOT NULL
 );
+
+-- Phase 1: the short names the halqa shows. Learners: what the roster and certificates show (first name and last
+-- initial by default, or what the parent chose), entered by the head; age_band u10 | 10-11 | 12-14 | 15+ | adult
+-- (children under 10 see stars, not numbers). Staff: their name as they signed in (Staff tab), gender m | f for
+-- Ustadh or Ustadha. id = 'c:<user>' | 'a:<user>' | 's:<staff user>'.
+CREATE TABLE IF NOT EXISTS person (
+  id TEXT PRIMARY KEY,
+  name TEXT,
+  age_band TEXT,
+  gender TEXT,
+  updated TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS lesson_part ON lesson (part, verdict);
+CREATE INDEX IF NOT EXISTS exam_scope ON exam (learner, scope, status);
+CREATE INDEX IF NOT EXISTS certificate_exam ON certificate (exam_id);

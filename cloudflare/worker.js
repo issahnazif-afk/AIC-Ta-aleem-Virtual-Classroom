@@ -5,8 +5,10 @@
 // /api/*: the Plans page's requests (waitlist for Plus, Family and Masjid plans, free access, sponsors), kept in
 //   D1 (taaleem-plans, cloudflare/schema.sql). Staff read them with the STAFF_KEY secret.
 // /api/hifz/*: the Hifz Halqa, kept in D1 (binding HIFZ, taaleem-hifz, cloudflare/hifz-schema.sql). Callers sign in
-//   with their Apps Script token (child, adult: or staff:), checked here with the TOKEN_SECRET secret (hifz-auth.js).
+//   with their Apps Script token (child, adult: or staff:), checked here with the TOKEN_SECRET secret (hifz-auth.js);
+//   the routes are in hifz-api.js. GET /api/hifz/verify/<code> (checking a certificate) needs no sign-in.
 import { verifyToken, tokenOf } from './hifz-auth.js';
+import { hifzPublic, hifzRoutes } from './hifz-api.js';
 
 const ORIGINS = ['https://taaleem.ca', 'https://www.taaleem.ca', 'https://taaleem.issahnazif.workers.dev', 'http://localhost:4321', 'http://localhost:4417'];
 const KINDS = ['waitlist', 'free', 'sponsor', 'masjid'];
@@ -68,6 +70,8 @@ async function hifz(request, env, url) {
     const r = await env.HIFZ.prepare("INSERT OR IGNORE INTO vault (k, v) VALUES ('token_secret', ?)").bind(b.secret).run();
     return r.meta.changes ? json(request, { ok: true }) : json(request, { error: 'Already linked.' }, 409);
   }
+  const pub = env.HIFZ ? await hifzPublic(request, env, url) : null;
+  if (pub) return json(request, pub[1], pub[0]);
   const secret = await tokenSecret(env);
   if (!secret) return json(request, { error: 'The Hifz Halqa is not open yet.' }, 503);
   const who = await verifyToken(tokenOf(request), secret);
@@ -75,7 +79,9 @@ async function hifz(request, env, url) {
   if (url.pathname === '/api/hifz/whoami' && request.method === 'GET') {
     return json(request, { ok: true, kind: who.kind, user: who.user, learner: who.learner, role: who.role ?? null, gender: who.gender ?? null, scope: who.scope ?? null, exp: who.exp });
   }
-  return json(request, { error: 'Not found.' }, 404);
+  if (!env.HIFZ) return json(request, { error: 'The Hifz Halqa is not open yet.' }, 503);
+  const [status, out] = await hifzRoutes(request, env, url, who);
+  return json(request, out, status);
 }
 
 export default {
