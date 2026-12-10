@@ -138,7 +138,7 @@ function doPost(e) {
     if (body.action === 'family-age') return json(familyAge(body));
     if (body.action === 'teacher-login') return json(teacherLogin(body));
     if (body.action === 'staff-login') return json(staffLogin(body));
-    if (body.action === 'hifz-link') return json(hifzLink(body));
+    if (body.action === 'token-check') return json(tokenCheck(body));
     if (body.action === 'teacher-class') return json(teacherClass(body));
     if (body.action === 'teacher-reset') return json(teacherReset(body));
     if (body.action === 'teacher-questions') return json(teacherQuestions(body));
@@ -2227,15 +2227,15 @@ function readStaff(token) {
   return { user: p[0].slice(STAFF_PREFIX.length), role: p[1], gender: p[2], scope: p[3] ? p[3].split(',') : [] };
 }
 
-// Gives the taaleem.ca Worker its copy of TOKEN_SECRET, so it can check sign-ins for the Hifz Halqa. The secret goes
-// only to the Worker's own address (written here, never taken from the request) and never comes back in the answer.
-// The Worker keeps it only when the one-time link code it was given (its LINK_NONCE secret) matches, and only once.
-const HIFZ_WORKER = 'https://taaleem.issahnazif.workers.dev/api/hifz/link';
-function hifzLink(body) {
-  const nonce = String(body.nonce || '').slice(0, 200);
-  if (!nonce) return { ok: false };
-  const r = UrlFetchApp.fetch(HIFZ_WORKER, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ nonce: nonce, secret: secret() }), muteHttpExceptions: true });
-  return { ok: r.getResponseCode() === 200 };
+// For the taaleem.ca Worker (the Hifz Halqa): is this sign-in token one we made? Answers only yes, with the token's own
+// payload (the Worker reads who it is and checks the expiry), or no. It cannot make or change a token, and the
+// secret never leaves this script.
+function tokenCheck(body) {
+  const parts = String(body.token || '').split('.');
+  if (parts.length !== 2 || parts[0].length > 1500) return { ok: false };
+  let payload;
+  try { payload = Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString(); } catch (err) { return { ok: false }; }
+  return sign(payload) === parts[1] ? { ok: true, payload: payload } : { ok: false };
 }
 
 function staffLogin(body) {
