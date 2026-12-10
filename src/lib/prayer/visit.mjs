@@ -13,26 +13,56 @@
 //     → leave (turns back and walks on) → walk until he is off the screen. Talk and idle start and end on one pose.
 // - His voice is short clips (public/voice/prayer/, listed in clips.json); a missing clip is simply not played.
 // - The page's activity name: html[data-activity], else the name given to <PrayerVisit>, else the page title.
-// Try it at once with ?prayer-test=maghrib (or fajr, dhuhr, asr, isha).
-import { settings, save, locate, prayerNow, NAMES } from './times.mjs';
+// - The prayer lock: from the adhan until 10 minutes after the iqamah (times.mjs lockNow) Ta'aleem is closed on every
+//   page: the Sheikh's visit (he says when it opens again; no "In a minute"), then a screen over the page until the
+//   time comes. Ways through, for that prayer on this device: a signed-in adult who is excused ("I'm excused"), a
+//   parent's family PIN; a device a teacher is signed in on is never closed. The prayer settings (the masjid's
+//   iqamah times, Hanafi Asr, location, turning visits off) need a grown-up too: an adult signed in, or the PIN.
+// Try it at once with ?prayer-test=maghrib (or fajr, dhuhr, asr, isha); add &lock=1 for the lock (opens in 2 minutes).
+import { settings, save, locate, prayerNow, lockNow, NAMES, IQAMAH_GAP, AFTER_IQAMAH } from './times.mjs';
+import { niceActivity, slug } from './activity.mjs';
+import { checkPin } from '../family/device.mjs';
 
 const BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
 const SEEN = 'ql-prayer-seen';
 const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const salah = { fajr: 'Salatul-Fajr', dhuhr: 'Salatul-Dhuhr', asr: "Salatul-'Asr", maghrib: 'Salatul-Maghrib', isha: "Salatul-'Isha" };
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function seen() {
   try { const s = JSON.parse(localStorage.getItem(SEEN) || '{}'); if (s.day === day()) return { shown: {}, ...s }; } catch {}
-  return { day: day(), done: {}, snooze: {}, shown: {} };
+  return { day: day(), done: {}, snooze: {}, shown: {}, excused: {} };
 }
 const keep = (s) => { try { localStorage.setItem(SEEN, JSON.stringify(s)); } catch {} };
 
 export function activityName(fallback) {
-  const a = (document.documentElement.dataset.activity || fallback || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
-  if (a) return a;
-  const t = (document.title || '').split('|')[0].trim();
-  return t && !/^ta.?aleem$/i.test(t) ? t : '';
+  return niceActivity(document.documentElement.dataset.activity || fallback || document.title || '', location.pathname);
+}
+
+// ---- who may pass the prayer lock or change the prayer settings ------------------------------------------------------
+const ls = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+const adult = () => { const a = ls('ql-account'); return !!(a && a.username && a.token); };   // signed in to the Quran Library
+const teacher = () => !!ls('qc-teacher');                                                     // signed in at /teach/
+const hasPin = () => !!ls('qc-family-pin');
+const excused = (p) => teacher() || !!seen().excused?.[p.id];
+const clock = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+// a grown-up here? An adult or teacher signed in, or the family PIN typed into `box`. Resolves true or false.
+function grownUp(box) {
+  if (adult() || teacher()) return Promise.resolve(true);
+  if (!hasPin()) { box.innerHTML = '<p class="pv-note">A grown-up needs to do this: sign in as an adult on this device, or set up the family PIN at Family.</p>'; return Promise.resolve(false); }
+  return new Promise((done) => {
+    box.innerHTML = `<form class="pv-pin"><label>Family PIN <input type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*"></label>
+      <button class="go" type="submit">OK</button><button type="button" data-x>Cancel</button><p class="pv-note" role="status"></p></form>`;
+    const form = box.querySelector('form'), inp = form.querySelector('input'), note = form.querySelector('.pv-note');
+    inp.focus();
+    form.querySelector('[data-x]').onclick = () => { box.innerHTML = ''; done(false); };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await checkPin(inp.value.trim());
+      if (r.ok) { box.innerHTML = ''; return done(true); }
+      inp.value = '';
+      note.textContent = r.why === 'wait' ? `Too many tries. Wait ${r.seconds} seconds.` : r.why === 'none' ? 'No family PIN on this device.' : 'That PIN is not right.';
+    };
+  });
 }
 
 // ---- the Sheikh on a canvas ------------------------------------------------------------------------------------
@@ -173,12 +203,64 @@ const CSS = `
 .pv-ask div{display:flex;gap:8px;margin-top:8px}
 .pv-ask button{font:inherit;border-radius:999px;padding:6px 12px;border:1.5px solid #0A1C3A;background:#fff;color:#0A1C3A;cursor:pointer}
 .pv-ask button.go{background:#0A1C3A;color:#fff}
+.pv-note{font-size:14px;margin:8px 0 0;color:inherit;opacity:.85}
+.pv-pin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.pv-pin input{font:inherit;font-size:18px;width:5em;padding:6px 8px;border-radius:8px;border:1.5px solid #0A1C3A}
+.pv-pin button{font:inherit;border-radius:999px;padding:6px 14px;border:1.5px solid #0A1C3A;background:#fff;color:#0A1C3A;cursor:pointer}
+.pv-pin button.go{background:#E8642C;border-color:#E8642C;color:#fff}
+.pv-iq{border:0;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:6px}
+.pv-iq legend{font-weight:600;margin-bottom:4px}.pv-iq small{opacity:.7}
+.pv-iq input{font:inherit;padding:2px 4px}
+.pv-open{font-size:16px!important}
+.pv-lock{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;background:#0A1C3A;color:#fff;text-align:center;padding:24px;
+  font-family:'IBM Plex Sans',system-ui,sans-serif;overflow:auto}
+.pv-lock>div{max-width:520px}
+.pv-lock h2{font-size:30px;margin:0 0 12px}.pv-lock h2 b{color:#E8642C}
+.pv-lock p{font-size:18px;opacity:.9;margin:0 0 10px;line-height:1.5}
+.pv-lock .pv-left{font-size:22px;font-weight:700;opacity:1;margin:18px 0}
+.pv-lock .pv-btns{justify-content:center;margin-top:22px}
+.pv-lock .pv-btns button{border-color:#fff;background:transparent;color:#fff}
+.pv-lock .pv-small,.pv-lock .pv-note{color:#fff}
+.pv-lock-set>.pv-small{margin:16px auto 0}
+.pv-lock .pv-set,.pv-lock .pv-pin{text-align:left;background:#fff;color:#0A1C3A;border-radius:14px;padding:14px;margin:12px auto 0}
+.pv-lock .pv-set .pv-small{color:#0A1C3A}
 @media (max-width:640px){.pv-stage{height:min(36vh,300px)}.pv-say{left:16px;right:16px;bottom:auto;top:16px;max-width:none}}
 `;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+const SETTINGS = `<button class="pv-small" type="button" data-a="set">Prayer time settings</button>
+  <div class="pv-gate"></div>
+  <div class="pv-set"><span data-place></span>
+    <label><input type="checkbox" data-s="hanafi"> Asr time by the Hanafi way</label>
+    <fieldset class="pv-iq"><legend>Your masjid's iqamah times (empty: the usual time after the adhan)</legend>
+      ${Object.keys(IQAMAH_GAP).map((id) => `<label>${NAMES[id]} <input type="time" data-iq="${id}"> <small>usual: ${IQAMAH_GAP[id]} min after the adhan</small></label>`).join('')}
+    </fieldset>
+    <button class="pv-small" type="button" data-a="locate">Use my location for the times</button>
+    <button class="pv-small" type="button" data-a="off">Turn prayer visits off on this device</button></div>`;
+// the settings in `root`: opened by a grown-up only; changes call onChange()
+function wireSettings(root, onChange) {
+  const s = settings(), set = root.querySelector('.pv-set'), gate = root.querySelector('.pv-gate');
+  root.querySelector('[data-place]').textContent = `Times for ${s.place}${s.own ? '' : ' (change with "Use my location")'}.`;
+  root.querySelector('[data-s="hanafi"]').checked = s.madhab === 'hanafi';
+  root.querySelector('[data-s="hanafi"]').addEventListener('change', (e) => { save({ madhab: e.target.checked ? 'hanafi' : 'shafi' }); onChange(); });
+  root.querySelectorAll('[data-iq]').forEach((inp) => {
+    inp.value = s.iqamah?.[inp.dataset.iq] || '';
+    inp.addEventListener('change', () => { save({ iqamah: { ...settings().iqamah, [inp.dataset.iq]: inp.value } }); onChange(); });
+  });
+  root.querySelector('[data-a="set"]').addEventListener('click', async () => {
+    if (set.classList.contains('on')) return set.classList.remove('on');
+    if (await grownUp(gate)) set.classList.add('on');
+  });
+  root.querySelector('[data-a="locate"]').addEventListener('click', async () => {
+    const r = await locate();
+    root.querySelector('[data-place]').textContent = r ? 'Times now follow your location.' : 'Your location could not be used; the times stay as they were.';
+    onChange();
+  });
+  root.querySelector('[data-a="off"]').addEventListener('click', () => { save({ off: true }); onChange(); });
+}
+
 let showing = false;
-export async function visit(prayer, { activity = '' } = {}) {
+export async function visit(prayer, { activity = '', lock = false } = {}) {
   if (showing) return;
   showing = true;
   const fromLeft = Math.random() < 0.5, dir = fromLeft ? 1 : -1;
@@ -190,27 +272,20 @@ export async function visit(prayer, { activity = '' } = {}) {
   root.innerHTML = `<div class="pv-dim"></div><div class="pv-stage"><canvas aria-hidden="true"></canvas></div>
     <div class="pv-say"><p>Assalamu alaikum!</p><p>${act ? `I know you are enjoying <b>${esc(act)}</b>, but it` : 'I know you are enjoying what you are doing, but it'} is time to connect with Allah.</p>
       <p class="pv-time">Time for <b>${salah[prayer.id]}</b></p>
-      <div class="pv-btns"><button class="go" type="button" data-a="pray">I'm going to pray</button><button type="button" data-a="later">In a minute</button></div>
-      <button class="pv-small" type="button" data-a="set">Prayer time settings</button>
-      <div class="pv-set"><span data-place></span>
-        <label><input type="checkbox" data-s="hanafi"> Asr time by the Hanafi way</label>
-        <button class="pv-small" type="button" data-a="locate">Use my location for the times</button>
-        <button class="pv-small" type="button" data-a="off">Turn prayer visits off on this device</button></div></div>
+      ${lock ? `<p class="pv-open">Ta'aleem opens again at <b>${clock(prayer.open)}</b>, ${AFTER_IQAMAH} minutes after the iqamah.</p>` : ''}
+      <div class="pv-btns"><button class="go" type="button" data-a="pray">I'm going to pray</button>${lock ? '' : '<button type="button" data-a="later">In a minute</button>'}</div>
+      ${SETTINGS}</div>
     <div class="pv-rest"><div><h2>May Allah accept your prayer</h2><p>Ta'aleem will wait for you right here.</p><button type="button" data-a="back">I'm back</button></div></div>`;
   if (!document.getElementById('pv-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'pv-css', textContent: CSS }));
   document.body.append(root);
   const stage = root.querySelector('.pv-stage'), say = root.querySelector('.pv-say'), rest = root.querySelector('.pv-rest');
-  const s = settings();
-  root.querySelector('[data-place]').textContent = `Times for ${s.place}${s.own ? '' : ' (change with "Use my location")'}.`;
-  root.querySelector('[data-s="hanafi"]').checked = s.madhab === 'hanafi';
-  root.querySelector('[data-s="hanafi"]').addEventListener('change', (e) => save({ madhab: e.target.checked ? 'hanafi' : 'shafi' }));
 
   let gone = false, want = 'talk', actor = null;
   const finish = () => { gone = true; actor?.stop(); root.remove(); showing = false; };
   const showSay = () => {
     say.classList.add('on');
     say.querySelector('.go').focus({ preventScroll: true });
-    sayClips(['salam', act && clips?.has(`act-${slug(act)}`) ? `act-${slug(act)}` : 'enjoying', 'connect', `p-${prayer.id}`], () => gone)
+    sayClips(['salam', act && clips?.has(`act-${slug(act)}`) ? `act-${slug(act)}` : 'enjoying', 'connect', `p-${prayer.id}`, ...(lock ? ['lock'] : [])], () => gone)
       .then(() => { if (want === 'talk') want = 'idle'; });
   };
   const leave = () => {
@@ -221,7 +296,8 @@ export async function visit(prayer, { activity = '' } = {}) {
   root.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
     const k = seen();
-    if (a === 'pray') {
+    if (a === 'pray' && lock) { k.done[prayer.id] = Date.now(); keep(k); finish(); showLock(prayer, { quiet: true }); }
+    else if (a === 'pray') {
       k.done[prayer.id] = Date.now(); keep(k);
       gone = true; actor?.stop(); say.classList.remove('on'); stage.remove();
       rest.classList.add('on'); pausePage(true); rest.querySelector('button').focus();
@@ -229,11 +305,11 @@ export async function visit(prayer, { activity = '' } = {}) {
     else if (a === 'later') {
       k.snooze[prayer.id] = Date.now() + 10 * 60e3;   // he comes back once more (two visits per prayer at most)
       keep(k); leave();
-    } else if (a === 'set') root.querySelector('.pv-set').classList.toggle('on');
-    else if (a === 'locate') {
-      const r = await locate();
-      root.querySelector('[data-place]').textContent = r ? 'Times now follow your location.' : 'Your location could not be used; the times stay as they were.';
-    } else if (a === 'off') { save({ off: true }); k.done[prayer.id] = Date.now(); keep(k); leave(); }
+    }
+  });
+  wireSettings(root, () => {
+    if (settings().off) { const k = seen(); k.done[prayer.id] = Date.now(); keep(k); leave(); }
+    else if (lock && !lockNow()) leave();   // the masjid's iqamah set earlier: Ta'aleem is open already
   });
   requestAnimationFrame(() => root.classList.add('on'));
   await clipList();
@@ -316,17 +392,93 @@ function askOnce() {
   document.body.append(box);
 }
 
+// ---- the prayer lock: a screen over the page until 10 minutes after the iqamah -----------------------------------------
+let lockEl = null, lockFor = null, lockTimer = 0;
+const hidden = [];
+export function showLock(prayer, { quiet = false } = {}) {
+  if (lockEl) return;
+  lockFor = prayer;
+  if (!document.getElementById('pv-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'pv-css', textContent: CSS }));
+  lockEl = document.createElement('div');
+  lockEl.className = 'pv-lock';
+  lockEl.setAttribute('role', 'dialog'); lockEl.setAttribute('aria-modal', 'true');
+  lockEl.setAttribute('aria-label', `Time for ${NAMES[prayer.id]}`);
+  lockEl.innerHTML = `<div><h2>Time for <b>${salah[prayer.id]}</b></h2>
+    <p>Ta'aleem opens again at <b data-open></b>, ${AFTER_IQAMAH} minutes after the iqamah (<span data-iq></span>).</p>
+    <p class="pv-left" aria-live="polite"></p>
+    <p>May Allah accept your prayer.</p>
+    <div class="pv-btns">${adult() ? '<button type="button" data-a="excused">I\'m excused from this prayer</button>' : ''}
+      ${hasPin() ? '<button type="button" data-a="pin">Parent: open with the PIN</button>' : ''}</div>
+    <div class="pv-gate pv-pass"></div>
+    <div class="pv-lock-set">${SETTINGS}</div></div>`;
+  document.body.append(lockEl);
+  // nothing behind it can be reached, by mouse, keyboard or screen reader
+  for (const el of document.body.children) if (el !== lockEl && !el.inert) { el.inert = true; hidden.push(el); }
+  pausePage(true);
+  const pass = lockEl.querySelector('.pv-pass');
+  const excuse = () => { const k = seen(); k.excused[lockFor.id] = Date.now(); keep(k); hideLock(false); };
+  lockEl.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'excused') {
+      pass.innerHTML = `<p class="pv-note">Ta'aleem opens on this device until the next prayer.</p>
+        <div class="pv-btns"><button type="button" data-a="sure">Yes, I'm excused</button><button type="button" data-a="nope">Cancel</button></div>`;
+    } else if (a === 'sure') excuse();
+    else if (a === 'nope') pass.innerHTML = '';
+    else if (a === 'pin') { if (await grownUp(pass)) excuse(); }
+  });
+  wireSettings(lockEl.querySelector('.pv-lock-set'), () => { const p = lockNow(); if (settings().off || !p) hideLock(false); else { lockFor = p; update(); } });
+  const update = () => {
+    if (!lockEl) return;
+    const left = Math.max(0, lockFor.open - Date.now());
+    if (left <= 0) return hideLock(true);
+    lockEl.querySelector('[data-open]').textContent = clock(lockFor.open);
+    lockEl.querySelector('[data-iq]').textContent = `iqamah ${clock(lockFor.iqamah)}`;
+    const m = Math.ceil(left / 60e3);
+    lockEl.querySelector('.pv-left').textContent = m > 1 ? `${m} minutes to go` : 'Less than a minute to go';
+  };
+  update();
+  lockTimer = setInterval(update, 5000);
+  (lockEl.querySelector('.pv-btns button') || lockEl.querySelector('[data-a="set"]'))?.focus({ preventScroll: true });
+  if (!quiet) sayClips(['salam', `p-${prayer.id}`, 'lock'], () => !lockEl);
+}
+function hideLock(back) {
+  if (!lockEl) return;
+  clearInterval(lockTimer);
+  lockEl.remove(); lockEl = null; lockFor = null;
+  while (hidden.length) hidden.pop().inert = false;
+  pausePage(false);
+  if (back) sayClips(['back'], () => false);
+}
+
 // ---- watching the clock --------------------------------------------------------------------------------------------
 export function startPrayerVisits({ activity = '' } = {}) {
   if (typeof window === 'undefined' || window.__prayerVisits) return;
   window.__prayerVisits = true;
-  const test = new URLSearchParams(location.search).get('prayer-test');
-  if (test && NAMES[test]) { setTimeout(() => visit({ id: test, name: NAMES[test] }, { activity: activityName(activity) }), 600); return; }
+  const q = new URLSearchParams(location.search), test = q.get('prayer-test');
+  if (test && NAMES[test]) {
+    const now = Date.now(), p = { id: test, name: NAMES[test], at: new Date(now), iqamah: new Date(now + 60e3), open: new Date(now + 120e3) };
+    if (q.get('lock')) { window.__prayerTestLock = p; setInterval(() => { if (lockEl && Date.now() >= p.open) hideLock(true); }, 5000); }
+    setTimeout(() => visit(p, { activity: activityName(activity), lock: !!q.get('lock') }), 600); return;
+  }
   const busy = () => document.hidden || document.documentElement.dataset.reciting === '1' || document.documentElement.dataset.busy === '1' || showing;
   const tick = () => {
     const s = settings();
-    if (s.off) return;
+    if (s.off) return hideLock(false);
     if (!s.asked && !busy()) setTimeout(askOnce, 4000);
+    // the prayer lock: the Sheikh first (once, in one tab), then the screen until it opens again
+    const L = lockNow(new Date(), s);
+    if (L && !excused(L)) {
+      if (lockEl) return;
+      if (showing || document.hidden || document.documentElement.dataset.reciting === '1') return;   // after the test, the visit
+      const k = seen();
+      if (!k.done[L.id] && !(k.shown[L.id] ?? 0)) {
+        k.shown[L.id] = 1; k.snooze[L.id] = Date.now() + 10 * 60e3; keep(k);
+        return visit(L, { activity: activityName(activity), lock: true });
+      }
+      k.done[L.id] ??= Date.now(); keep(k);
+      return showLock(L);
+    }
+    if (lockEl) hideLock(true);
     const p = prayerNow(new Date(), s);
     if (!p || busy()) return;
     const k = seen();
@@ -337,6 +489,6 @@ export function startPrayerVisits({ activity = '' } = {}) {
     visit(p, { activity: activityName(activity) });
   };
   setTimeout(tick, 3000);
-  setInterval(tick, 20000);
+  setInterval(tick, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(tick, 1500); });
 }

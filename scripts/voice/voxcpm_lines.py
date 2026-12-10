@@ -39,7 +39,23 @@ def chunks_of(text):
     return out
 
 
+_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def number_words(n):
+    # Whisper writes numbers as digits ("page 213"); the lines spell them out ("two hundred and thirteen")
+    if n < 20:
+        return _ONES[n]
+    if n < 100:
+        return _TENS[n // 10] + ("" if n % 10 == 0 else " " + _ONES[n % 10])
+    if n < 1000:
+        return _ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " and " + number_words(n % 100))
+    return str(n)
+
+
 def norm(s):
+    s = re.sub(r"\d+", lambda m: number_words(int(m.group())), s)
     s = s.lower().replace("’", "'").replace("-", " ")
     s = re.sub(r"[^a-z0-9' ]+", " ", s)
     return re.sub(r"\s+", " ", s).strip()

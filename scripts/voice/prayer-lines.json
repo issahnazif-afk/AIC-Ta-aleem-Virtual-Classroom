@@ -1,202 +1,6450 @@
-{
- "voice": "sheikh (warm, calm, older man; English with Arabic names said properly)",
- "out": "public/voice/prayer/<file>.mp3",
- "lines": [
-  {
-   "file": "salam",
-   "text": "Assalamu alaikum!"
-  },
-  {
-   "file": "enjoying",
-   "text": "I know you are enjoying what you are doing,"
-  },
-  {
-   "file": "act-learn-qur-an-with-the-sheikh",
-   "text": "I know you are enjoying Learn Qur'an with the Sheikh,"
-  },
-  {
-   "file": "act-my-qur-an",
-   "text": "I know you are enjoying My Qur'an,"
-  },
-  {
-   "file": "act-hifz-test",
-   "text": "I know you are enjoying Hifz test,"
-  },
-  {
-   "file": "act-follow-my-recitation",
-   "text": "I know you are enjoying Follow my recitation,"
-  },
-  {
-   "file": "act-mujawwadah",
-   "text": "I know you are enjoying Mujawwadah,"
-  },
-  {
-   "file": "act-recite",
-   "text": "I know you are enjoying Recite,"
-  },
-  {
-   "file": "act-tajweed-with-the-sheikh",
-   "text": "I know you are enjoying Tajweed with the Sheikh,"
-  },
-  {
-   "file": "act-alif-ba",
-   "text": "I know you are enjoying Alif Ba,"
-  },
-  {
-   "file": "act-story-time",
-   "text": "I know you are enjoying Story Time,"
-  },
-  {
-   "file": "act-reading-library",
-   "text": "I know you are enjoying Reading Library,"
-  },
-  {
-   "file": "act-tawheed",
-   "text": "I know you are enjoying Tawheed,"
-  },
-  {
-   "file": "act-stories-of-the-prophets",
-   "text": "I know you are enjoying Stories of the Prophets,"
-  },
-  {
-   "file": "act-my-books",
-   "text": "I know you are enjoying My Books,"
-  },
-  {
-   "file": "act-sunnah-of-the-day",
-   "text": "I know you are enjoying Sunnah of the Day,"
-  },
-  {
-   "file": "act-our-prophet",
-   "text": "I know you are enjoying Our Prophet sallallahu alayhi wa sallam,"
-  },
-  {
-   "file": "act-special-days",
-   "text": "I know you are enjoying Special Days,"
-  },
-  {
-   "file": "act-arabic-letter-detective",
-   "text": "I know you are enjoying Arabic Letter Detective,"
-  },
-  {
-   "file": "act-build-the-ayah",
-   "text": "I know you are enjoying Build the Ayah,"
-  },
-  {
-   "file": "act-match-the-deen",
-   "text": "I know you are enjoying Match the Deen,"
-  },
-  {
-   "file": "act-journey-to-knowledge",
-   "text": "I know you are enjoying Journey to Knowledge,"
-  },
-  {
-   "file": "act-salah-master",
-   "text": "I know you are enjoying Salah Master,"
-  },
-  {
-   "file": "act-akhlaq-heroes",
-   "text": "I know you are enjoying Akhlaq Heroes,"
-  },
-  {
-   "file": "act-makkah-to-madinah",
-   "text": "I know you are enjoying Makkah to Madinah,"
-  },
-  {
-   "file": "act-to-the-masjid-for-tarawih",
-   "text": "I know you are enjoying To the masjid for Tarawih,"
-  },
-  {
-   "file": "act-leaderboards",
-   "text": "I know you are enjoying Leaderboards,"
-  },
-  {
-   "file": "act-letter-garden",
-   "text": "I know you are enjoying Letter Garden,"
-  },
-  {
-   "file": "act-twin-doors",
-   "text": "I know you are enjoying Twin Doors,"
-  },
-  {
-   "file": "act-city-of-lanterns",
-   "text": "I know you are enjoying City of Lanterns,"
-  },
-  {
-   "file": "act-ta-aleem-adventure",
-   "text": "I know you are enjoying Ta-aleem Adventure,"
-  },
-  {
-   "file": "act-noor-trail",
-   "text": "I know you are enjoying Noor Trail,"
-  },
-  {
-   "file": "act-the-seerah-quest",
-   "text": "I know you are enjoying The Seerah Quest,"
-  },
-  {
-   "file": "act-guardians-of-light",
-   "text": "I know you are enjoying Guardians of Light,"
-  },
-  {
-   "file": "act-qur-an",
-   "text": "I know you are enjoying Qur'an,"
-  },
-  {
-   "file": "act-arabic",
-   "text": "I know you are enjoying Arabic,"
-  },
-  {
-   "file": "act-seerah",
-   "text": "I know you are enjoying Seerah,"
-  },
-  {
-   "file": "act-hadith",
-   "text": "I know you are enjoying Hadith,"
-  },
-  {
-   "file": "act-akhlaq",
-   "text": "I know you are enjoying Akhlaq,"
-  },
-  {
-   "file": "act-du-a-salah",
-   "text": "I know you are enjoying Du'a & Salah,"
-  },
-  {
-   "file": "act-the-letter-garden",
-   "text": "I know you are enjoying the Letter Garden,"
-  },
-  {
-   "file": "act-story-books",
-   "text": "I know you are enjoying Story Books,"
-  },
-  {
-   "file": "act-reading-the-qur-an",
-   "text": "I know you are enjoying reading the Qur'an,"
-  },
-  {
-   "file": "connect",
-   "text": "but it is time to connect with Allah."
-  },
-  {
-   "file": "p-fajr",
-   "text": "Time for Salatul-Fajr."
-  },
-  {
-   "file": "p-dhuhr",
-   "text": "Time for Salatul-Dhuhr."
-  },
-  {
-   "file": "p-asr",
-   "text": "Time for Salatul-'Asr."
-  },
-  {
-   "file": "p-maghrib",
-   "text": "Time for Salatul-Maghrib."
-  },
-  {
-   "file": "p-isha",
-   "text": "Time for Salatul-'Isha."
-  }
- ]
-}
+[
+ {
+  "key": "salam",
+  "parts": [
+   {
+    "text": "Assalaamu alaikum!"
+   }
+  ]
+ },
+ {
+  "key": "enjoying",
+  "parts": [
+   {
+    "text": "I know you are enjoying what you are doing,"
+   }
+  ]
+ },
+ {
+  "key": "connect",
+  "parts": [
+   {
+    "text": "but it is time to connect with Allah."
+   }
+  ]
+ },
+ {
+  "key": "p-fajr",
+  "parts": [
+   {
+    "text": "Time for Salaatul Fajr."
+   }
+  ]
+ },
+ {
+  "key": "p-dhuhr",
+  "parts": [
+   {
+    "text": "Time for Salaatudh Dhuhr."
+   }
+  ]
+ },
+ {
+  "key": "p-asr",
+  "parts": [
+   {
+    "text": "Time for Salaatul Asr."
+   }
+  ]
+ },
+ {
+  "key": "p-maghrib",
+  "parts": [
+   {
+    "text": "Time for Salaatul Maghrib."
+   }
+  ]
+ },
+ {
+  "key": "p-isha",
+  "parts": [
+   {
+    "text": "Time for Salaatul Ishaa."
+   }
+  ]
+ },
+ {
+  "key": "lock",
+  "parts": [
+   {
+    "text": "Ta'aleem will open again ten minutes after the iqaamah. Go and pray, and I will be right here when you come back."
+   }
+  ]
+ },
+ {
+  "key": "back",
+  "parts": [
+   {
+    "text": "Welcome back! May Allah accept your prayer."
+   }
+  ]
+ },
+ {
+  "key": "act-learn-qur-an-with-the-sheikh",
+  "parts": [
+   {
+    "text": "I know you are enjoying Learn Quran with the Sheikh,"
+   }
+  ]
+ },
+ {
+  "key": "act-my-qur-an",
+  "parts": [
+   {
+    "text": "I know you are enjoying My Quran,"
+   }
+  ]
+ },
+ {
+  "key": "act-hifz-test",
+  "parts": [
+   {
+    "text": "I know you are enjoying Hifz test,"
+   }
+  ]
+ },
+ {
+  "key": "act-follow-my-recitation",
+  "parts": [
+   {
+    "text": "I know you are enjoying Follow my recitation,"
+   }
+  ]
+ },
+ {
+  "key": "act-mujawwadah",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mujawwadah,"
+   }
+  ]
+ },
+ {
+  "key": "act-recite",
+  "parts": [
+   {
+    "text": "I know you are enjoying Recite,"
+   }
+  ]
+ },
+ {
+  "key": "act-tajweed-with-the-sheikh",
+  "parts": [
+   {
+    "text": "I know you are enjoying Tajweed with the Sheikh,"
+   }
+  ]
+ },
+ {
+  "key": "act-alif-ba",
+  "parts": [
+   {
+    "text": "I know you are enjoying Alif Ba,"
+   }
+  ]
+ },
+ {
+  "key": "act-story-time",
+  "parts": [
+   {
+    "text": "I know you are enjoying Story Time,"
+   }
+  ]
+ },
+ {
+  "key": "act-reading-library",
+  "parts": [
+   {
+    "text": "I know you are enjoying Reading Library,"
+   }
+  ]
+ },
+ {
+  "key": "act-tawheed",
+  "parts": [
+   {
+    "text": "I know you are enjoying Tawheed,"
+   }
+  ]
+ },
+ {
+  "key": "act-stories-of-the-prophets",
+  "parts": [
+   {
+    "text": "I know you are enjoying Stories of the Prophets,"
+   }
+  ]
+ },
+ {
+  "key": "act-my-books",
+  "parts": [
+   {
+    "text": "I know you are enjoying My Books,"
+   }
+  ]
+ },
+ {
+  "key": "act-sunnah-of-the-day",
+  "parts": [
+   {
+    "text": "I know you are enjoying Sunnah of the Day,"
+   }
+  ]
+ },
+ {
+  "key": "act-our-prophet",
+  "parts": [
+   {
+    "text": "I know you are enjoying Our Prophet, peace and blessings be upon him,"
+   }
+  ]
+ },
+ {
+  "key": "act-special-days",
+  "parts": [
+   {
+    "text": "I know you are enjoying Special Days,"
+   }
+  ]
+ },
+ {
+  "key": "act-arabic-letter-detective",
+  "parts": [
+   {
+    "text": "I know you are enjoying Arabic Letter Detective,"
+   }
+  ]
+ },
+ {
+  "key": "act-build-the-ayah",
+  "parts": [
+   {
+    "text": "I know you are enjoying Build the aayah,"
+   }
+  ]
+ },
+ {
+  "key": "act-match-the-deen",
+  "parts": [
+   {
+    "text": "I know you are enjoying Match the Deen,"
+   }
+  ]
+ },
+ {
+  "key": "act-journey-to-knowledge",
+  "parts": [
+   {
+    "text": "I know you are enjoying Journey to Knowledge,"
+   }
+  ]
+ },
+ {
+  "key": "act-salah-master",
+  "parts": [
+   {
+    "text": "I know you are enjoying Salah Master,"
+   }
+  ]
+ },
+ {
+  "key": "act-akhlaq-heroes",
+  "parts": [
+   {
+    "text": "I know you are enjoying Akhlaq Heroes,"
+   }
+  ]
+ },
+ {
+  "key": "act-makkah-to-madinah",
+  "parts": [
+   {
+    "text": "I know you are enjoying Makkah to Madinah,"
+   }
+  ]
+ },
+ {
+  "key": "act-to-the-masjid-for-tarawih",
+  "parts": [
+   {
+    "text": "I know you are enjoying To the masjid for Tarawih,"
+   }
+  ]
+ },
+ {
+  "key": "act-leaderboards",
+  "parts": [
+   {
+    "text": "I know you are enjoying Leaderboards,"
+   }
+  ]
+ },
+ {
+  "key": "act-letter-garden",
+  "parts": [
+   {
+    "text": "I know you are enjoying Letter Garden,"
+   }
+  ]
+ },
+ {
+  "key": "act-twin-doors",
+  "parts": [
+   {
+    "text": "I know you are enjoying Twin Doors,"
+   }
+  ]
+ },
+ {
+  "key": "act-city-of-lanterns",
+  "parts": [
+   {
+    "text": "I know you are enjoying City of Lanterns,"
+   }
+  ]
+ },
+ {
+  "key": "act-ta-aleem-adventure",
+  "parts": [
+   {
+    "text": "I know you are enjoying Ta'aleem Adventure,"
+   }
+  ]
+ },
+ {
+  "key": "act-noor-trail",
+  "parts": [
+   {
+    "text": "I know you are enjoying Noor Trail,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-seerah-quest",
+  "parts": [
+   {
+    "text": "I know you are enjoying The Seerah Quest,"
+   }
+  ]
+ },
+ {
+  "key": "act-guardians-of-light",
+  "parts": [
+   {
+    "text": "I know you are enjoying Guardians of Light,"
+   }
+  ]
+ },
+ {
+  "key": "act-qur-an",
+  "parts": [
+   {
+    "text": "I know you are enjoying Quran,"
+   }
+  ]
+ },
+ {
+  "key": "act-arabic",
+  "parts": [
+   {
+    "text": "I know you are enjoying Arabic,"
+   }
+  ]
+ },
+ {
+  "key": "act-seerah",
+  "parts": [
+   {
+    "text": "I know you are enjoying Seerah,"
+   }
+  ]
+ },
+ {
+  "key": "act-hadith",
+  "parts": [
+   {
+    "text": "I know you are enjoying Hadith,"
+   }
+  ]
+ },
+ {
+  "key": "act-akhlaq",
+  "parts": [
+   {
+    "text": "I know you are enjoying Akhlaq,"
+   }
+  ]
+ },
+ {
+  "key": "act-du-a-salah",
+  "parts": [
+   {
+    "text": "I know you are enjoying du-aa and Salah,"
+   }
+  ]
+ },
+ {
+  "key": "act-story-books",
+  "parts": [
+   {
+    "text": "I know you are enjoying Story Books,"
+   }
+  ]
+ },
+ {
+  "key": "act-reading-the-qur-an",
+  "parts": [
+   {
+    "text": "I know you are enjoying reading the Quran,"
+   }
+  ]
+ },
+ {
+  "key": "act-study-an-ayah",
+  "parts": [
+   {
+    "text": "I know you are enjoying Study an aayah,"
+   }
+  ]
+ },
+ {
+  "key": "act-reading-without-harakat",
+  "parts": [
+   {
+    "text": "I know you are enjoying Reading without harakat,"
+   }
+  ]
+ },
+ {
+  "key": "act-browse-the-quran",
+  "parts": [
+   {
+    "text": "I know you are enjoying Browse the Quran,"
+   }
+  ]
+ },
+ {
+  "key": "act-letters-and-makharij",
+  "parts": [
+   {
+    "text": "I know you are enjoying Letters and makharij,"
+   }
+  ]
+ },
+ {
+  "key": "act-recite-hifz-an",
+  "parts": [
+   {
+    "text": "I know you are enjoying Recite Hifz'an,"
+   }
+  ]
+ },
+ {
+  "key": "act-my-reading",
+  "parts": [
+   {
+    "text": "I know you are enjoying My reading,"
+   }
+  ]
+ },
+ {
+  "key": "act-resource-library",
+  "parts": [
+   {
+    "text": "I know you are enjoying Resource library,"
+   }
+  ]
+ },
+ {
+  "key": "act-riw-yah-classroom",
+  "parts": [
+   {
+    "text": "I know you are enjoying Riwaayah classroom,"
+   }
+  ]
+ },
+ {
+  "key": "act-saved-ayahs",
+  "parts": [
+   {
+    "text": "I know you are enjoying Saved ayahs,"
+   }
+  ]
+ },
+ {
+  "key": "act-tafsir",
+  "parts": [
+   {
+    "text": "I know you are enjoying Tafsir,"
+   }
+  ]
+ },
+ {
+  "key": "act-tajweed-classroom",
+  "parts": [
+   {
+    "text": "I know you are enjoying Tajweed classroom,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-garden",
+  "parts": [
+   {
+    "text": "I know you are enjoying the Letter Garden,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-ayn",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Ayn,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-alif",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Alif,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-ba",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Ba,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-dad",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Dad,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-dal",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Dal,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-fa",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Fa,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-ghayn",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Ghayn,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-ha",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Ha,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-jeem",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Jeem,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-kaf",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Kaf,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-kha",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Kha,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-lam",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Lam,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-meem",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Meem,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-noon",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Noon,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-qaf",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Qaf,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-ra",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Ra,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-sad",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Sad,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-seen",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Seen,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-sheen",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Sheen,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-ta",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Ta,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-tha",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Tha,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-za",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Za',"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-dhal",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Dhal,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-waw",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Waw,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-ya",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Ya,"
+   }
+  ]
+ },
+ {
+  "key": "act-the-letter-zay",
+  "parts": [
+   {
+    "text": "I know you are enjoying the letter Zay,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-faatiha",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Faatiha,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-yunus",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Yoonus,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-aadiyaat",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Aadiyaat,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-qaari-a",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Qaari'a,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-at-takaathur",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah At-Takaathur,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-asr",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Asr,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-humaza",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Humaza,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-fil",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Fil,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-quraish",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Quraish,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-maa-un",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Maa'un,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-kawthar",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Kawthar,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-kaafiroon",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Kaafiroon,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-hud",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Hud,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-an-nasr",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah An-Nasr,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-masad",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Masad,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-ikhlaas",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Ikhlaas,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-falaq",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Falaq,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-an-naas",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah An-Naas,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-yusuf",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Yusuf,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ar-ra-d",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ar-Ra'd,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ibrahim",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ibrahim,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-hijr",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Hijr,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-an-nahl",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah An-Nahl,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-israa",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Israa,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-kahf",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Kahf,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-maryam",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Maryam,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-baqara",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Baqara,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-taa-haa",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Taa-Haa,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-anbiyaa",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Anbiyaa,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-hajj",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Hajj,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-muminoon",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Muminoon,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-an-noor",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah An-Noor,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-furqaan",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Furqaan,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ash-shu-araa",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ash-Shu'araa,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-an-naml",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah An-Naml,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-qasas",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Qasas,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-ankaboot",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Ankaboot,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-aal-i-imraan",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Aal-i-Imraan,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ar-room",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ar-Room,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-luqman",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Luqman,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-as-sajda",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah As-Sajda,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-ahzaab",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Ahzaab,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-saba",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Saba,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-faatir",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Faatir,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-yaseen",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Yaseen,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-as-saaffaat",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah As-Saaffaat,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-saad",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Saad,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-az-zumar",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Az-Zumar,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-an-nisaa",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah An-Nisaa,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ghafir",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ghafir,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-fussilat",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Fussilat,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ash-shura",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ash-Shura,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-az-zukhruf",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Az-Zukhruf,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ad-dukhaan",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ad-Dukhaan,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-jaathiya",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Jaathiya,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-ahqaf",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Ahqaf,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-muhammad",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Muhammad,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-fath",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Fath,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-hujuraat",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Hujuraat,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-maaida",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Maaida,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-qaaf",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Qaaf,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-adh-dhaariyat",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Adh-Dhaariyat,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-at-tur",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah At-Tur,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-an-najm",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah An-Najm,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-qamar",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Qamar,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ar-rahmaan",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ar-Rahmaan,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-waaqia",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Waaqia,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-hadid",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Hadid,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-mujaadila",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Mujaadila,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-hashr",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Hashr,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-an-aam",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-An'aam,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-mumtahana",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Mumtahana,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-as-saff",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah As-Saff,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-jumu-a",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Jumu'a,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-munaafiqoon",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Munaafiqoon,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-at-taghaabun",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah At-Taghaabun,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-at-talaaq",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah At-Talaaq,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-at-tahrim",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah At-Tahrim,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-mulk",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Mulk,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-qalam",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Qalam,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-haaqqa",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Haaqqa,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-a-raaf",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-A'raaf,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-ma-aarij",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Ma'aarij,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-nooh",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Nooh,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-jinn",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Jinn,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-muzzammil",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Muzzammil,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-muddaththir",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Muddaththir,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-qiyaama",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Qiyaama,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-insaan",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Insaan,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-mursalaat",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Mursalaat,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-an-naba",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah An-Naba,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-an-naazi-aat",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah An-Naazi'aat,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-anfaal",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Anfaal,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-abasa",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Abasa,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-at-takwir",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah At-Takwir,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-infitaar",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Infitaar,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-mutaffifin",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Mutaffifin,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-inshiqaaq",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Inshiqaaq,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-burooj",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Burooj,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-at-taariq",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah At-Taariq,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-a-laa",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-A'laa,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-ghaashiya",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Ghaashiya,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-fajr",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Fajr,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-at-tawba",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah At-Tawba,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-balad",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Balad,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ash-shams",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ash-Shams,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-lail",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Lail,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ad-dhuhaa",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ad-Dhuhaa,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-ash-sharh",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Ash-Sharh,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-at-tin",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah At-Tin,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-alaq",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Alaq,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-qadr",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Qadr,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-al-bayyina",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Al-Bayyina,"
+   }
+  ]
+ },
+ {
+  "key": "act-surah-az-zalzala",
+  "parts": [
+   {
+    "text": "I know you are enjoying Surah Az-Zalzala,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-1",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-10",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ten,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-100",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-101",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-102",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-103",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-104",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-105",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-106",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-107",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-108",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-109",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-11",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eleven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-110",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ten,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-111",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eleven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-112",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twelve,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-113",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-114",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fourteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-115",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-116",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-117",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventeen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-118",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-119",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and nineteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-12",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twelve,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-120",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-121",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-122",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-123",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-124",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-125",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-126",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-127",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-128",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-129",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and twenty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-13",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-130",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-131",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-132",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-133",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-134",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-135",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-136",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-137",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-138",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-139",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and thirty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-14",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fourteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-140",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-141",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-142",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-143",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-144",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-145",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-146",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-147",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-148",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-149",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and forty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-15",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-150",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-151",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-152",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-153",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-154",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-155",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-156",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-157",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-158",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-159",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and fifty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-16",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-160",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-161",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-162",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-163",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-164",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-165",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-166",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-167",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-168",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-169",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and sixty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-17",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventeen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-170",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-171",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-172",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-173",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-174",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-175",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-176",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-177",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-178",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-179",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and seventy-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-18",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-180",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-181",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-182",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-183",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-184",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-185",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-186",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-187",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-188",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-189",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and eighty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-19",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page nineteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-190",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-191",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-192",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-193",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-194",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-195",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-196",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-197",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-198",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-199",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page one hundred and ninety-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-2",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-20",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-200",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-201",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-202",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-203",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-204",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-205",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-206",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-207",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-208",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-209",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-21",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-210",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ten,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-211",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eleven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-212",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twelve,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-213",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-214",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fourteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-215",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-216",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-217",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventeen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-218",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-219",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and nineteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-22",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-220",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-221",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-222",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-223",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-224",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-225",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-226",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-227",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-228",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-229",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and twenty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-23",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-230",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-231",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-232",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-233",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-234",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-235",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-236",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-237",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-238",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-239",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and thirty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-24",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-240",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-241",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-242",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-243",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-244",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-245",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-246",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-247",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-248",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-249",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and forty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-25",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-250",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-251",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-252",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-253",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-254",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-255",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-256",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-257",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-258",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-259",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and fifty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-26",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-260",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-261",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-262",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-263",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-264",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-265",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-266",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-267",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-268",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-269",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and sixty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-27",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-270",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-271",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-272",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-273",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-274",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-275",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-276",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-277",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-278",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-279",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and seventy-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-28",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-280",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-281",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-282",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-283",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-284",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-285",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-286",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-287",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-288",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-289",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and eighty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-29",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page twenty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-290",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-291",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-292",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-293",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-294",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-295",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-296",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-297",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-298",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-299",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page two hundred and ninety-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-3",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-30",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-300",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-301",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-302",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-303",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-304",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-305",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-306",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-307",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-308",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-309",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-31",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-310",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ten,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-311",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eleven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-312",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twelve,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-313",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-314",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fourteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-315",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-316",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-317",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventeen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-318",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-319",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and nineteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-32",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-320",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-321",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-322",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-323",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-324",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-325",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-326",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-327",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-328",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-329",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and twenty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-33",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-330",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-331",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-332",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-333",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-334",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-335",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-336",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-337",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-338",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-339",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and thirty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-34",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-340",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-341",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-342",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-343",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-344",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-345",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-346",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-347",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-348",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-349",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and forty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-35",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-350",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-351",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-352",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-353",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-354",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-355",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-356",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-357",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-358",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-359",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and fifty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-36",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-360",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-361",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-362",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-363",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-364",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-365",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-366",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-367",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-368",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-369",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and sixty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-37",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-370",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-371",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-372",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-373",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-374",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-375",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-376",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-377",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-378",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-379",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and seventy-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-38",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-380",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-381",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-382",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-383",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-384",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-385",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-386",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-387",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-388",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-389",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and eighty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-39",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page thirty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-390",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-391",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-392",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-393",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-394",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-395",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-396",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-397",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-398",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-399",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page three hundred and ninety-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-4",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-40",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-400",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-401",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-402",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-403",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-404",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-405",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-406",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-407",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-408",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-409",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-41",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-410",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ten,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-411",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eleven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-412",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twelve,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-413",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-414",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fourteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-415",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-416",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-417",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventeen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-418",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-419",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and nineteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-42",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-420",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-421",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-422",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-423",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-424",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-425",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-426",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-427",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-428",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-429",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and twenty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-43",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-430",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-431",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-432",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-433",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-434",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-435",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-436",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-437",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-438",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-439",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and thirty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-44",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-440",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-441",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-442",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-443",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-444",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-445",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-446",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-447",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-448",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-449",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and forty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-45",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-450",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-451",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-452",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-453",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-454",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-455",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-456",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-457",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-458",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-459",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and fifty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-46",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-460",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-461",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-462",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-463",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-464",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-465",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-466",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-467",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-468",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-469",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and sixty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-47",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-470",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-471",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-472",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-473",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-474",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-475",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-476",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-477",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-478",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-479",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and seventy-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-48",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-480",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-481",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-482",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-483",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-484",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-485",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-486",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-487",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-488",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-489",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and eighty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-49",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page forty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-490",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-491",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-492",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-493",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-494",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-495",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-496",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-497",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-498",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-499",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page four hundred and ninety-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-5",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-50",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-500",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-501",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-502",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-503",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-504",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-505",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-506",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-507",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-508",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-509",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-51",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-510",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ten,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-511",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eleven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-512",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twelve,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-513",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-514",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fourteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-515",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-516",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-517",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventeen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-518",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-519",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and nineteen,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-52",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-520",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-521",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-522",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-523",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-524",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-525",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-526",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-527",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-528",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-529",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and twenty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-53",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-530",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-531",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-532",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-533",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-534",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-535",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-536",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-537",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-538",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-539",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and thirty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-54",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-540",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-541",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-542",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-543",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-544",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-545",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-546",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-547",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-548",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-549",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and forty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-55",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-550",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-551",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-552",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-553",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-554",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-555",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-556",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-557",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-558",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-559",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and fifty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-56",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-560",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-561",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-562",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-563",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-564",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-565",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-566",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-567",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-568",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-569",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and sixty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-57",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-570",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-571",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-572",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-573",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-574",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-575",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-576",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-577",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-578",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-579",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and seventy-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-58",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-580",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-581",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-582",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-583",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-584",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-585",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-586",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-587",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-588",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-589",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and eighty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-59",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page fifty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-590",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-591",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-592",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-593",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-594",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-595",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-596",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-597",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-598",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-599",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page five hundred and ninety-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-6",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-60",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-600",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page six hundred,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-601",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page six hundred and one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-602",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page six hundred and two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-603",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page six hundred and three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-604",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page six hundred and four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-61",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-62",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-63",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-64",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-65",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-66",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-67",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-68",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-69",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page sixty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-7",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-70",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-71",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-72",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-73",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-74",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-75",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-76",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-77",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-78",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-79",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page seventy-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-8",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-80",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-81",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-82",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-83",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-84",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-85",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-86",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-87",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-88",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-89",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page eighty-nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-9",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page nine,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-90",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-91",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety-one,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-92",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety-two,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-93",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety-three,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-94",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety-four,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-95",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety-five,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-96",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety-six,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-97",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety-seven,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-98",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety-eight,"
+   }
+  ]
+ },
+ {
+  "key": "act-mushaf-page-99",
+  "parts": [
+   {
+    "text": "I know you are enjoying Mushaf page ninety-nine,"
+   }
+  ]
+ }
+]
