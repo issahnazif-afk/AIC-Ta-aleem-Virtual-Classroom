@@ -1,0 +1,60 @@
+---
+// /verify/: anyone checks a Ta'aleem Hifz Assessment certificate by its code (TA-XXXXX-XXXXX), also from the link
+// printed on it (/verify/#TA-…). The Worker answers with the few fields printed on the certificate and its status
+// (valid, revoked or withdrawn); nothing else about the student. Not an ijazah.
+import '../../styles/hifz.css';
+import cfg from '../../../site.config.mjs';
+import { u } from '../../lib/url.mjs';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ta'aleem Hifz Assessment | Check a certificate</title>
+  <meta name="description" content="Check a Ta'aleem Hifz Assessment certificate by its code." />
+  <meta name="theme-color" content="#173D32" />
+  <link rel="icon" href={u('favicon-64.png')} type="image/png" />
+</head>
+<body style="margin:0">
+  <div class="hz hz-page">
+    <header class="hz-page-bar"><div class="in"><a href={u('')}>Ta’aleem</a><span class="hz-muted hz-small">Hifz Assessment</span></div></header>
+    <main class="hz-page-main">
+      <p class="hz-kicker">Ta'aleem Hifz Assessment</p>
+      <h1>Check a Ta’aleem certificate</h1>
+      <form class="hz-verify-form" id="f">
+        <label class="hz-field">Certificate code<input class="hz-in" id="code" autocomplete="off" spellcheck="false" placeholder="TA-XXXXX-XXXXX" maxlength="20" required /></label>
+        <button class="hz-btn primary" type="submit" id="go">Check</button>
+      </form>
+      <div id="out" aria-live="polite"></div>
+      <p class="hz-fine">A Ta'aleem Hifz Assessment certificate records that the student was examined in person by the named examiner on Ta'aleem, and the grade they earned. It is not an ijazah and does not grant a sanad. This page shows only what is printed on the certificate.</p>
+    </main>
+  </div>
+  <script>
+    import { hifzCall } from '../../lib/hifz/api.mjs';
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const fmt = (d) => new Date(d + 'T12:00').toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric' });
+    async function check(code) {
+      const out = $('out'); out.replaceChildren(el('p', 'hz-msg', 'Checking…'));
+      const r = await hifzCall(`/verify/${encodeURIComponent(code.trim().toUpperCase())}`);
+      const box = el('section', 'hz-result');
+      if (!r.ok) {
+        box.append(el('h2', 'bad', r.status === 404 ? 'No certificate has that code' : 'Could not check'), el('p', null, r.status === 404 ? 'Check the code as printed on the certificate (TA, then two groups of five letters and numbers).' : r.message));
+        out.replaceChildren(box); return;
+      }
+      const head = { valid: ['ok', 'Valid certificate'], revoked: ['bad', 'This certificate was revoked'], withdrawn: ['bad', 'This certificate was withdrawn'] }[r.status] ?? ['bad', 'Unknown'];
+      box.append(el('h2', head[0], head[1]));
+      const dl = el('dl');
+      const row = (k, v) => { if (!v) return; const d = el('div'); d.append(el('dt', null, k), el('dd', null, v)); dl.append(d); };
+      row('Code', r.code); row('Name', r.name); row('Assessment', r.title); row('Grade', r.band); row('Examiner', r.examiner); row('Date', fmt(r.date));
+      box.append(dl);
+      if (r.status === 'valid') { const p = el('p', 'hz-small'); p.style.marginTop = '14px'; p.append(Object.assign(el('a', null, 'View the certificate'), { href: `${document.querySelector('.hz-page-bar a').getAttribute('href')}certificate/#${r.code}` })); box.append(p); }
+      out.replaceChildren(box);
+    }
+    $('f').addEventListener('submit', (e) => { e.preventDefault(); history.replaceState(null, '', '#' + $('code').value.trim().toUpperCase()); check($('code').value); });
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h) { $('code').value = h; check(h); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+---
+// /certificate/#TA-XXXXX-XXXXX: the printable certificate (A4 landscape), drawn from the public verify answer so it
+// shows exactly what /verify/ confirms. A revoked or withdrawn certificate is stamped as such. Not an ijazah.
+// There is no QR code (no library on the page); the code and the address to check it are printed instead.
+import '../../styles/hifz.css';
+import { u } from '../../lib/url.mjs';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ta'aleem Hifz Assessment Certificate</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#173D32" />
+  <link rel="icon" href={u('favicon-64.png')} type="image/png" />
+</head>
+<body style="margin:0">
+  <div class="hz hz-cert-page">
+    <div class="hz-cert-tools"><a class="hz-btn" href={u('verify/')} id="vlink">Check this certificate</a><button class="hz-btn primary" type="button" id="print">Print</button></div>
+    <article class="hz-cert" id="cert" aria-live="polite"><div class="hz-cert-in"><p class="hz-msg" id="msg">Loading the certificate…</p></div></article>
+  </div>
+  <script>
+    import { hifzCall } from '../../lib/hifz/api.mjs';
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const fmt = (d) => new Date(d + 'T12:00').toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric' });
+    const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L20 26.6l-9.3 4.9 1.8-10.3L5 13.9l10.4-1.5z" fill="none" stroke="#173D32" stroke-width="1.4"/></svg>';
+    document.getElementById('print').addEventListener('click', () => window.print());
+    const code = decodeURIComponent(location.hash.slice(1)).trim().toUpperCase();
+    const host = location.host.replace(/^www\./, '') || 'taaleem.ca';
+    (async () => {
+      const box = document.querySelector('#cert .hz-cert-in');
+      if (!code) { document.getElementById('msg').textContent = 'No certificate code in the address. Open the certificate from its link, or check a code on the verify page.'; return; }
+      document.getElementById('vlink').href += '#' + code;
+      const r = await hifzCall(`/verify/${encodeURIComponent(code)}`);
+      if (!r.ok) { document.getElementById('msg').textContent = r.status === 404 ? 'No certificate has that code.' : r.message; return; }
+      const scope = r.title.replace(/^Ta'aleem Hifz Assessment Certificate: /, '');
+      box.replaceChildren();
+      box.insertAdjacentHTML('beforeend', `<span class="star" style="top:18px;left:22px">${STAR}</span><span class="star" style="top:18px;right:22px">${STAR}</span>`);
+      box.append(el('p', 'brand', "TA'ALEEM"));
+      const ar = el('p', 'ar hz-ar', 'شهادة تقييم الحفظ'); ar.lang = 'ar'; ar.dir = 'rtl'; box.append(ar);
+      box.append(el('h1', null, `Hifz Assessment Certificate · ${scope}`), el('hr'), el('p', 'this', 'This is to record that'), el('p', 'name', r.name || '—'));
+      const body = el('p', 'body');
+      body.append(document.createTextNode('recited '), el('b', null, scope), document.createTextNode(' from memory, in person, before the examiner named below, and was assessed on hifz, tajweed and delivery, earning the grade'));
+      box.append(body, el('p', 'grade', r.band));
+      const foot = el('div', 'foot');
+      const sig = el('div', 'sig'); sig.append(el('div', 'line', r.examiner), el('small', null, `Examiner · ${fmt(r.date)}`));
+      const chk = el('div', 'check'); chk.append(document.createTextNode(`Check at ${host}/verify`)); chk.append(el('b', null, r.code));
+      foot.append(sig, chk);
+      box.append(foot, el('p', 'fine', 'This certificate records an assessment on Ta’aleem. It is not an ijazah and does not grant a sanad.'));
+      if (r.status !== 'valid') document.getElementById('cert').append(el('div', 'revoked', r.status === 'revoked' ? 'REVOKED' : 'WITHDRAWN'));
+      document.title = `${r.name} · ${scope} · Ta'aleem Hifz Assessment`;
+    })();
+  </script>
+</body>
+</html>

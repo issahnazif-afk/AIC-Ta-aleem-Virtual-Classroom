@@ -84,7 +84,7 @@ await ok('forged, tampered and expired tokens are refused', async () => {
   const raised = `${b64(Buffer.from(`staff:yusuf|head|m|*|${later}`, 'utf8'))}.${s}`;
   assert.equal((await get('/halqa/hq-fajr/roster', raised)).status, 401);
   void p;
-  // the token secret the Apps Script handed over is a second key only when the env secret is missing
+  // a token signed with any other key is refused
   assert.equal((await worker.fetch(new Request('https://x/api/hifz/me/today', { headers: { authorization: `Bearer ${token(`amina|${later}`, 'not-the-env-secret')}` } }), env)).status, 401);
 });
 

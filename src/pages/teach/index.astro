@@ -6,6 +6,8 @@
 //                   practising. A student's page has their recitations and games, class stars and a password reset.
 //   Teach in class: tools for the board or projector: Class Quiz (teams, from the approved Question bank), Letter
 //                   Flash, Listen & Repeat (an ayah at a time, the class repeats) and Name Picker.
+//   Halqa:          the Hifz Halqa for an Ustadh, examiner or head, who signs in with their own Staff-tab password
+//                   (src/lib/hifz/teach.mjs); the exam panel at #exam=<id> (src/lib/hifz/exam-panel.mjs).
 // Data: src/lib/teach/api.mjs → apps-script/Code.gs (teacher-*). Numbers: src/lib/teach/stats.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +18,7 @@ import '@fontsource/manrope/800.css';
 import '@fontsource/amiri/400.css';
 import '../../styles/global.css';
 import '../../styles/teach.css';
+import '../../styles/hifz.css';
 import cfg from '../../../site.config.mjs';
 import { u } from '../../lib/url.mjs';
 
@@ -42,6 +45,7 @@ const surahs = meta.surahs.map(({ n, ar, en, ayahs }) => ({ n, ar, en, ayahs }))
       <nav class="tc-tabs" id="tabs" aria-label="Teacher tools" hidden>
         <button type="button" data-tab="progress" aria-pressed="true">Class progress</button>
         <button type="button" data-tab="class" aria-pressed="false">Teach in class</button>
+        <button type="button" data-tab="halqa" aria-pressed="false">Halqa</button>
       </nav>
       <div class="tc-who" id="who" hidden>
         <label class="visually-hidden" for="cls-pick">Class</label>
@@ -66,6 +70,7 @@ const surahs = meta.surahs.map(({ n, ar, en, ayahs }) => ({ n, ar, en, ayahs }))
           <button class="btn btn-primary" type="submit" id="si-go">Sign in</button>
           <p class="tc-msg" id="si-msg" role="status"></p>
         </form>
+        <p class="tc-fine"><a href="#halqa" id="si-halqa">Hifz Halqa: sign in as Ustadh or examiner</a></p>
         <p class="tc-fine" id="si-help">The teacher password for each class is in the <b>Classes</b> tab of the admin sheet (column <b>Teacher password</b>). The head teacher can use the <b>Head teacher password</b> from the Settings tab to open every class.</p>
       </div>
     </section>
@@ -153,6 +158,9 @@ const surahs = meta.surahs.map(({ n, ar, en, ayahs }) => ({ n, ar, en, ayahs }))
         <button type="button" class="tool" data-tool="picker"><span class="tool-ic" aria-hidden="true">★</span><b>Name Picker</b><span>Choose who answers next, fairly. Give a class star for a good answer.</span></button>
       </div>
     </section>
+    <!-- Hifz Halqa (src/lib/hifz/teach.mjs) and its exam panel -->
+    <section id="v-halqa" hidden></section>
+    <section id="v-exam" hidden></section>
   </main>
 
   <!-- one student -->

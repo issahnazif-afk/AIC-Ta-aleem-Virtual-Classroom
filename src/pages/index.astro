@@ -26,6 +26,7 @@ import '../styles/my-quran.css';
 import '../styles/halaqah.css';
 import '../styles/alif-class.css';
 import '../styles/alifba-journey.css';
+import '../styles/hifz.css';
 import Sheikh from '../components/Sheikh.astro';
 import PaperPick from '../components/PaperPick.astro';
 import TajweedRoom from '../components/TajweedRoom.astro';
@@ -391,7 +392,7 @@ const levels = [
         <ol class="missions" data-missions></ol>
       </section>
       <section class="worlds" aria-labelledby="worlds-h"><p class="eyebrow dark"><span class="star" aria-hidden="true"></span>Choose your adventure</p><h2 class="h2" id="worlds-h">Pick a world, or see everything</h2><div class="world-chips" id="world-chips" role="tablist" aria-label="Learning worlds"></div><p class="muted small" id="world-text"></p></section>
-      <section id="sec-hifz" class="home-sec"><p class="eyebrow dark"><span class="star" aria-hidden="true"></span>My Hifz</p><div class="acts" id="acts-hifz"></div></section>
+      <section id="sec-hifz" class="home-sec"><p class="eyebrow dark"><span class="star" aria-hidden="true"></span>My Hifz</p><div id="hz-today-root"></div><div class="acts" id="acts-hifz"></div></section>
       <section id="sec-lessons" class="home-sec"><p class="eyebrow dark"><span class="star" aria-hidden="true"></span>My Lessons</p><div class="acts" id="acts-lessons"></div></section>
       <section id="sec-play" class="home-sec"><p class="eyebrow dark"><span class="star" aria-hidden="true"></span>Play &amp; Learn</p><div class="acts" id="acts-play"></div></section>
     </div>
@@ -425,6 +426,16 @@ const levels = [
       <h2 class="h2">Badges</h2>
       <div class="badges" id="aw-badges"></div>
     </div>
+  </section>
+
+  <!-- My Hifz: today's three parts for a child in a Hifz Halqa (src/lib/hifz/kids.mjs), the picture home's way in ─ -->
+  <section class="screen hz hz-screen" id="s-hifz" hidden aria-labelledby="hz-screen-h">
+    <div class="hz-screen-bar">
+      <button type="button" class="hz-sq" id="hz-back" aria-label="Back to my places"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#173D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="t"><b id="hz-screen-h">My Hifz</b><span class="hz-ar" lang="ar" dir="rtl">حِفْظِي</span></div>
+      <span style="width:52px" aria-hidden="true"></span>
+    </div>
+    <div class="hz-screen-body"><div id="hz-big-root"></div></div>
   </section>
 
   <!-- Learn Qur'an with the Sheikh (src/lib/halaqah.mjs): free reading, Sheikh corrects, or Teach me ─ -->
@@ -1637,9 +1648,10 @@ const levels = [
       if (kids) showKids(); else show('s-home');
       loadLeaders(fresh);   // the headlines start at once, before progress and questions load
       if (fresh) {
+        loadHifz();
         progress = await getProgress({ token: me.token, username: me.username });
         await loadBank(me.token);
-      }
+      } else paintHifz();
       renderDashboard();
     }
     // ── the leaderboards (Levels 1 to 4): headlines on the home screens, and the leaderboards screen ──
@@ -1669,7 +1681,8 @@ const levels = [
     setInterval(() => { if (me.token && NEWS_ON.some((id) => !$(id).hidden)) loadLeaders(false); }, 120000);
     // ── Learn Qur'an with the Sheikh: the room, and the session sent to the teacher's class log like any recitation ──
     let learnView = null;
-    async function openLearn() {
+    // launch (Hifz Halqa): { range, listen, check, byHeart, part, counts } opens the room locked on today's part
+    async function openLearn(launch = null) {
       stopMedia(); stopSound();
       document.querySelector('.news-fly')?.remove();
       const { mountHalaqah, LISTEN } = await import('../lib/halaqah.mjs');
@@ -1678,7 +1691,8 @@ const levels = [
       learnView = mountHalaqah($('hq-root'), {
         audience: 'kids', level: me.level || 1, gender: me.gender, reciters: [...$('su-voice').options].map((o) => ({ id: o.value, name: o.textContent })), defaultReciter: reciter(),
         localAsr: !!document.body.dataset.localAsr,
-        onExit: () => { learnView?.stop(); goHome(); },
+        ...(launch ? { range: launch.range, listen: launch.listen, check: launch.check, byHeart: launch.byHeart, locked: true } : {}),
+        onExit: () => { learnView?.stop(); if (launch) hifzBack(); else goHome(); },
         onDone: async (res) => {
           const t = res.tally;
           const end = new Date();
@@ -1695,11 +1709,57 @@ const levels = [
           renderDashboard();
           saveProgress({ token: me.token, username: me.username, progress });
           const r = await sendSession(entry);
+          if (launch) return hifzResult(launch, res, entry.session.id, r);
           return r.ok && r.demo ? 'Not saved (demo mode: the class log is not connected here).' : r.ok ? 'Sent to your teacher.' : r.queued ? 'It will be sent to your teacher when you are back online.' : 'Could not be sent to your teacher.';
         },
       });
     }
     $('hq-home').addEventListener('click', () => { learnView?.stop(); goHome(); });
+    // ── Hifz Halqa: Today's hifz (src/lib/hifz/). Only a child in a halqa sees it; the three parts open the room above,
+    // locked on the range the Worker gives, and each recitation from memory goes back to the Ustadh's 'ard queue ──
+    let hifzToday = null, hifzFrom = 'home';
+    async function loadHifz() {
+      if (!me.token || isDemo()) { hifzToday = null; paintHifz(); return; }
+      const { hifzCall, localDay } = await import('../lib/hifz/api.mjs');
+      const r = await hifzCall(`/me/today?day=${localDay()}`, { token: me.token });
+      const was = !!hifzToday;
+      hifzToday = r.ok && r.member ? r : null;
+      paintHifz();
+      if (!was && hifzToday && !$('s-kids').hidden) showKids();   // the picture home's next step
+    }
+    async function paintHifz() {
+      const root = $('hz-today-root');
+      if (!hifzToday) { root.replaceChildren(); return; }
+      const { renderTodayCard, renderBig } = await import('../lib/hifz/kids.mjs');
+      const opts = { surahs: SURAH_META, first: me.name.split(' ')[0], onOpen: (p, step) => openHifzPart(p, step) };
+      renderTodayCard(root, hifzToday, opts);
+      renderBig($('hz-big-root'), hifzToday, opts);
+      $('sec-hifz').hidden = false;
+    }
+    function openHifz() { show('s-hifz'); paintHifz(); }
+    async function openHifzPart(p, step) {
+      const { launchOf } = await import('../lib/hifz/today.mjs');
+      const l = launchOf(p.part, step, { young: !!hifzToday?.young || me.level <= 2 });
+      hifzFrom = $('s-hifz').hidden ? 'home' : 'kids';
+      openLearn({ ...l, part: p.part, step, range: { s1: p.s1, a1: p.a1, s2: p.s2, a2: p.a2 } });
+    }
+    function hifzBack() { loadHifz(); if (hifzFrom === 'kids') show('s-hifz'); else goHome(); }
+    async function hifzResult(launch, res, sessionId, logged) {
+      const { hifzCall, localDay } = await import('../lib/hifz/api.mjs');
+      if (!launch.counts) {   // learnt with Teach me: now recite it from memory
+        const { markLearnt } = await import('../lib/hifz/kids.mjs');
+        markLearnt(hifzToday?.day ?? localDay(), launch.range);
+        return 'Well done. Now recite it from memory: press Done, then Recite.';
+      }
+      const { lessonPayload } = await import('../lib/hifz/today.mjs');
+      const r = await hifzCall('/me/lesson', { token: me.token, method: 'POST', body: lessonPayload({ part: launch.part, range: launch.range, res, sessionRef: logged?.ok ? sessionId : '', day: hifzToday?.day ?? localDay() }) });
+      loadHifz();
+      if (!r.ok) return r.message || 'Could not be sent to your Ustadh.';
+      const who = hifzToday?.halqa?.ustadh ?? 'your Ustadh';
+      if (r.verdict === 'pass') return launch.part === 'sabaq' ? `Ready. ${who} will hear it at the 'ard.` : 'Ready. Well revised.';
+      return r.mark?.word === 'Nearly' ? 'Nearly there. Read it again to make it strong.' : 'Not yet. Listen and read it again, then try once more.';
+    }
+    $('hz-back').addEventListener('click', () => goHome());
     // ── My Qur'an: the reading tracker (src/lib/reading.mjs). Every ayah recited to the Sheikh in any activity is counted
     // (the engine announces them when a session ends, before the session's progress is saved) ──
     addEventListener('ta:recited', (e) => {
@@ -1817,7 +1877,10 @@ const levels = [
       // the picture for "Play again" (Levels 1 and 2): the place the activity belongs to
       const PIC_OF = { alifba: 'letters', stories: 'stories', books: 'books', prophets: 'prophets', library: 'morals', tawheed: 'kinder', recite: 'quran', ayah: 'quran', hifz: 'quran', follow: 'quran', learn: 'quran', guardians: 'quran', trail: 'trail', 'letter-garden': 'letter-garden', pairs: 'pairs' };
       const nextIcon = last && me.level <= 2 && PIC_OF[last.id] ? `<img src="${siteUrl(`img/home/${PIC_OF[last.id]}.webp`)}" alt="" width="360" height="300" decoding="async">` : last ? homeIcon(ICON_OF[last.id] ?? 'stories', 'sage') : '';
-      const next = last ? { title: last.title, ar: last.ar, text: last.text, icon: nextIcon, open: () => openActivity(last) } : null;
+      // a child in a Hifz Halqa: today's hifz is the one next step while parts are left
+      const hifzLeft = hifzToday?.parts?.filter((p) => !p.done).length ?? 0;
+      const next = hifzLeft ? { title: "Today's hifz", ar: 'حِفْظُ ٱلْيَوْم', text: hifzLeft === 1 ? 'One step left today.' : `${hifzLeft} steps today.`, icon: me.level <= 2 ? `<img src="${siteUrl('img/home/quran.webp')}" alt="" width="360" height="300" decoding="async">` : homeIcon('hifz', 'sage'), open: () => openHifz() }
+        : last ? { title: last.title, ar: last.ar, text: last.text, icon: nextIcon, open: () => openActivity(last) } : null;
       const h = hijri();
       // Levels 3 and 4: today's missions and the student card beside the subjects (the same data as the list view)
       let missions = null, card = null;
@@ -1871,7 +1934,7 @@ const levels = [
       }
       $('world-text').textContent = (WORLDS.find((w) => w.id === world) ?? { text: 'Every activity for your level.' }).text;
       document.querySelectorAll('#s-home .act').forEach((b) => { b.hidden = !!world && !b.dataset.worlds.split(' ').includes(world); });
-      for (const g of ['hifz', 'lessons', 'play']) $('sec-' + g).hidden = ![...$('acts-' + g).children].some((b) => !b.hidden);
+      for (const g of ['hifz', 'lessons', 'play']) $('sec-' + g).hidden = ![...$('acts-' + g).children].some((b) => !b.hidden) && !(g === 'hifz' && $('hz-today-root').childElementCount);
     }
     let activity = null;
     // ── subscriptions: the free tier is the Qur'an with the Sheikh (Recite, Learn with the Sheikh, My Qur'an), the Alif Ba

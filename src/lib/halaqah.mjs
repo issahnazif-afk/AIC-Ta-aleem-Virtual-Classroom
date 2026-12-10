@@ -14,6 +14,7 @@
 //   Launch parameters (all optional): range { s1, a1, s2, a2 } or { page, pages }; listen (a LISTEN key); check (a
 //   LEVELS key). With locked: true the room opens straight on that range with those settings, the setup screen is
 //   skipped, "Read again" repeats the same range, and onDone always gets the result (with locked and range on it).
+//   byHeart (with locked): the words are hidden and appear as they are recited (from memory).
 import { getJson, store } from './client.mjs';
 import { createEngine, TEACH_AT } from './engine.mjs';
 import { getSpeechRecognition } from './speech.mjs';
@@ -36,6 +37,7 @@ const sex = (g) => (/^f/i.test(String(g || '')) ? 'f' : /^m/i.test(String(g || '
 export function mountHalaqah(root, opts = {}) {
   const { audience = 'kids', level = 1, reciters = [], defaultReciter = reciters[0]?.id, localAsr = false, onDone, onExit } = opts;
   const locked = !!(opts.locked && opts.range);
+  const byHeart = locked && !!opts.byHeart;   // a locked launch can hide the text: recited from memory (Hifz Halqa)
   const gender = sex(opts.gender);
   const kids = audience === 'kids';
   const young = kids && level <= 2;
@@ -202,7 +204,7 @@ export function mountHalaqah(root, opts = {}) {
     started = Date.now();
     clearInterval(timer);
     timer = setInterval(() => { const s = Math.floor((Date.now() - started) / 1000); clock.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 1000);
-    try { await engine.startReading(range); }
+    try { await engine.startReading(range, byHeart); }
     catch (e) { room.hidden = true; setup.hidden = false; err.textContent = e.message || 'Could not start.'; }
     room.scrollIntoView({ block: 'start' });
   }

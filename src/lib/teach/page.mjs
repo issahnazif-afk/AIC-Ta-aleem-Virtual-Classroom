@@ -46,21 +46,49 @@ export function boot() {
   $('student').addEventListener('click', (e) => { if (e.target === $('student')) $('student').close(); });
   document.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => openTool(b.dataset.tool, { data, reciters: JSON.parse(body.dataset.reciters || '[]'), reciter: body.dataset.defaultReciter, surahs: JSON.parse(body.dataset.surahs || '[]'), api, onStars: () => load(true) })));
   $('signin').addEventListener('submit', signIn);
+  window.addEventListener('hashchange', route);
+  if (route()) { if (api.me()) load(); return; }
   if (api.me()) { show('app'); tab(store.get('teach-tab', 'progress')); load(); }
+  else if (store.get('hifz-staff', null)) { show('halqa'); tab('halqa'); }
   else show('signin');
 }
 
+// ── Hifz Halqa: the Halqa tab works with the class sign-in or on its own (a staff sign-in); #exam=<id> is the exam panel
+let halqaTab = null;
+function route() {
+  const m = /^#exam=([A-Za-z0-9-]+)$/.exec(location.hash);
+  document.querySelector('.tc-top').hidden = !!m;
+  $('v-exam').hidden = !m;
+  if (m && store.get('hifz-staff', null)) {
+    for (const v of ['v-signin', 'v-progress', 'v-class', 'v-halqa']) $(v).hidden = true;
+    import('../hifz/exam-panel.mjs').then(({ mountExamPanel }) => {
+      const box = $('v-exam'); box.replaceChildren(); box.className = '';
+      mountExamPanel(box, { id: m[1], token: store.get('hifz-staff', null)?.token, surahs: JSON.parse(document.body.dataset.surahs || '[]'), onClose: () => { location.hash = 'halqa'; } });
+    });
+    return true;
+  }
+  if (m || location.hash === '#halqa') { show(api.me() ? 'app' : 'halqa'); tab('halqa'); return true; }
+  return false;
+}
+
 function show(which) {
-  const app = which === 'app';
-  $('v-signin').hidden = app;
-  $('tabs').hidden = !app; $('who').hidden = !app;
-  if (!app) { $('v-progress').hidden = true; $('v-class').hidden = true; fillSignin(); }
+  const app = which === 'app', halqa = which === 'halqa';   // halqa: signed in as staff only
+  $('v-signin').hidden = app || halqa;
+  $('tabs').hidden = !(app || halqa); $('who').hidden = !app;
+  document.querySelectorAll('[data-tab="progress"], [data-tab="class"]').forEach((b) => { b.hidden = !app; });
+  if (!app) { $('v-progress').hidden = true; $('v-class').hidden = true; }
+  if (!app && !halqa) { $('v-halqa').hidden = true; fillSignin(); }
 }
 function tab(t) {
   store.set('teach-tab', t);
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === t)));
   $('v-progress').hidden = t !== 'progress';
   $('v-class').hidden = t !== 'class';
+  $('v-halqa').hidden = t !== 'halqa';
+  if (t === 'halqa') {
+    if (halqaTab) halqaTab.refresh();
+    else import('../hifz/teach.mjs').then(({ mountHalqaTab }) => { halqaTab = mountHalqaTab($('v-halqa'), { logUrl: document.body.dataset.logUrl, surahs: JSON.parse(document.body.dataset.surahs || '[]') }); });
+  }
 }
 
 async function fillSignin() {
