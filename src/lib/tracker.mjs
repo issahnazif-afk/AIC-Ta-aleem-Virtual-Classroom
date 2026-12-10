@@ -30,8 +30,16 @@
 //   t.moveTo(i)               the page jumped (a new start point): follow from word i
 //   t.advance(k)              the page moved on k words by itself (a hint, or a wrong word shown in red): listening for
 //                             the next word starts afresh, so a second wrong word is caught too
+//
+// Harakat (the Sheikh listener, with the harakat model): createTracker({ …, harakat }) gives each word's written short
+// vowels, one per plain letter ('a' fatha, 'i' kasra, 'u' damma, 'o' sukun, '' none: recite.mjs harakatOf), and
+// write(at, lp, n, marks) the model's vowel log-probabilities, 4 a frame (fatha, kasra, damma, sukun). A word whose
+// letters were all heard rightly is held, like a wrong letter, when one of its vowels was clearly said as another:
+// the written vowel not heard between its letter and the next, and another vowel clearly heard there. A word's last
+// letter is never judged (a reader stopping there drops its vowel), nor sukun, long vowels or silent letters.
+// event letter: { at, heard: the letter with the vowel heard, want: the letter with the vowel written, haraka: true }
 
-export function createTracker({ letters, blank, words = [], opts = {} }) {
+export function createTracker({ letters, blank, words = [], harakat = null, opts = {} }) {
   const o = {
     history: 150,        // frames re-aligned each time (6 s: a slow tarteel reader says three words in it)
     ahead: 60,           // words of text after the committed position that the reader may be in (more than two long
@@ -56,6 +64,13 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
     endBlanks: 5,        // blank frames after a word's last letter that end it (200 ms): the end of an ayah
     listener: 'base',    // 'base': lenient, a word said wrongly or left out is marked and the reader goes on;
                          // 'sheikh': the Qāf Sheikh listener, word by word in order (see the end of update)
+    hMiss: -4,           // harakat: the written vowel's best log-probability below this between its letter and the next…
+    hRival: -6,          // … and another vowel's above it, and…
+    hGap: 4,             // … that much above the written one: the vowel was said as another
+    hWin: 12,            // frames (0.48 s) after a letter's own frames in which its vowel is looked for…
+    hNext: 0,            // … and frames into the next letter's (the two models' timing differs a little)
+    hWeak: false,        // also judge words heard only weakly
+    hBack: 99,           // frames before the end of a letter's own frames where its vowel window starts
     ...opts,
   };
   const C = letters.length + 1, space = letters.indexOf(' ');
@@ -80,10 +95,13 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
   };
   words = words.slice();
   let ids = words.map(toIds), meta = ids.map(metaOf), opt = words.map((w) => w.startsWith('?'));
+  let hk = harakat ? harakat.slice() : null;   // each word's written vowels (see Harakat above), or null: not judged
+  const VI = { a: 0, i: 1, u: 2 }, VCH = ['َ', 'ِ', 'ُ'];
   const need = (w) => Math.max(1, ids[w].length - meta[w].opt.size);
   const cover = (w, r) => Math.min(1, [...r.letters].filter((li) => !meta[w].opt.has(li)).length / need(w));
 
   const frames = [];       // rolling log-prob frames (Float32Array each)
+  const vframes = [];      // the vowel log-probabilities of the same frames (4 each), when the model gives them
   let dropped = 0;         // frames already removed from the front (frames[i] is absolute frame dropped + i)
   let anchor = 0;          // absolute frame just before the last committed word ended: the look-back starts here
   let pos = 0;             // committed: words before pos are done
@@ -95,20 +113,20 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
   let wrongTold = -1;      // ... and the word last held as said wrongly: a reader is never held twice at one word
   let fresh = true, clipped = false;   // the first look after a (re)start: was the reader already speaking (the start cut off)?
 
-  function push(lp, n) { write(dropped + frames.length, lp, n); }
+  function push(lp, n, marks) { write(dropped + frames.length, lp, n, marks); }
   // write n frames starting at absolute frame `at`: frames already there are replaced (a later look at the audio,
   // having heard more after them, judges them better), new ones are added
-  function write(at, lp, n) {
+  function write(at, lp, n, marks) {
     for (let t = 0; t < n; t++) {
       const k = at + t - dropped;
       if (k < 0) continue;
-      const row = lp.slice(t * C, (t + 1) * C);
-      if (k < frames.length) frames[k] = row; else { while (frames.length < k) frames.push(row); frames.push(row); }
+      const row = lp.slice(t * C, (t + 1) * C), vr = marks ? marks.slice(t * 4, t * 4 + 4) : null;
+      if (k < frames.length) { frames[k] = row; vframes[k] = vr; } else { while (frames.length < k) { frames.push(row); vframes.push(vr); } frames.push(row); vframes.push(vr); }
     }
     const keep = o.history * 3;
-    if (frames.length > keep) { const k = frames.length - keep; frames.splice(0, k); dropped += k; }
+    if (frames.length > keep) { const k = frames.length - keep; frames.splice(0, k); vframes.splice(0, k); dropped += k; }
   }
-  function moveTo(i) { endSeen = -1; skipTold = -1; wrongTold = -1; fresh = true; clipped = false; pos = Math.max(0, Math.min(words.length, i)); dropped += frames.length; frames.length = 0; anchor = dropped; started = false; live = { word: pos, frac: 0 }; }
+  function moveTo(i) { endSeen = -1; skipTold = -1; wrongTold = -1; fresh = true; clipped = false; pos = Math.max(0, Math.min(words.length, i)); dropped += frames.length; frames.length = 0; vframes.length = 0; anchor = dropped; started = false; live = { word: pos, frac: 0 }; }
 
   // emissions of one frame: blank (blank or space) and the best free choice
   function emis(f) {
@@ -277,6 +295,33 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
       }
       return null;
     };
+    // the first short vowel said as another in a word whose letters were all heard (see Harakat at the top):
+    // { at, heard, want, haraka: true } or null
+    const harakaWrong = (w) => {
+      const want = hk?.[w], r = seen.get(w);
+      if (!want || !r?.n || SPOKEN[words[w]] || want.length !== ids[w].length) return null;
+      const n = ids[w].length;
+      for (let li = 0; li < n - 1; li++) {
+        const v = VI[want[li]];
+        if (v === undefined || meta[w].opt.has(li)) continue;
+        // between this letter's own frames and the next letter's: where the model puts its vowel
+        let nx = null; for (let k = li + 1; k < n && nx === null; k++) if (r.span.has(k)) nx = r.span.get(k)[0];
+        if (nx === null) nx = r.lastT;   // (the letters after it not on the path, a long vowel: up to the word's end)
+        // (the letter itself not on the path, folded into a neighbour: from the letter before it)
+        let sp = r.span.get(li);
+        if (!sp) { let pv = null; for (let k = li - 1; k >= 0 && pv === null; k--) if (r.span.has(k)) pv = r.span.get(k)[1]; sp = [pv ?? r.firstT, pv ?? r.firstT]; }
+        // (the path may wait in a letter through a pause before it: its vowel follows the letter's last frames)
+        const a = Math.max(sp[0], sp[1] - o.hBack, -base), b = Math.min(Math.max(nx + o.hNext, a), sp[1] + o.hWin, F - 1);
+        const best = [-Infinity, -Infinity, -Infinity];
+        let any = false;
+        for (let t = a; t <= b; t++) { const m = vframes[base + t]; if (!m) continue; any = true; for (let j = 0; j < 3; j++) if (m[j] > best[j]) best[j] = m[j]; }
+        o.hDebug?.({ w, li, want: v, best: best.slice(), win: [a, b], any });
+        if (!any || best[v] >= o.hMiss) continue;
+        let h = -1; for (let j = 0; j < 3; j++) if (j !== v && best[j] > o.hRival && best[j] - best[v] >= o.hGap && (h < 0 || best[j] > best[h])) h = j;
+        if (h >= 0) { const L = [...words[w].replace(/^\?/, '')][li] ?? ''; return { at: li, heard: L + VCH[h], want: L + VCH[v], haraka: true }; }
+      }
+      return null;
+    };
     // Random speech laid over a word: each of the word's letters can be found somewhere in a long enough stretch of
     // talk, so the letters alone are not proof. A word that was really said has (almost) no other letters in it: the
     // model hears only its own letters there (and those of the words either side, run into it). Two or more clear
@@ -382,7 +427,10 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
           let kind = sc < o.bad || cov < low ? 'missed' : sc < o.weak || cov < part ? 'weak' : 'read';
           if (endOfPassage && kind !== 'read' && !said(w) && !saidLast(w)) kind = 'unclear';   // not followed letter by letter: worth checking
           // a look-alike word: one consonant said as another (خالدون for حاسدون) is a mistake, however close the rest
-          const wl = wrongLetter(w);
+          let wl = wrongLetter(w);
+          // (the Sheikh listener with the harakat model: every letter right, but a vowel said as another)
+          if (!wl && (kind === 'read' || (o.hWeak && kind === 'weak')) && clean(w) && o.listener === 'sheikh') wl = harakaWrong(w);
+          else o.hDebug?.({ w, skipped: kind, clean: clean(w), wl: !!wl });
           if (wl || !clean(w)) kind = 'missed';
           else if (kind === 'read' && doubtful(w)) kind = 'weak';
           // Every letter of the word heard in its place, nothing else heard inside it and no letter said as another: a
@@ -473,9 +521,9 @@ export function createTracker({ letters, blank, words = [], opts = {} }) {
 
   // The page supplies the words from its own position on. extend(): same place, more words (or corrected ones)
   // from the committed position; advance(k): the page moved on k words by itself (the Sheikh said them, a hint).
-  function extend(list) { const n = words.length; words = words.slice(0, pos).concat(list); ids = words.map(toIds); meta = ids.map(metaOf); opt = words.map((w) => w.startsWith('?')); if (words.length !== n) endSeen = -1; }
+  function extend(list, hlist) { const n = words.length; words = words.slice(0, pos).concat(list); ids = words.map(toIds); meta = ids.map(metaOf); opt = words.map((w) => w.startsWith('?')); hk = hk && hlist ? hk.slice(0, pos).concat(hlist) : null; if (words.length !== n) endSeen = -1; }
   function advance(k) { endSeen = -1; offTold = false; skipTold = -1; wrongTold = -1; pos = Math.min(words.length, pos + k); live = { word: pos, frac: 0 }; const a = dropped + frames.length - 2; if (a > anchor) anchor = a; }
-  function reset(list) { endSeen = -1; skipTold = -1; wrongTold = -1; fresh = true; clipped = false; words = list.slice(); ids = words.map(toIds); meta = ids.map(metaOf); opt = words.map((w) => w.startsWith('?')); pos = 0; dropped += frames.length; frames.length = 0; anchor = dropped; started = false; live = { word: 0, frac: 0 }; }
+  function reset(list, hlist) { endSeen = -1; skipTold = -1; wrongTold = -1; fresh = true; clipped = false; words = list.slice(); ids = words.map(toIds); meta = ids.map(metaOf); opt = words.map((w) => w.startsWith('?')); hk = hlist ? hlist.slice() : null; pos = 0; dropped += frames.length; frames.length = 0; vframes.length = 0; anchor = dropped; started = false; live = { word: 0, frac: 0 }; }
 
   return { push, write, update, moveTo, extend, advance, reset, get pos() { return pos; }, get words() { return words; } };
 }

@@ -103,3 +103,14 @@ Locally: `node tools/tracker/measure.mjs <model dir> <audio dir>` (set `DEVICE=1
 
 The thresholds in `createTracker` (`weak`, `filler`, `jump`) were set on test recordings. The workflow's report
 is what to tune them against.
+
+## Harakat (December 2026, switched off)
+
+The Qāf Sheikh listener can also hold a reader who says a fatha, kasra or damma as another, like a wrong letter:
+the letter is shown in red with what was heard in place of what is written. It is built and switched **off**
+(`HARAKAT = false` in `src/lib/track-recognition.mjs`); off, nothing more is loaded and everything works as before.
+It is only for the Sheikh listener; the gentle listener never judges harakat.
+
+To switch it on: publish `qaaf-harakat.onnx` and `vocab-harakat.json` with the other model files (public/models is
+filled at deploy), then set `HARAKAT = true`. Before that: it should catch more mistakes than it does now, be tried
+on phones, and be checked against children's real mistakes.

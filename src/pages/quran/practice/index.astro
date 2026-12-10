@@ -752,7 +752,7 @@ const meta = getMeta();
     function reject(heard, t) {
       const w = flat[pos];
       // one letter said as another: that letter is shown in red in the word
-      if (t?.letter && w) { markLetter(w.el, t.letter.at); heard = `${t.letter.heard}” in place of “${letterOf(w.plain, t.letter.at)}`; }
+      if (t?.letter && w) { markLetter(w.el, t.letter.at); heard = `${t.letter.heard}” in place of “${t.letter.want ?? letterOf(w.plain, t.letter.at)}`; }
       if (!w) return false;
       w.mistake = true;
       wrongStreak++;
@@ -1021,6 +1021,7 @@ const meta = getMeta();
       if (!SR || phase === 'done') return;
       rec = tuneRecognition(new SR());
       rec.getExpected = () => flat.slice(pos, pos + 80).map((w) => (w.item.a === 0 ? '?' : '') + w.plain);   // ? : the optional Bismillah   // used by the Qāf aligner
+      rec.getHarakat = () => flat.slice(pos, pos + 80).map((w) => w.harakat ?? null);   // the Sheikh listener hears each word's vowels too
       rec.lang = 'ar-SA';
       rec.continuous = true;
       rec.interimResults = true;

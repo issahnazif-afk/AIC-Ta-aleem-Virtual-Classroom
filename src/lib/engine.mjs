@@ -564,7 +564,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
     }
     // one letter said as another: that letter is shown in red in the word (when the word can be seen)
     if (t?.letter && w.el && w.state !== 'hidden' && visible()) markLetter(w.el, t.letter.at);
-    if (t?.letter) heard = `${t.letter.heard} in place of ${letterOf(w.plain, t.letter.at)}`;
+    if (t?.letter) heard = `${t.letter.heard} in place of ${t.letter.want ?? letterOf(w.plain, t.letter.at)}`;
     if (!w.mistake) { tally.wrong++; markAyah(w, 'wrong'); note('wrong', w, { heard }); addSpot(w, 'wrong'); }
     w.mistake = true;
     wrongStreak++;
@@ -943,6 +943,7 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
     if (!SR || listening) return;
     rec = tuneRecognition(new SR(), { expect: upcoming() });
     rec.getExpected = () => flat.slice(pos, pos + 80).map((w) => (w.item.a === 0 ? '?' : '') + w.plain);   // ? : the optional Bismillah   // the Qāf tracker follows these
+    rec.getHarakat = () => flat.slice(pos, pos + 80).map((w) => w.harakat ?? null);   // the Sheikh listener hears each word's vowels too
     rec.lang = 'ar-SA';
     rec.continuous = true;
     rec.interimResults = true;

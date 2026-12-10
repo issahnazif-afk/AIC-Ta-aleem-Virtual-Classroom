@@ -13,6 +13,12 @@ import { u } from './url.mjs';
 
 export const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
 const MODEL = () => (window.__qaafModel ?? 'models/qaaf-asr.onnx');
+// The harakat model: with it, the Qāf Sheikh listener also hears a short vowel said as another (fatha for kasra).
+// The letters model still follows the reader; this one, loaded beside it, only gives the vowels. HARAKAT: on for
+// everyone, or off (nothing more is loaded: exactly as before); window.__qaafHarakat = true / false overrides it.
+// Off until it catches enough mistakes (see docs/qaaf-tracker.md, Harakat).
+const HARAKAT = false;
+const useHarakat = () => !!(window.__qaafHarakat ?? HARAKAT);
 
 let worker = null, ready = null, current = null, loaded = false, failed = null;
 function getWorker() {
@@ -29,7 +35,9 @@ function getWorker() {
     };
     worker.onerror = (e) => reject(new Error(e.message || 'worker failed'));
   });
-  worker.postMessage({ type: 'load', model: new URL(u(MODEL()), location.href).href, features: new URL(u('models/features.json'), location.href).href, vocab: new URL(u('models/vocab.json'), location.href).href, ort: ORT_URL });
+  const abs = (p) => new URL(u(p), location.href).href;
+  worker.postMessage({ type: 'load', model: abs(MODEL()), features: abs('models/features.json'), vocab: abs('models/vocab.json'), ort: ORT_URL,
+    ...(useHarakat() ? { harakatModel: abs('models/qaaf-harakat.onnx'), harakatVocab: abs('models/vocab-harakat.json') } : {}) });
   ready.catch((e) => { failed = e; ready = null; worker?.terminate(); worker = null; });
   return ready;
 }
@@ -103,6 +111,7 @@ export class TrackRecognition {
     this.onresult = null; this.onend = null; this.onerror = null; this.onstart = null;
     this.results = [];
     this.getExpected = () => [];
+    this.getHarakat = null;   // optional: () => each expected word's written vowels (recite.mjs harakatOf), in step
     this.running = false;
   }
 
@@ -240,7 +249,7 @@ export class TrackRecognition {
     this.stream = mic.stream; this.silent = 0;
     this.words = this.getExpected().slice(); this.pos = 0; this.gen = (this.gen ?? 0) + 1;
     current = this;
-    w.postMessage({ type: 'start', words: this.words, gen: this.gen, listener });
+    w.postMessage({ type: 'start', words: this.words, harakat: this.harakatList(this.words.length), gen: this.gen, listener });
     if (!this.proxy) this.onstart?.();
   }
 
@@ -278,6 +287,12 @@ export class TrackRecognition {
     this.sync();
   }
 
+  // the written vowels of the expected words (n of them, from the current word on), or null when the page gives none
+  harakatList(n) {
+    const h = this.getHarakat?.();
+    return Array.isArray(h) && h.length === n ? h.map((x) => (Array.isArray(x) ? x.slice() : null)) : null;
+  }
+
   // keep the tracker's words in step with the page: more words as the reader goes on, and the page moving by
   // itself (the Sheikh said a word, a hint)
   sync() {
@@ -286,14 +301,14 @@ export class TrackRecognition {
     const pos = this.pos;
     const same = (k) => exp.slice(0, 3).every((x, i) => this.words[k + i] === x || this.words[k + i] === undefined);
     if (same(pos)) {
-      if (this.words.length - pos < 64 && exp.length > this.words.length - pos) { this.words = this.words.slice(0, pos).concat(exp); worker?.postMessage({ type: 'extend', words: exp }); }
+      if (this.words.length - pos < 64 && exp.length > this.words.length - pos) { this.words = this.words.slice(0, pos).concat(exp); worker?.postMessage({ type: 'extend', words: exp, harakat: this.harakatList(exp.length) }); }
       return;
     }
     for (let k = 1; k <= 4; k++) if (same(pos + k)) { if (window.__qaafDebug) console.debug('qaaf sync: page ahead by', k); this.pos = pos + k; worker?.postMessage({ type: 'advance', k }); return; }
     if (window.__qaafDebug) console.debug('qaaf sync: restart', JSON.stringify({ pos, exp: exp.slice(0, 3), mine: this.words.slice(pos, pos + 3) }));
     // somewhere else altogether (a new question, a jump): start again from there
     this.words = exp.slice(); this.pos = 0; this.gen++;
-    worker?.postMessage({ type: 'start', words: this.words, gen: this.gen, listener });
+    worker?.postMessage({ type: 'start', words: this.words, harakat: this.harakatList(this.words.length), gen: this.gen, listener });
   }
 
   stop() {

@@ -6,7 +6,12 @@
 //
 // Messages in:   { type: 'load', model, features, vocab, ort }      once
 //                { type: 'mic', port, rate }                         the audio port (or { type: 'audio', data, rate })
-//                { type: 'start', words, gen, listener: 'base' | 'sheikh' } | { type: 'extend', words } | { type: 'advance', k } | { type: 'stop' }
+//                { type: 'start', words, harakat?, gen, listener: 'base' | 'sheikh' } | { type: 'extend', words, harakat? } | { type: 'advance', k } | { type: 'stop' }
+// Harakat (optional): load may also give harakatModel + harakatVocab, a second model that hears letters and their short
+// vowels. The letters model still does all the following; the harakat model, run on the same features (the same
+// frames), gives only the vowels (fatha, kasra, damma, sukun) of each frame, and only for the Sheikh listener with
+// the words' written vowels (harakat: recite.mjs harakatOf), so the tracker can hear a haraka said wrongly.
+// If it cannot be loaded, the tracker works as before.
 // Messages out:  { type: 'ready' } | { type: 'error', message }
 //                { type: 'track', pos, word, frac, events, ms, voice }      after every look (voice: the reader's voice
 //                was heard in the new audio, whether or not the words could be followed: a pause is not this)
@@ -15,10 +20,11 @@ import { createTracker } from './tracker.mjs';
 
 const SR = 16000, FRAME = 640, WINDOW = SR * 1.6, RIGHT = 2, LEFT = 15;   // frames: 40 ms each
 let ort = null, sess = null, featurize = null, vocab = null, C = 0, tracker = null, running = false;
+let hsess = null, hvocab = null, judge = false;   // the harakat model (optional), and whether this session uses it
 let buf = new Float32Array(SR * 4), bufLen = 0, bufStart = 0, total = 0, lastRun = 0, emitted = -1, hop = SR * 0.12, busy = false;
 let rate = SR, carry = 0, prevLast = 0, gen = 0, floor = 0.004;   // floor: the room's own loudness (learnt)
 
-async function load({ model, features, vocab: vurl, ort: ortUrl }) {
+async function load({ model, features, vocab: vurl, ort: ortUrl, harakatModel, harakatVocab }) {
   try {
     ort = await import(/* @vite-ignore */ ortUrl + 'ort.wasm.min.mjs');
     ort.env.wasm.wasmPaths = ortUrl;
@@ -33,7 +39,24 @@ async function load({ model, features, vocab: vurl, ort: ortUrl }) {
     const { data, frames } = featurize(new Float32Array(SR));
     await sess.run({ features: new ort.Tensor('float32', data, [1, 80, frames]), length: new ort.Tensor('int64', BigInt64Array.from([BigInt(frames)]), [1]) });
     postMessage({ type: 'ready' });
-  } catch (e) { postMessage({ type: 'error', message: String(e?.message ?? e) }); }
+  } catch (e) { postMessage({ type: 'error', message: String(e?.message ?? e) }); return; }
+  if (harakatModel && harakatVocab) {
+    try {
+      const [s, v] = await Promise.all([
+        ort.InferenceSession.create(harakatModel, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }),
+        fetch(harakatVocab).then((r) => r.json()),
+      ]);
+      if (v.letters?.length === vocab.letters.length && v.marks?.length >= 3) { hsess = s; hvocab = v; }
+    } catch {}   // (the letters model alone, as before)
+  }
+}
+// the harakat model on the same features: each frame's 4 vowel log-probabilities (fatha, kasra, damma, sukun)
+async function vowels(data, frames, steps) {
+  const out = await hsess.run({ features: new ort.Tensor('float32', data, [1, 80, frames]), length: new ort.Tensor('int64', BigInt64Array.from([BigInt(frames)]), [1]) });
+  const CH = hvocab.letters.length + hvocab.marks.length + 1, nl = hvocab.letters.length, lp = out.logprobs.data;
+  const n = Math.min(steps, out.logprobs.dims[1], Number(out.out_length.data[0])), m = new Float32Array(steps * 4).fill(-Infinity);
+  for (let t = 0; t < n; t++) for (let j = 0; j < 4; j++) m[t * 4 + j] = lp[t * CH + nl + j];
+  return m;
 }
 
 // audio at any rate → 16 kHz, kept as the last 4 s
@@ -91,6 +114,7 @@ async function look() {
       length: new ort.Tensor('int64', BigInt64Array.from([BigInt(frames)]), [1]),
     });
     const lp = out.logprobs.data, steps = Math.min(out.logprobs.dims[1], Number(out.out_length.data[0]));
+    const marks = judge && hsess ? await vowels(data, frames, steps) : null;
     const first = start / FRAME;
     // every frame with enough audio before it in this window is (re)written: a later look, having heard more after
     // a letter, judges it better, and the tracker re-aligns its whole recent history anyway
@@ -104,7 +128,7 @@ async function look() {
       const rms = tail.length ? Math.sqrt(e / tail.length) : 0, loud = rms > Math.max(0.012, floor * 3);
       if (!loud) floor = 0.9 * floor + 0.1 * rms;
       voice = lett >= 2 || loud; level = tail.length ? rms : -1; }
-    if (b >= a && running) { tracker.write(a, lp.subarray((a - first) * C, (b - first + 1) * C), b - a + 1); emitted = Math.max(emitted, b); }
+    if (b >= a && running) { tracker.write(a, lp.subarray((a - first) * C, (b - first + 1) * C), b - a + 1, marks?.subarray((a - first) * 4, (b - first + 1) * 4)); emitted = Math.max(emitted, b); }
     const ms = performance.now() - t0;
     hop = Math.min(SR * 0.4, Math.max(SR * 0.12, ms * 1.3 * 16));     // keep up on slower devices
     if (running) { const u = tracker.update(); postMessage({ type: 'track', gen, pos: u.pos, word: u.word, frac: u.frac, events: u.events, filler: !!u.inFiller, back: !!u.back, wrong: !!u.wrong, ms, voice, rms: level }); }
@@ -120,11 +144,12 @@ onmessage = (e) => {
   else if (m.type === 'mic') { rate = m.rate || SR; carry = 0; prevLast = 0; lp = null; m.port.onmessage = (ev) => take(ev.data, rate); }
   else if (m.type === 'audio') take(m.data, m.rate || SR);
   else if (m.type === 'start') {
-    tracker = createTracker({ letters: vocab.letters, blank: vocab.blank, words: m.words, opts: { listener: m.listener === 'sheikh' ? 'sheikh' : 'base' } });
+    judge = !!(hsess && m.listener === 'sheikh' && m.harakat);
+    tracker = createTracker({ letters: vocab.letters, blank: vocab.blank, words: m.words, harakat: judge ? m.harakat : null, opts: { listener: m.listener === 'sheikh' ? 'sheikh' : 'base' } });
     gen = m.gen ?? 0; running = true;
     bufLen = 0; bufStart = 0; total = 0; lastRun = 0; emitted = -1; hop = SR * 0.12;
   }
-  else if (m.type === 'extend') tracker?.extend(m.words);
+  else if (m.type === 'extend') tracker?.extend(m.words, judge ? m.harakat : null);
   else if (m.type === 'advance') tracker?.advance(m.k);
   else if (m.type === 'stop') running = false;
   else if (m.type === 'tape') tape = [];

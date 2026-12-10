@@ -57,6 +57,22 @@ export function qpc(text) {
 
 const HAS_LETTER = /[\u0621-\u063A\u0641-\u064A\u0671]/;
 
+// The short vowel written on each plain letter of a word (as normalize counts its letters): 'a' fatha, 'i' kasra,
+// 'u' damma, 'o' sukun, '' none (a long vowel, a silent letter, tanwin, ...). Read from the Tanzil text (not the
+// display form). The Q\u0101f Sheikh listener uses it to hear a haraka said wrongly (tracker.mjs, harakat).
+const VOWEL = { '\u064E': 'a', '\u0650': 'i', '\u064F': 'u', '\u0652': 'o' };
+export function harakatOf(tok) {
+  const out = [];
+  for (let i = 0; i < tok.length; i++) {
+    const k = normalize(tok.slice(0, i + 1)).replace(/\s/g, '').length;
+    while (out.length < k) out.push('');
+    const v = VOWEL[tok[i]];
+    // (the first one: a vowel on a hamza written on a tatweel, dropped from the plain letters, is not this letter's)
+    if (v && k > 0 && !out[k - 1]) out[k - 1] = v;
+  }
+  return out;
+}
+
 // Split an ayah into words to recite. Pause marks stay attached to the word before them.
 export function tokenize(ar, key, { raw = false } = {}) {
   const show = raw ? (t) => t : qpc;
@@ -64,12 +80,12 @@ export function tokenize(ar, key, { raw = false } = {}) {
   for (const tok of ar.split(/\s+/).filter(Boolean)) {
     if (!HAS_LETTER.test(tok) && words.length) { words[words.length - 1].display += ' ' + show(tok); continue; }
     const plain = normalize(tok).replace(/\s/g, '');
-    words.push({ display: show(tok), plain, targets: [plain], maxN: 2 });
+    words.push({ display: show(tok), plain, targets: [plain], maxN: 2, harakat: harakatOf(tok) });
   }
   // QUL and Quran.com count «إِلْ يَاسِينَ» (37:130) as one word
   if (key === '37:130' && words.length >= 2) {
     const b = words.pop(), a = words.pop();
-    words.push({ display: a.display + ' ' + b.display, plain: a.plain + b.plain, targets: [a.plain + b.plain], maxN: 3 });
+    words.push({ display: a.display + ' ' + b.display, plain: a.plain + b.plain, targets: [a.plain + b.plain], maxN: 3, harakat: [...a.harakat, ...b.harakat] });
   }
   if (key && INITIALS.has(key) && words.length) {
     const w = words[0];
