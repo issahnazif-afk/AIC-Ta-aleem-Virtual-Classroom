@@ -5,6 +5,8 @@
 //   taps with the rubric in D1, never a number from this page. Moving to a question releases it to the student.
 //   Finish grades it; a pass is then signed and issued as a certificate.
 // Nothing is recorded: no audio leaves the device, and the Sheikh does not listen in this exam.
+// An exam the Sheikh ran (mode 'sheikh', in a Sheikh halqa) opens here already graded from his taps: the Ustadh can
+// hear the student first, then sign. The certificate is always a human's signature, never the Sheikh's.
 import { hifzCall } from './api.mjs';
 import { rangeLabel } from './today.mjs';
 import { CATEGORIES } from '../session.mjs';
@@ -52,7 +54,7 @@ export function mountExamPanel(root, { id, token, surahs = [], onClose }) {
 
   function bar() {
     const e = S.exam, b = el('header', 'hz-exam-bar'), t = el('div');
-    t.append(el('p', 'hz-kicker', e ? `${e.scope.toUpperCase()} EXAM · ATTEMPT ${e.attempt} · ${e.mode === 'in-person' ? 'IN PERSON' : e.mode.toUpperCase()}` : 'EXAM'));
+    t.append(el('p', 'hz-kicker', e ? `${e.scope.toUpperCase()} EXAM · ATTEMPT ${e.attempt} · ${e.mode === 'in-person' ? 'IN PERSON' : e.mode === 'sheikh' ? 'WITH THE SHEIKH' : String(e.mode || '').toUpperCase()}` : 'EXAM'));
     const h = el('h1', null, e?.name ?? ''); if (e?.examiners?.length) h.append(document.createTextNode(' '), el('small', null, `· ${e.examiners.join(' and ')}`));
     t.append(h);
     const right = el('div', 'hz-qtabs');
@@ -171,7 +173,7 @@ export function mountExamPanel(root, { id, token, surahs = [], onClose }) {
         const go = el('button', 'hz-btn accent', 'Sign and issue'); go.type = 'submit';
         f.append(name, go);
         f.addEventListener('submit', async (ev) => { ev.preventDefault(); go.disabled = true; const r = await call(`/exam/${id}/certify`, { method: 'POST', body: { name: name.value } }); go.disabled = false; if (!r.ok) return say(r.message); load(); });
-        box.append(el('p', 'hz-muted hz-small', 'A pass. Check the name as it should appear, then sign and issue the certificate.'), f);
+        box.append(el('p', 'hz-muted hz-small', e.mode === 'sheikh' ? 'Passed with the Sheikh. The certificate needs your signature: hear the student if you wish, check the name, then sign and issue it.' : 'A pass. Check the name as it should appear, then sign and issue the certificate.'), f);
       } else box.append(el('p', 'hz-muted hz-small', 'Not a pass this time. The pages where marks fell are on the weak list; the exam can be taken again after the waiting days.'));
     }
     return box;
@@ -179,12 +181,14 @@ export function mountExamPanel(root, { id, token, surahs = [], onClose }) {
   function premark() {
     const b = el('section', 'hz-premark'), pm = S.exam.premark;
     b.append(el('p', 'hz-kicker', "The Sheikh's pre-mark · advice only"));
+    const sheikh = S.exam.mode === 'sheikh';
     b.append(el('p', null, pm?.text ?? 'No pre-mark for this exam. In person the Sheikh does not listen; your marks alone make the grade.'));
-    b.append(el('small', null, 'Never part of the grade of record.'));
+    b.append(el('small', null, sheikh ? 'The Sheikh ran this exam: his tally became the marks above, scored with the rubric. It needs your signature.' : 'Never part of the grade of record.'));
     return b;
   }
   function room() {
     const r = el('section', 'hz-room');
+    if (S.exam?.mode === 'sheikh') { r.append(el('b', null, 'Exam room'), el('br'), document.createTextNode('Recited to the Sheikh on the student\'s own device, from memory, one question at a time. Nothing is recorded, and no audio leaves the device.')); return r; }
     r.append(el('b', null, 'Exam room'), el('br'), document.createTextNode('In person. The student recites from memory, without the mushaf; you follow on this screen. Nothing is recorded, and no audio leaves this device. '),
       document.createTextNode(S.exam?.status === 'open' ? `The student sees question ${S.exam.released || 1} of ${S.exam.questions.length} so far.` : ''));
     return r;

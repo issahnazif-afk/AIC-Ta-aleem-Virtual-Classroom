@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS halqa (
   gender TEXT,                          -- m | f | mixed
   ustadh_id TEXT NOT NULL,              -- Staff username
   org TEXT,                             -- masjid / school (the Classes plan)
-  settings_json TEXT NOT NULL DEFAULT '{}',
+  settings_json TEXT NOT NULL DEFAULT '{}',   -- { listener: 'sheikh' (default) | 'ustadh' }: who hears the daily parts
   created TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS member (
   band TEXT,                               -- placement band
   days_per_week INTEGER,
   consent_by TEXT,                         -- parent username, for a child
+  ustadh_hears INTEGER NOT NULL DEFAULT 0, -- 1: the Ustadh steps in and hears this student himself (in a Sheikh halqa)
   joined TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (halqa_id, learner)
 );
@@ -62,7 +63,8 @@ CREATE TABLE IF NOT EXISTS lesson (
   heard_by TEXT,                        -- 'ai' or a Staff username
   listener TEXT,                        -- sheikh | sheikh-h | base
   ai_tally_json TEXT,
-  verdict TEXT,                         -- pass | repeat | provisional
+  verdict TEXT,                         -- pass (provisional, waiting for the Ustadh) | repeat | confirmed | sent_back
+  confirmed_by TEXT,                    -- 'sheikh' (the Sheikh listens for the halqa) or the Staff username who confirmed it
   errors_json TEXT,
   session_ref TEXT,                     -- the Session ID in the Apps Script log
   note TEXT,
@@ -76,7 +78,7 @@ CREATE TABLE IF NOT EXISTS exam (
   type TEXT NOT NULL,                   -- juz | block | khatm | retention | mock
   scope TEXT NOT NULL,                  -- e.g. juz:30, ajza:26-30
   attempt INTEGER NOT NULL DEFAULT 1,
-  mode TEXT,                            -- in-person | online
+  mode TEXT,                            -- in-person | online | sheikh (run by the Sheikh; a human still signs any certificate)
   examiners TEXT,                       -- Staff usernames, comma separated
   questions_json TEXT,                  -- drawn by the Worker when the exam opens
   status TEXT NOT NULL DEFAULT 'scheduled',   -- scheduled | open | graded | void
@@ -178,3 +180,4 @@ CREATE TABLE IF NOT EXISTS person (
 CREATE INDEX IF NOT EXISTS lesson_part ON lesson (part, verdict);
 CREATE INDEX IF NOT EXISTS exam_scope ON exam (learner, scope, status);
 CREATE INDEX IF NOT EXISTS certificate_exam ON certificate (exam_id);
+CREATE INDEX IF NOT EXISTS lesson_confirmed ON lesson (confirmed_by, day);

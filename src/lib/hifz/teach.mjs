@@ -5,6 +5,10 @@
 //   strip, plan, today, brakes, lessons to confirm, weak and mutashabih lists, notes, exams, certificates), the
 //   placement form and the plan editor; for the head, a new halqa and adding students.
 // The exam panel is src/lib/hifz/exam-panel.mjs (/teach/#exam=<id>).
+// Phase 1b: the Sheikh listens for the halqa by default. "Who listens" switches the whole halqa to the Ustadh; "I'll
+// hear this student myself" hands one student to him. Step in shows what waits for him (students he hears) and what
+// the Sheikh heard this week (each can be sent back). A juz exam passed with the Sheikh is "Ready to sign": the
+// certificate needs the Ustadh's own signature (one tap, or after hearing the student in the exam panel).
 import { hifzCall, localDay } from './api.mjs';
 import { BANDS, START_VARIANTS, juzTitle } from './plan.mjs';
 import { rangeLabel } from './today.mjs';
@@ -17,13 +21,13 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const btn = (cls, text, on) => { const b = el('button', cls, text); b.type = 'button'; if (on) b.addEventListener('click', on); return b; };
 const AGE = { u10: 'Under 10', '10-11': 'Age 10–11', '12-14': 'Age 12–14', '15+': '15 and over', adult: 'Adult' };
 const PART = { sabaq: 'New', sabqi: 'Recent', manzil: 'Old', ard: "'Ard", placement: 'Placement' };
-const VERDICT = { pass: 'Heard by the Sheikh', repeat: 'To repeat', confirmed: 'Confirmed', sent_back: 'Sent back' };
+const VERDICT = { pass: 'Waiting for the Ustadh', repeat: 'To repeat', confirmed: 'Confirmed', sent_back: 'Sent back' };
 const key = (s) => { const [a, b] = String(s).split(':').map(Number); return { s: a, a: b }; };
 const fromTo = (f, t) => { const a = key(f), b = key(t); return { s1: a.s, a1: a.a, s2: b.s, a2: b.a }; };
 const fmtDate = (d) => (d ? new Date(String(d).replace(' ', 'T') + (String(d).length <= 10 ? 'T12:00' : 'Z')).toLocaleDateString('en-CA', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) => `#exam=${id}` } = {}) {
-  const S = { halqas: [], halqa: null, roster: null, queue: [], sel: null, card: null };
+  const S = { halqas: [], halqa: null, roster: null, queue: [], heard: [], sel: null, card: null };
   const call = async (path, opts = {}) => {
     const r = await hifzCall(path, { token: staffMe()?.token, ...opts });
     if (r.status === 401) { staffOut(); draw(); }
@@ -82,7 +86,7 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     if (!S.halqa) return empty();
     const [ro, q] = await Promise.all([call(`/halqa/${S.halqa.id}/roster?day=${localDay()}`), me.role === 'examiner' ? { ok: true, queue: [] } : call(`/halqa/${S.halqa.id}/queue`)]);
     if (!ro.ok) { root.firstChild?.replaceChildren(el('p', 'hz-msg err', ro.message)); return; }
-    S.roster = ro; S.queue = q.queue ?? [];
+    S.roster = ro; S.queue = q.waiting ?? q.queue ?? []; S.heard = q.heard ?? [];
     if (!keepSel || !S.roster.members.some((m) => m.learner === S.sel)) S.sel = order(S.roster.members)[0]?.learner ?? null;
     render();
     if (S.sel) openCard(S.sel);
@@ -104,12 +108,25 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
       sel.addEventListener('change', () => { store.set('hifz-halqa', sel.value); load(false); });
       sel.style.width = 'auto'; a.append(sel);
     }
+    if (S.roster && me.role !== 'examiner') a.append(listenSwitch());
     if (me.role === 'head') {
       if (S.halqa) a.append(btn('hz-btn', 'Add student', addStudent));
       a.append(btn('hz-btn', 'New halqa', newHalqa));
     }
     a.append(btn('hz-btn link', `Sign out (${me.name || me.username})`, () => { staffOut(); signIn(); }));
     return a;
+  }
+  // who listens, for the whole halqa
+  function listenSwitch() {
+    const cur = S.roster.halqa.listener ?? 'sheikh';
+    const w = el('div', 'hz-listen'); w.append(el('span', null, 'Who listens'));
+    const sw = el('div', 'hz-switch'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Who listens to the daily parts');
+    for (const [k, t] of [['sheikh', 'Sheikh'], ['ustadh', 'Ustadh']]) {
+      const b = btn('', t, async () => { if (k === cur) return; const r = await call(`/halqa/${S.halqa.id}/listener`, { method: 'POST', body: { listener: k } }); if (r.ok) load(); else alert(r.message); });
+      b.setAttribute('aria-pressed', String(k === cur)); sw.append(b);
+    }
+    w.append(sw);
+    return w;
   }
   const qFor = (l) => S.queue.filter((x) => x.learner === l);
   const rank = (m) => (m.status === 'placement' ? 5 : 0) + (m.dohr ? 6 : 0) + qFor(m.learner).length * 2 + (m.examReady?.length || S.roster.exams?.some((e) => e.learner === m.learner) ? 3 : 0) + ((m.missed ?? 0) >= 2 ? 2 : 0);
@@ -118,12 +135,14 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
   function flagOf(m) {
     if (m.status === 'placement') return ['Placement to do', 'hz-due'];
     if (m.dohr) return ['Old revision weak twice', 'hz-err'];
+    if (S.roster.toSign?.some((x) => x.learner === m.learner)) return ['Passed: ready to sign', 'hz-pass'];
+    if (m.examGate) return [`New lessons wait for the Juz ${m.examGate} exam`, 'hz-due'];
     const b = booked(m);
     if (b) return [`${b.scope} exam ${b.status === 'open' ? 'in progress' : 'booked'}`, ''];
     if (m.examReady?.length) return [`Juz ${m.examReady[0]} exam ready`, ''];
     if ((m.missed ?? 0) >= 2) return [`Missed ${m.missed} days`, 'hz-err'];
     if (m.halved) return ['Recent revision weak', 'hz-due'];
-    if (S.halqa.audience === 'children' && !m.consent) return ['No parent consent yet', 'hz-due'];
+    if (m.learner.startsWith('c:') && !m.consent) return ['No parent consent yet', 'hz-due'];
     return ['', ''];
   }
   function render() {
@@ -135,22 +154,22 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     t.append(h1, el('p', 'hz-muted hz-small', `${h.ustadhName} leads this halqa`));
     head.append(t, actions());
     const grid = el('div', 'hz-hq-grid');
-    // the 'ard queue
+    // Step in: what waits for the Ustadh, and what the Sheikh heard this week
     const qc = el('section', 'hz-card');
-    const qh = el('div', 'hz-card-h'); qh.append(el('h2', null, "'Ard queue"), el('span', null, 'Sorted by what needs you most'));
-    qc.append(qh);
+    const qh = el('div', 'hz-card-h'); qh.append(el('h2', null, 'Step in'), el('span', null, (h.listener ?? 'sheikh') === 'sheikh' ? 'The Sheikh listens for this halqa' : 'You listen for this halqa'));
+    qc.append(qh, stepIn());
+    const sh = el('div', 'hz-card-h'); sh.style.marginTop = '18px'; sh.append(el('h2', null, 'Students'), el('span', null, 'Sorted by what needs you most'));
+    qc.append(sh);
     if (!r.members.length) qc.append(el('p', 'hz-empty', me.role === 'head' ? 'No students yet. Add them with their Ta\'aleem username.' : 'No students yet. The head adds them.'));
     else {
       const wrap = el('div', 'hz-tablewrap'), tb = el('table', 'hz-table');
-      tb.innerHTML = '<thead><tr><th>Student</th><th>To confirm</th><th>Sheikh heard</th><th>Week</th><th>Flag</th><th><span class="visually-hidden">Action</span></th></tr></thead>';
+      tb.innerHTML = '<thead><tr><th>Student</th><th>Listens</th><th>Waiting for you</th><th>Week</th><th>Flag</th><th><span class="visually-hidden">Action</span></th></tr></thead>';
       const body = el('tbody');
       for (const m of order(r.members)) {
         const tr = el('tr'); if (m.learner === S.sel) tr.className = 'sel';
         const who = el('td', 'who'); who.append(btn('', m.name, () => { S.sel = m.learner; render(); openCard(m.learner); }));
         const qs = qFor(m.learner);
-        const slips = qs.reduce((a, x) => a + (x.tally?.wrong ?? 0) + (x.tally?.prompt ?? 0), 0);
         const conf = qs.length ? qs.map((x) => label(fromTo(x.from, x.to))).join(', ') : '—';
-        const heard = m.status !== 'active' ? '—' : m.dohr ? 'New lessons paused' : qs.length ? `${qs.length} lesson${qs.length === 1 ? '' : 's'} · ${slips ? `${slips} slip${slips === 1 ? '' : 's'}` : 'clean'}` : (m.missed ?? 0) >= 2 ? `Missed ${m.missed} days` : 'Nothing waiting';
         const [flag, fc] = flagOf(m);
         const act = el('td', 'act');
         const pick = (fn) => () => { S.sel = m.learner; render(); openCard(m.learner).then(fn); };
@@ -160,7 +179,7 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
         else if (qs.length && me.role !== 'examiner') act.append(btn('hz-btn small', 'Hear', pick(() => root.querySelector('#hz-confirm')?.scrollIntoView({ block: 'center' }))));
         else if (m.dohr) act.append(btn('hz-btn small', 'Review', pick()));
         else act.append(btn('hz-btn small', 'Open', pick()));
-        tr.append(who, el('td', null, conf), el('td', null, heard), el('td', null, m.status === 'active' ? `${m.week}/${m.daysPerWeek ?? '–'}` : '—'), el('td', `flag ${fc}`, flag), act);
+        tr.append(who, el('td', null, m.listener === 'ustadh' ? 'You' : 'Sheikh'), el('td', null, conf), el('td', null, m.status === 'active' ? `${m.week}/${m.daysPerWeek ?? '–'}` : '—'), el('td', `flag ${fc}`, flag), act);
         body.append(tr);
       }
       tb.append(body); wrap.append(tb); qc.append(wrap);
@@ -173,19 +192,68 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     const act = r.members.filter((m) => m.status === 'active');
     const all3 = act.filter((m) => m.today && Object.values(m.today).every((x) => x === 'done' || x === 'none')).length;
     const waiting = new Set(S.queue.map((x) => x.learner)).size;
+    const heardN = S.heard.length;
     const kpi = (title, n, rest, extra) => { const d = el('div', 'hz-kpi'); d.append(el('p', null, title)); const v = el('div'); v.append(el('b', null, String(n)), el('span', null, rest)); d.append(v); if (extra) d.append(extra); return d; };
-    const sign = r.toSign?.[0];
-    k.append(kpi('Today at home', all3, `of ${act.length} done all three`), kpi("Waiting for your 'ard", waiting, waiting === 1 ? 'student' : 'students'),
-      kpi('Certificates to sign', r.toSign?.length ?? 0, sign ? `${sign.scope} · ${sign.name}` : 'none', sign ? Object.assign(el('a', 'hz-btn small', 'Open the exam to sign'), { href: examUrl(sign.id) }) : null));
+    k.append(kpi('Today at home', all3, `of ${act.length} done all three`), kpi('Heard by the Sheikh', heardN, heardN === 1 ? 'lesson this week' : 'lessons this week'),
+      kpi('Waiting for you', waiting, waiting === 1 ? 'student' : 'students'));
     w.append(head, grid, k);
+    if (r.toSign?.length && me.role !== 'examiner') w.append(readyToSign());
     if (r.exams?.length) {
       const ex = el('section', 'hz-card'); ex.style.marginTop = '24px';
       ex.append(el('h2', null, 'Exams booked'));
       const ul = el('ul', 'hz-list');
-      for (const e of r.exams) { const li = el('li'); li.append(el('span', null, `${e.name} · ${e.scope} · attempt ${e.attempt} · ${e.status === 'open' ? 'in progress' : 'booked'}`), Object.assign(el('a', 'hz-btn small primary', e.status === 'open' ? 'Continue' : 'Start the exam'), { href: examUrl(e.id) })); ul.append(li); }
+      for (const e of r.exams) { const li = el('li'); li.append(el('span', null, `${e.name} · ${e.scope} · attempt ${e.attempt} · ${e.mode === 'sheikh' ? 'with the Sheikh, ' : ''}${e.status === 'open' ? 'in progress' : 'booked'}`), Object.assign(el('a', 'hz-btn small primary', e.status === 'open' ? 'Continue' : 'Start the exam'), { href: examUrl(e.id) })); ul.append(li); }
       ex.append(ul); w.append(ex);
     }
     root.replaceChildren(w);
+  }
+
+  // the two Step in lists
+  function stepIn() {
+    const me = staffMe(), box = el('div', 'hz-stepin');
+    const line = (x, what) => `${x.name} · ${label(fromTo(x.from, x.to))} · ${fmtDate(x.day)}${what}`;
+    box.append(el('h3', null, 'Waiting for you'));
+    const w = el('ul', 'hz-list');
+    for (const x of S.queue) {
+      const li = el('li'), t = x.tally ?? {};
+      li.append(el('span', null, line(x, ` · ${(t.wrong ?? 0) + (t.prompt ?? 0)} slips`)));
+      if (me.role !== 'examiner') {
+        const bs = el('span');
+        bs.append(btn('hz-btn small primary', 'Confirm', async () => { const y = await call(`/lesson/${x.id}/confirm`, { method: 'POST', body: { day: localDay() } }); if (y.ok) load(); }), document.createTextNode(' '),
+          btn('hz-btn small', 'Send back', async () => { const y = await call(`/lesson/${x.id}/sendback`, { method: 'POST', body: { day: localDay() } }); if (y.ok) load(); }));
+        li.append(bs);
+      }
+      w.append(li);
+    }
+    if (!S.queue.length) w.append(el('li', 'hz-muted', 'Nothing waits for you. Students you hear yourself show here.'));
+    box.append(w, el('h3', null, 'Heard by the Sheikh this week'));
+    const hl = el('ul', 'hz-list');
+    for (const x of S.heard.slice(0, 30)) {
+      const li = el('li'), t = x.tally ?? {};
+      li.append(el('span', null, line(x, ` · ${t.words ?? 0} words, ${(t.wrong ?? 0) + (t.prompt ?? 0)} slips`)));
+      if (me.role !== 'examiner') li.append(btn('hz-btn small', 'Send back', async () => { if (!confirm(`Send back ${label(fromTo(x.from, x.to))} for ${x.name}? It is no longer confirmed, and comes back as a new lesson.`)) return; const y = await call(`/lesson/${x.id}/sendback`, { method: 'POST', body: { day: localDay() } }); if (y.ok) load(); else alert(y.message); }));
+      hl.append(li);
+    }
+    if (!S.heard.length) hl.append(el('li', 'hz-muted', 'No new lessons heard by the Sheikh this week.'));
+    box.append(hl);
+    return box;
+  }
+  // a juz exam passed (with the Sheikh, or graded by an examiner) waits for a human signature
+  function readyToSign() {
+    const c = el('section', 'hz-card'); c.style.marginTop = '24px';
+    const hh = el('div', 'hz-card-h'); hh.append(el('h2', null, 'Ready to sign'), el('span', null, 'A certificate needs your signature: the Sheikh never signs one'));
+    c.append(hh);
+    const ul = el('ul', 'hz-list');
+    for (const x of S.roster.toSign) {
+      const li = el('li');
+      li.append(el('span', null, `${x.name} · ${x.scope} · ${x.total ?? ''} ${x.band}${x.mode === 'sheikh' ? ' · passed with the Sheikh' : ''}`));
+      const bs = el('span');
+      bs.append(Object.assign(el('a', 'hz-btn small', 'Hear first'), { href: examUrl(x.id) }), document.createTextNode(' '),
+        btn('hz-btn small primary', 'Sign', async (ev) => { ev.target.disabled = true; const y = await call(`/exam/${x.id}/certify`, { method: 'POST', body: {} }); if (y.ok) load(); else { ev.target.disabled = false; alert(y.message); } }));
+      li.append(bs); ul.append(li);
+    }
+    c.append(ul);
+    return c;
   }
 
   // ── the student card ──
@@ -200,6 +268,14 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     const top = el('div', 'hz-sc-top'), av = el('div', 'hz-av', (r.name || '?').trim()[0]?.toUpperCase());
     const tt = el('div'); tt.append(el('h3', null, r.name), el('p', null, [AGE[r.age], r.member.daysPerWeek ? `${r.member.daysPerWeek} days a week` : '', `joined ${fmtDate(r.member.joined)}`].filter(Boolean).join(' · ')));
     top.append(av, tt); box.append(top);
+    if (teach) {
+      if ((r.halqaListener ?? 'sheikh') === 'sheikh') {
+        const l = el('label', 'hz-toggle'), i = Object.assign(el('input'), { type: 'checkbox', checked: !!r.stepIn });
+        i.addEventListener('change', async () => { i.disabled = true; const y = await call(`/learner/${encodeURIComponent(r.learner)}/stepin`, { method: 'POST', body: { on: i.checked } }); i.disabled = false; if (y.ok) load(); else { i.checked = !i.checked; alert(y.message); } });
+        l.append(i, document.createTextNode("I'll hear this student myself"));
+        box.append(l, el('p', 'hz-muted hz-small', r.stepIn ? 'You hear this student: a new lesson waits for you to confirm it.' : 'The Sheikh hears this student: a new lesson he passes is confirmed at once.'));
+      } else box.append(el('p', 'hz-muted hz-small', 'You hear every student in this halqa.'));
+    }
     if (r.member.status === 'placement') {
       box.append(el('p', 'hz-note', r.placement ? `Placement ${fmtDate(r.placement.day)}: ${r.placement.note || 'not yet ready'}.` : 'Not placed yet. Hear them read, then record the placement.'));
       if (teach) box.append(btn('hz-btn primary', 'Record placement', placement));
@@ -280,7 +356,7 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     const ll = el('ul', 'hz-list');
     for (const l of r.lessons.slice(0, 8)) {
       const what = l.part === 'placement' ? String(l.note ?? '').split(' · ').filter((x) => !/^credited/.test(x)).join(' · ') : label(fromTo(l.range_from, l.range_to));
-      const how = l.heard_by && l.heard_by !== 'ai' ? (l.verdict === 'sent_back' ? `sent back by ${l.heard_by}` : `heard by ${l.heard_by}`) : VERDICT[l.verdict] ?? l.verdict ?? '';
+      const how = l.confirmed_by === 'sheikh' && l.verdict === 'confirmed' ? 'Heard by the Sheikh' : l.heard_by && l.heard_by !== 'ai' ? (l.verdict === 'sent_back' ? `sent back by ${l.heard_by}` : `heard by ${l.heard_by === 'sheikh' ? 'the Sheikh' : l.heard_by}`) : VERDICT[l.verdict] ?? l.verdict ?? '';
       ll.append(el('li', null, `${fmtDate(l.day)} · ${PART[l.part] ?? l.part} · ${what} · ${how}`));
     }
     if (!r.lessons.length) ll.append(el('li', 'hz-muted', 'No lessons yet.'));
@@ -288,7 +364,7 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     // exams and certificates
     box.append(el('h4', null, 'Exams and certificates'));
     const el2 = el('ul', 'hz-list');
-    for (const e of r.exams) { const li = el('li'); li.append(el('span', null, `${e.scope} · attempt ${e.attempt} · ${e.status === 'graded' ? `${e.total} ${e.band}` : e.status}`), Object.assign(el('a', 'hz-btn small', e.status === 'graded' ? 'View' : 'Open'), { href: examUrl(e.id) })); el2.append(li); }
+    for (const e of r.exams) { const li = el('li'); li.append(el('span', null, `${e.scope} · attempt ${e.attempt}${e.mode === 'sheikh' ? ' · with the Sheikh' : ''} · ${e.status === 'graded' ? `${e.total} ${e.band}` : e.status}`), Object.assign(el('a', 'hz-btn small', e.status === 'graded' ? 'View' : 'Open'), { href: examUrl(e.id) })); el2.append(li); }
     for (const c of r.certificates) { const li = el('li'); li.append(el('span', null, `${c.title.replace("Ta'aleem Hifz Assessment Certificate: ", '')} · ${c.band} · ${c.code}${c.revoked ? ' · revoked' : ''}`), Object.assign(el('a', 'hz-btn small', 'Certificate'), { href: `${document.body.dataset.base || "/"}certificate/#${c.code}`, target: '_blank' })); el2.append(li); }
     if (teach) for (const j of r.examReady.filter((j) => !r.exams.some((e) => e.scope === `Juz ${j}` && e.status !== 'graded') && !r.certificates.some((c) => c.title.includes(`Juz ${j} `) && !c.revoked))) { const li = el('li'); li.append(el('span', null, `${juzTitle(j)}: all confirmed`), btn('hz-btn small primary', 'Book exam', () => bookExam(j))); el2.append(li); }
     if (!el2.childElementCount) el2.append(el('li', 'hz-muted', `The ${r.juzTitle} exam opens when the whole juz is confirmed.`));
@@ -365,13 +441,16 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
   }
   function addStudent() {
     dialog(`Add a student to ${S.halqa.name}`, (f) => {
-      field(f, `Their Ta'aleem username (${S.halqa.audience === 'adults' ? 'adult account' : 'child account'})`, Object.assign(el('input'), { required: true, autocomplete: 'off' }), 'username');
+      // an adults' halqa takes adult accounts; a children's halqa takes children, and an adult if the head wants
+      if (S.halqa.audience === 'children') field(f, 'Account', select([['child', "Child (the children's classroom)"], ['adult', 'Adult (the Quran Library)']], 'child'), 'kind');
+      field(f, `Their Ta'aleem username (${S.halqa.audience === 'adults' ? 'adult account' : 'or type c:name or a:name'})`, Object.assign(el('input'), { required: true, autocomplete: 'off' }), 'username');
       field(f, 'Name on the roster and certificates (as the parent chose; first name and last initial by default)', Object.assign(el('input'), { required: true, placeholder: 'e.g. Amina K.' }), 'name');
       field(f, 'Age', select(Object.entries(AGE), S.halqa.audience === 'adults' ? 'adult' : '10-11'), 'age');
       if (S.halqa.audience === 'children') field(f, 'Parent who gave consent (their Ta\'aleem username), if given', Object.assign(el('input'), { autocomplete: 'off' }), 'parent');
     }, async (f) => {
-      const r = await call(`/halqa/${S.halqa.id}/member`, { method: 'POST', body: { username: f.elements.username.value, name: f.elements.name.value, age: f.elements.age.value } });
-      if (r.ok && f.elements.parent?.value.trim()) return call(`/halqa/${S.halqa.id}/consent`, { method: 'POST', body: { learner: r.learner, parent: f.elements.parent.value.trim() } });
+      const kind = S.halqa.audience === 'adults' ? 'adult' : f.elements.kind.value;
+      const r = await call(`/halqa/${S.halqa.id}/member`, { method: 'POST', body: { username: f.elements.username.value, kind, name: f.elements.name.value, age: kind === 'adult' ? 'adult' : f.elements.age.value } });
+      if (r.ok && r.learner?.startsWith('c:') && f.elements.parent?.value.trim()) return call(`/halqa/${S.halqa.id}/consent`, { method: 'POST', body: { learner: r.learner, parent: f.elements.parent.value.trim() } });
       return r;
     }, 'Add');
   }

@@ -10,6 +10,7 @@ import { fakeD1 } from './lib/fake-d1.mjs';
 import { examScore } from '../src/lib/session.mjs';
 import * as P from '../src/lib/hifz/plan.mjs';
 import { lessonPayload } from '../src/lib/hifz/today.mjs';
+import { sheikhTaps, listenerOf, bandOfAge } from '../src/lib/hifz/sheikh.mjs';
 import { AYAHS } from '../src/lib/quran-index.mjs';
 
 const SECRET = randomUUID() + randomUUID();
@@ -62,6 +63,14 @@ await ok('setup: head creates the halqa, assigns Ustadh Yusuf, adds members and 
   const h = await post('/halqa', T.head, { id: 'hq-fajr', name: 'Halqa Al-Fajr', audience: 'children', gender: 'm', ustadh: 'bilal', org: 'Weekend school' });
   assert.equal(h.ok, true);
   assert.equal((await post('/halqa/hq-fajr/ustadh', T.head, { ustadh: 'yusuf' })).ok, true);
+  // phase 1b: a new halqa has the Sheikh as its listener; this one is switched to the Ustadh, so the Phase 1 checks
+  // below (provisional until the Ustadh confirms) run as before
+  assert.equal((await get('/halqa/hq-fajr/queue', T.yusuf)).listener, 'sheikh');
+  assert.equal((await post('/halqa/hq-fajr/listener', T.amina, { listener: 'ustadh' })).status, 403);
+  assert.equal((await post('/halqa/hq-fajr/listener', T.bilal, { listener: 'ustadh' })).status, 403);
+  assert.equal((await post('/halqa/hq-fajr/listener', T.exam, { listener: 'ustadh' })).status, 403);
+  assert.equal((await post('/halqa/hq-fajr/listener', T.yusuf, { listener: 'nobody' })).status, 400);
+  assert.equal((await post('/halqa/hq-fajr/listener', T.yusuf, { listener: 'ustadh' })).ok, true);
   for (const [u, name, age] of [['amina', 'Amina K.', 'u10'], ['yahya', 'Yahya S.', '10-11'], ['musa', 'Musa K.', '10-11']]) {
     const r = await post('/halqa/hq-fajr/member', T.head, { username: u, name, age });
     assert.equal(r.learner, `c:${u}`);
@@ -336,6 +345,178 @@ await ok('the owner as head creates a halqa, names themselves its Ustadh, and te
   const c = await post(`/exam/${b.id}/certify`, owner, {});
   assert.equal((await get(`/verify/${c.code}`)).examiner, 'Ustadh Issah');
   assert.equal((await get('/me/today', token(`zayd|${later}`))).halqa.ustadh, 'Ustadh Issah');
+});
+
+// ── phase 1b: the Sheikh listens ──
+const S = { bakr: token(`bakr|${later}`), dawud: token(`dawud|${later}`), ilyas: token(`ilyas|${later}`) };
+const lessonRow = (id) => HIFZ.db.prepare('SELECT * FROM lesson WHERE id = ?').get(id);
+const juzConf = async (tok, j) => (await get('/me/map', tok)).juz[j - 1].confirmed;
+let bakrSabaq;
+await ok('1b: a Sheikh halqa places a new member at the default start, so they can begin at once', async () => {
+  assert.equal(listenerOf({ settings_json: '{}' }, {}), 'sheikh');
+  assert.equal(listenerOf({ settings_json: '{"listener":"ustadh"}' }, {}), 'ustadh');
+  assert.equal(listenerOf({ settings_json: '{}' }, { ustadh_hears: 1 }), 'ustadh');
+  assert.equal(bandOfAge('u10'), 'b3'); assert.equal(bandOfAge('12-14'), 'b8');
+  assert.equal((await post('/halqa', T.head, { id: 'hq-dhuhr', name: 'Halqa Adh-Dhuhr', audience: 'children', gender: 'm', ustadh: 'yusuf' })).ok, true);
+  for (const [u, nm, age] of [['bakr', 'Bakr T.', '10-11'], ['dawud', 'Dawud R.', 'u10'], ['ilyas', 'Ilyas M.', '12-14']]) {
+    const r = await post('/halqa/hq-dhuhr/member', T.head, { username: u, name: nm, age });
+    assert.equal(r.placed, true, u);
+  }
+  const c = await get(`/learner/c%3Abakr/card?day=${day}`, T.yusuf);
+  assert.equal(c.member.status, 'active'); assert.equal(c.plan.band, 'b5'); assert.equal(c.plan.start, 'juz30'); assert.equal(c.placement.heard_by, 'sheikh');
+  assert.equal(c.listener, 'sheikh');
+  assert.equal((await get(`/learner/c%3Adawud/card?day=${day}`, T.yusuf)).plan.band, 'b3');
+  assert.ok((await get('/audit?target=c:bakr', T.head)).audit.some((a) => a.who === 'sheikh' && a.action === 'placement.default'));
+  const t = await get(`/me/today?day=${day}`, S.bakr);
+  assert.equal(t.listener, 'sheikh'); assert.equal(t.placement, undefined); assert.equal(t.parts[0].part, 'sabaq');
+  // the Ustadh can still re-place
+  assert.equal((await post('/learner/c%3Abakr/placement', T.yusuf, { gate: 'yes', plan: { band: 'b5', start: 'juz30', daysPerWeek: 5 }, day })).ok, true);
+});
+
+await ok('1b: in Sheikh mode a passed sabaq is confirmed at once (heard_by ai, confirmed by the Sheikh, audited), and nothing waits', async () => {
+  const t = await get(`/me/today?day=${day}`, S.bakr);
+  const sab = t.parts.find((p) => p.part === 'sabaq');
+  const before = await juzConf(S.bakr, 1);
+  const r = await post('/me/lesson', S.bakr, lessonPayload({ part: 'sabaq', range: sab, res: { tally: good(20) }, sessionRef: 'QC-b1', day }));
+  assert.equal(r.ok, true); assert.equal(r.verdict, 'pass'); assert.equal(r.provisional, false); assert.equal(r.heardBy, 'sheikh');
+  bakrSabaq = r.id;
+  const row = lessonRow(r.id);
+  assert.equal(row.heard_by, 'ai'); assert.equal(row.verdict, 'confirmed'); assert.equal(row.confirmed_by, 'sheikh');
+  assert.ok((await juzConf(S.bakr, 1)) > before);   // the map: confirmed
+  const au = await get(`/audit?target=lesson:${r.id}`, T.head);
+  assert.equal(au.audit[0].who, 'sheikh'); assert.equal(au.audit[0].action, 'lesson.confirm');
+  const q = await get('/halqa/hq-dhuhr/queue', T.yusuf);
+  assert.equal(q.waiting.length, 0);
+  assert.ok(q.heard.some((x) => x.id === r.id && x.name === 'Bakr T.'));
+  const after = await get(`/me/today?day=${day}`, S.bakr);
+  const sb = after.parts.find((p) => p.part === 'sabaq');
+  assert.equal(sb.done, true); assert.equal(sb.verdict, 'confirmed');
+  assert.equal((await post(`/lesson/${r.id}/confirm`, T.yusuf)).status, 409);   // nothing to confirm
+});
+
+await ok('1b: "I\'ll hear this student myself": the step-in toggle makes that one student provisional again, Phase 1 style', async () => {
+  assert.equal((await post('/learner/c%3Adawud/stepin', S.dawud, { on: true })).status, 403);
+  assert.equal((await post('/learner/c%3Adawud/stepin', T.bilal, { on: true })).status, 403);
+  assert.equal((await post('/learner/c%3Adawud/stepin', T.yusuf, { on: true })).listener, 'ustadh');
+  assert.ok((await get('/audit?target=c:dawud', T.head)).audit.some((a) => a.who === 'ustadh:yusuf' && a.action === 'member.stepin'));
+  const ro = await get(`/halqa/hq-dhuhr/roster?day=${day}`, T.yusuf);
+  assert.equal(ro.halqa.listener, 'sheikh');
+  assert.deepEqual(ro.members.map((m) => [m.learner, m.listener]), [['c:bakr', 'sheikh'], ['c:dawud', 'ustadh'], ['c:ilyas', 'sheikh']]);
+  const t = await get(`/me/today?day=${day}`, S.dawud);
+  assert.equal(t.listener, 'ustadh');
+  const sab = t.parts.find((p) => p.part === 'sabaq');
+  const r = await post('/me/lesson', S.dawud, lessonPayload({ part: 'sabaq', range: sab, res: { tally: good(15) }, sessionRef: 'QC-d1', day }));
+  assert.equal(r.provisional, true); assert.equal(r.heardBy, 'ustadh');
+  assert.equal(lessonRow(r.id).verdict, 'pass'); assert.equal(lessonRow(r.id).confirmed_by, null);
+  assert.equal(await juzConf(S.dawud, 1), 0);   // heard, not confirmed
+  const q = await get('/halqa/hq-dhuhr/queue', T.yusuf);
+  assert.deepEqual(q.waiting.map((x) => x.id), [r.id]);
+  assert.equal((await post('/me/exam/start', S.dawud, {})).status, 409);   // the Ustadh holds his exams
+  assert.equal((await post(`/lesson/${r.id}/confirm`, T.yusuf, { day })).ok, true);
+  assert.equal(lessonRow(r.id).confirmed_by, 'yusuf');
+  assert.equal((await post('/learner/c%3Adawud/stepin', T.yusuf, { on: false })).listener, 'sheikh');
+  // and a whole halqa switched to the Ustadh: a fresh lesson stays provisional (hq-fajr, acceptance 2 and 3 above)
+  assert.equal((await get('/halqa/hq-fajr/queue', T.yusuf)).listener, 'ustadh');
+});
+
+await ok('1b: the Ustadh sends back a lesson the Sheikh heard: it is un-confirmed, audited, and comes back', async () => {
+  assert.equal((await post(`/lesson/${bakrSabaq}/sendback`, S.bakr)).status, 403);
+  assert.equal((await post(`/lesson/${bakrSabaq}/sendback`, T.bilal)).status, 403);
+  const c0 = await juzConf(S.bakr, 1);
+  assert.equal((await post(`/lesson/${bakrSabaq}/sendback`, T.yusuf, { day, note: 'Rushed the madd' })).ok, true);
+  assert.equal(lessonRow(bakrSabaq).verdict, 'sent_back');
+  assert.ok((await juzConf(S.bakr, 1)) < c0);
+  const m = await get('/me/map', S.bakr);
+  assert.equal(m.juz[0].memorised, 0);
+  const au = await get(`/audit?target=lesson:${bakrSabaq}`, T.head);
+  assert.equal(au.audit[0].who, 'ustadh:yusuf'); assert.equal(au.audit[0].action, 'lesson.sendback');
+  assert.equal((await get('/halqa/hq-dhuhr/queue', T.yusuf)).heard.some((x) => x.id === bakrSabaq), false);
+  assert.equal((await post(`/lesson/${bakrSabaq}/sendback`, T.yusuf)).status, 409);   // once
+  assert.equal((await get(`/me/today?day=${day}`, S.bakr)).parts.find((p) => p.part === 'sabaq').done, false);
+});
+
+let sheikhExam;
+await ok('1b: a finished juz holds new lessons until its exam; the Sheikh runs it and examScore grades it (mode sheikh)', async () => {
+  assert.deepEqual(sheikhTaps(1, { words: 40, wrong: 3, prompt: 1, hint: 1, tajweed: 2 }, { expectedAyahs: 5, ayahs: 4 }).map((t) => t.kind).sort(),
+    ['fath', 'fath', 'lahnKhafi', 'lahnKhafi', 'skip', 'tanbih']);
+  assert.equal(sheikhTaps(2, { words: 0 }, { expectedAyahs: 3 }).filter((t) => t.kind === 'skip').length, 3);
+  // ilyas holds Al-Fatihah and Juz 30 (credited by the Ustadh), and An-Naba was his last lesson
+  assert.equal((await post('/learner/c%3Ailyas/placement', T.yusuf, { gate: 'yes', plan: { band: 'b8', start: 'juz30', daysPerWeek: 5 }, credited: [{ s1: 1, a1: 1, s2: 1, a2: 7 }], creditedJuz: [30], day })).ok, true);
+  HIFZ.db.prepare("INSERT INTO lesson (learner, day, part, range_from, range_to, heard_by, verdict, confirmed_by, created) VALUES ('c:ilyas', ?, 'sabaq', '78:1', '78:40', 'ai', 'confirmed', 'sheikh', ?)").run(back(1), `${back(1)} 10:00:00`);
+  let t = await get(`/me/today?day=${day}`, S.ilyas);
+  assert.equal(t.examGate, 30); assert.equal(t.parts.some((p) => p.part === 'sabaq'), false);
+  assert.equal(t.exam.state, 'ready'); assert.equal(t.exam.juz, 30);
+  assert.equal((await get(`/halqa/hq-dhuhr/roster?day=${day}`, T.yusuf)).members.find((m) => m.learner === 'c:ilyas').examGate, 30);
+  const st = await post('/me/exam/start', S.ilyas, { juz: 30 });
+  assert.equal(st.ok, true); assert.equal(st.exam.state, 'open'); assert.equal(st.exam.of, 3); assert.equal(st.exam.q.q, 1);
+  sheikhExam = st.exam.id;
+  const row = HIFZ.db.prepare('SELECT * FROM exam WHERE id = ?').get(sheikhExam);
+  assert.equal(row.mode, 'sheikh'); assert.equal(row.examiners, 'sheikh'); assert.equal(row.status, 'open');
+  const qs = JSON.parse(row.questions_json), r30 = P.juzRange(30);
+  for (const q of qs) assert.ok(q.from >= r30.from && q.to <= r30.to);
+  assert.deepEqual((await post('/me/exam/start', S.ilyas, { juz: 30 })).exam.id, sheikhExam);   // the same exam, not a second
+  assert.equal((await post('/me/exam/answer', S.ilyas, { id: sheikhExam, q: 2, tally: good() })).status, 409);   // in order
+  assert.equal((await post('/me/exam/answer', S.bakr, { id: sheikhExam, q: 1, tally: good() })).status, 404);    // not his
+  const tallies = [{ words: 50, first: 49, wrong: 1, prompt: 0, hint: 0, tajweed: 0 }, { words: 45, first: 44, wrong: 1, prompt: 1, hint: 0, tajweed: 1 }, { words: 52, first: 52, wrong: 0, prompt: 0, hint: 0, tajweed: 2 }];
+  const want = [];
+  let res;
+  for (const q of qs) {
+    want.push(...sheikhTaps(q.q, tallies[q.q - 1], { expectedAyahs: q.to - q.from + 1, ayahs: q.to - q.from + 1 }));
+    res = await post('/me/exam/answer', S.ilyas, { id: sheikhExam, q: q.q, tally: { ...tallies[q.q - 1], audio: 'AAAA' }, ayahs: q.to - q.from + 1 });
+    assert.equal(res.ok, true, JSON.stringify(res));
+  }
+  assert.equal(res.done, true);
+  const score = examScore(want, RUBRIC);
+  assert.equal(res.passed, score.passed); assert.equal(score.passed, true);
+  const g = HIFZ.db.prepare('SELECT * FROM exam WHERE id = ?').get(sheikhExam);
+  assert.equal(g.status, 'graded'); assert.equal(g.total, score.total); assert.equal(g.band, score.band); assert.equal(g.examiners, 'sheikh');
+  assert.equal(JSON.stringify(g).includes('AAAA'), false);
+  assert.ok((await get(`/audit?target=${sheikhExam}`, T.head)).audit.some((a) => a.who === 'sheikh' && a.action === 'exam.grade'));
+  // a pass unlocks the next juz; the certificate waits for the Ustadh
+  t = await get(`/me/today?day=${day}`, S.ilyas);
+  assert.equal(t.examGate, null); assert.ok(t.parts.some((p) => p.part === 'sabaq')); assert.equal(P.juzOf(P.fromKeys(t.parts[0]).from), 29);
+  assert.equal(t.exam.state, 'passed'); assert.equal(t.exam.juz, 30);
+  const ro = await get(`/halqa/hq-dhuhr/roster?day=${day}`, T.yusuf);
+  assert.ok(ro.toSign.some((x) => x.id === sheikhExam && x.mode === 'sheikh'));
+});
+
+await ok('1b: a certificate is never issued without a staff signature, even after a pass with the Sheikh', async () => {
+  assert.equal(HIFZ.db.prepare('SELECT COUNT(*) AS n FROM certificate WHERE exam_id = ?').get(sheikhExam).n, 0);   // nothing automatic
+  assert.equal((await post(`/exam/${sheikhExam}/certify`, S.ilyas, {})).status, 403);   // the student
+  assert.equal((await post(`/exam/${sheikhExam}/certify`, T.adult, {})).status, 403);
+  assert.equal((await post(`/exam/${sheikhExam}/certify`, T.bilal, {})).status, 403);  // an Ustadh out of scope
+  assert.equal((await post(`/exam/${sheikhExam}/certify`, T.exam, {})).status, 403);   // an examiner out of scope
+  assert.equal((await post(`/exam/${sheikhExam}/certify`, token(`staff:sheikh|ustadh|m|*|${later}`), {})).status, 403);   // never 'sheikh'
+  assert.equal(HIFZ.db.prepare('SELECT COUNT(*) AS n FROM certificate WHERE exam_id = ?').get(sheikhExam).n, 0);
+  const c = await post(`/exam/${sheikhExam}/certify`, T.yusuf, {});   // the student's Ustadh signs with one tap
+  assert.equal(c.ok, true, JSON.stringify(c));
+  const v = await get(`/verify/${c.code}`);
+  assert.equal(v.examiner, 'Ustadh Yusuf'); assert.equal(v.name, 'Ilyas M.');
+  assert.equal(HIFZ.db.prepare('SELECT examiners FROM exam WHERE id = ?').get(sheikhExam).examiners, 'sheikh,yusuf');
+  assert.ok((await get(`/audit?target=${c.code}`, T.head)).audit.some((a) => a.who === 'ustadh:yusuf' && a.action === 'certificate.issue'));
+  assert.equal((await get(`/me/today?day=${day}`, S.ilyas)).exam, null);
+});
+
+await ok('1b: adults: an adult username can join (chosen, or typed a:), an adults\' halqa refuses a child, and the Sheikh hears an adult the same way', async () => {
+  assert.equal((await post('/halqa/hq-other/member', T.head, { username: 'c:kid1' })).status, 400);
+  assert.equal((await post('/halqa/hq-asr/member', T.head, { username: 'omar2', kind: 'adult' })).learner, 'a:omar2');
+  const h = await post('/halqa/hq-dhuhr/member', T.head, { username: 'a:hana', name: 'Hana B.' });
+  assert.equal(h.learner, 'a:hana'); assert.equal(h.placed, true);
+  const hana = token(`adult:hana|${later}`);
+  const ht = await get(`/me/today?day=${day}`, hana);
+  assert.equal(ht.listener, 'sheikh'); assert.equal(ht.young, false);
+  assert.deepEqual(ht.notes, []);   // a child's notes in the same halqa are never shown to her
+  assert.equal(JSON.stringify(ht).includes('Bakr') || JSON.stringify(ht).includes('c:'), false);
+  // umar, in the adults' halqa (the Sheikh listens, the default): placed at once, and his sabaq is confirmed by the Sheikh
+  const t = await get(`/me/today?day=${day}`, T.adult);
+  assert.equal(t.member, true); assert.equal(t.listener, 'sheikh');
+  const sab = t.parts.find((p) => p.part === 'sabaq');
+  assert.equal((await get('/learner/a%3Aumar/card', T.head)).plan.band, 'b15');
+  const r = await post('/me/lesson', T.adult, lessonPayload({ part: 'sabaq', range: sab, res: { tally: good(60) }, sessionRef: 'QL-u1', day }));
+  assert.equal(r.heardBy, 'sheikh'); assert.equal(r.provisional, false);
+  const m = await get('/me/map', T.adult);
+  assert.ok(m.juz[0].confirmed > 0); assert.deepEqual(m.exams, []); assert.deepEqual(m.certificates, []);
+  assert.equal((await get('/me/map', token(`adult:nobody|${later}`))).member, false);
 });
 
 console.log(`\n${n} checks passed`);
