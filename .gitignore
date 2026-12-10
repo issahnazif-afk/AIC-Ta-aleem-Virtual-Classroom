@@ -19,3 +19,6 @@ apps-script/.clasp.json
 
 # Python bytecode
 __pycache__/
+
+# private D1 seeds (rubric values etc.): never in the public repo
+cloudflare/*.local.sql

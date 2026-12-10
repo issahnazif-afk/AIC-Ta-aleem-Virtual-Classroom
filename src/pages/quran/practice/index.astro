@@ -300,6 +300,7 @@ const meta = getMeta();
     import { tajweedPicker } from '../../../lib/tajweed-ear/picker.mjs';
     import { createTajweedEar } from '../../../lib/tajweed-ear/ear.mjs';
     import { remarkText, describeChoice } from '../../../lib/tajweed-ear/rules.mjs';
+    import { gradeOf } from '../../../lib/session.mjs';
 
     const $ = (id) => document.getElementById(id);
     const SR = getSpeechRecognition();
@@ -800,6 +801,16 @@ const meta = getMeta();
       }
       $('work').hidden = weak.length === 0;
       renderTajweedWork();
+      // the result, for whoever listens (the Hifz Halqa counts revision done here); nothing logs it on this page
+      const ayahs = items.filter((x) => x.a);
+      const at = (x) => (x ? `${x.s}:${x.a}` : '');
+      if (stats.words) document.dispatchEvent(new CustomEvent('ql:practice-result', { detail: {
+        kind: 'Hifz practice', mode, from: at(ayahs[0]), to: at(ayahs[ayahs.length - 1]),
+        words: stats.words, first: stats.first, rightPct: Math.round((stats.first / stats.words) * 100), hints: stats.help,
+        grade: gradeOf(stats), strict: $('p-strict').value, reached: pos >= flat.length,
+        revise: weak.slice(0, 40).map((w) => `${w.display} (${w.item.s}:${w.item.a || 0})`).join(', '),
+        tajweed: tjChecks ? tjLog.map((x) => `${x.w.display}: ${x.text}`).slice(0, 30).join(' | ') : '',
+      } }));
       setTimeout(() => $('summary').scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }), 600);
     }
 

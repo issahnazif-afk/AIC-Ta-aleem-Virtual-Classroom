@@ -11,6 +11,9 @@
 // The listening itself is the classroom engine (engine.mjs, listen: free | correct | teach).
 //   mountHalaqah(root, { audience, level, gender, reciters, defaultReciter, localAsr, onDone(result), onExit })
 //   audience: 'kids' | 'adult'; level: the class Level 1–4 (kids). onDone gets the finished session, to log it.
+//   Launch parameters (all optional): range { s1, a1, s2, a2 } or { page, pages }; listen (a LISTEN key); check (a
+//   LEVELS key). With locked: true the room opens straight on that range with those settings, the setup screen is
+//   skipped, "Read again" repeats the same range, and onDone always gets the result (with locked and range on it).
 import { getJson, store } from './client.mjs';
 import { createEngine, TEACH_AT } from './engine.mjs';
 import { getSpeechRecognition } from './speech.mjs';
@@ -32,11 +35,15 @@ const sex = (g) => (/^f/i.test(String(g || '')) ? 'f' : /^m/i.test(String(g || '
 
 export function mountHalaqah(root, opts = {}) {
   const { audience = 'kids', level = 1, reciters = [], defaultReciter = reciters[0]?.id, localAsr = false, onDone, onExit } = opts;
+  const locked = !!(opts.locked && opts.range);
   const gender = sex(opts.gender);
   const kids = audience === 'kids';
   const young = kids && level <= 2;
   let meta = null, engine = null, started = 0, timer = 0;
   const last = { listen: 'correct', readFirst: false, page: 1, pages: 1, reciter: defaultReciter, check: kids ? (young ? 'beginner' : 'intermediate') : 'advanced', ...store.get(KEY, {}) };
+  if (opts.listen && LISTEN[opts.listen]) last.listen = opts.listen;
+  if (opts.check && LEVELS[opts.check]) last.check = opts.check;
+  let lockedRange = null;
   root.classList.add('hq');
   root.replaceChildren();
 
@@ -178,12 +185,14 @@ export function mountHalaqah(root, opts = {}) {
   go.addEventListener('click', async () => {
     err.textContent = '';
     if (!meta) return;
-    const { SR } = getSpeechRecognition({ localAsr, track: true });
-    if (!SR) { err.textContent = 'Listening needs Chrome or Edge on a computer, with a microphone.'; return; }
     const p = Math.min(604, Math.max(1, Number(pageIn.value) || 1)), n = Math.min(Number(pagesSel.value), 605 - p);
     Object.assign(last, { page: p, pages: n, reciter: voiceSel.value, check: checkSel.value });
     store.set(KEY, last);
-    const range = rangeOf(p, n);
+    await begin(rangeOf(p, n));
+  });
+  async function begin(range) {
+    const { SR } = getSpeechRecognition({ localAsr, track: true });
+    if (!SR) { err.textContent = 'Listening needs Chrome or Edge on a computer, with a microphone.'; if (locked) { setup.hidden = false; row.hidden = false; } return; }
     setup.hidden = true; report.hidden = true; room.hidden = false;
     room.dataset.listen = last.listen;
     title.textContent = LISTEN[last.listen].name;
@@ -196,7 +205,7 @@ export function mountHalaqah(root, opts = {}) {
     try { await engine.startReading(range); }
     catch (e) { room.hidden = true; setup.hidden = false; err.textContent = e.message || 'Could not start.'; }
     room.scrollIntoView({ block: 'start' });
-  });
+  }
   mic.addEventListener('click', () => engine?.toggleMic());
   hear.addEventListener('click', () => engine?.listen());
   hint.addEventListener('click', () => engine?.hint());
@@ -239,15 +248,36 @@ export function mountHalaqah(root, opts = {}) {
     const again = btn('hq-go', 'Read again'), fin = btn('hq-back', 'Done');
     const r2 = el('div', 'hq-row'); r2.append(again, fin);
     report.append(sent, r2);
-    again.addEventListener('click', () => { report.hidden = true; setup.hidden = false; root.scrollIntoView({ block: 'start' }); });
+    again.addEventListener('click', () => {
+      report.hidden = true;
+      if (locked && lockedRange) { begin(lockedRange); return; }
+      setup.hidden = false; root.scrollIntoView({ block: 'start' });
+    });
     fin.addEventListener('click', () => onExit?.());
     room.hidden = true; report.hidden = false;
     root.scrollIntoView({ block: 'start' });
     engine = null;
-    if (onDone && t.words) {
+    if (onDone && (t.words || locked)) {
       sent.textContent = kids ? 'Sending to your teacher…' : 'Saving to your account…';
-      try { const m = await onDone({ ...res, listen: res.listen ?? last.listen, check: last.check, pct, mistakes: total, minutes: Math.max(1, Math.round(res.ms / 60000)) }); sent.textContent = m || ''; }
+      const extra = locked ? { locked: true, range: lockedRange } : {};
+      try { const m = await onDone({ ...res, listen: res.listen ?? last.listen, check: last.check, pct, mistakes: total, minutes: Math.max(1, Math.round(res.ms / 60000)), ...extra }); sent.textContent = m || ''; }
       catch { sent.textContent = ''; }
+    }
+  }
+
+  // locked launch: straight into the room on the given range (a page range waits for the mushaf index)
+  if (locked) {
+    setup.hidden = true;
+    const r = opts.range;
+    const open = (rg) => { lockedRange = rg; begin(rg); };
+    if (r.page) {
+      getJson('meta.json').then((m) => {
+        meta = meta || m;
+        const p = Math.min(604, Math.max(1, Number(r.page) || 1));
+        open(rangeOf(p, Math.min(Math.max(1, Number(r.pages) || 1), 605 - p)));
+      }).catch(() => { setup.hidden = false; err.textContent = 'The mushaf could not be loaded. Check the connection and try again.'; });
+    } else {
+      open({ s1: Number(r.s1), a1: Number(r.a1), s2: Number(r.s2 ?? r.s1), a2: Number(r.a2) });
     }
   }
 

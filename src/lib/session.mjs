@@ -19,8 +19,8 @@ export const LEVELS = {
     name: 'Advanced', checking: 'strict', silenceMs: 5000, hints: true, unclearIsMistake: false,
     text: 'Strict checking of every word. The Sheikh helps after 5 seconds.',
   },
-  ijazah: {
-    name: 'Ijazah', checking: 'strict', silenceMs: 4000, hints: false, unclearIsMistake: true,
+  ijazah: {   // the key stays 'ijazah' (saved choices and logs use it); the name shown is "Exam"
+    name: 'Exam', checking: 'strict', silenceMs: 4000, hints: false, unclearIsMistake: true,
     text: 'Strictest. No hints, unclear words count as mistakes, and the Sheikh helps after 4 seconds.',
   },
 };
@@ -32,19 +32,87 @@ export const CATEGORIES = {
   unclear: 'Unclear word',
   back: 'Went back over words',
   tajweed: 'Tajweed rule to fix',
+  // marked only by a human examiner or Ustadh (the Hifz Halqa exam panel), never by the Sheikh
+  tanbih: 'Alert (corrected after a tanbih)',
+  fath: 'Word supplied (fath)',
+  hesitation: 'Hesitation',
+  skip: 'Ayah skipped',
+  lahnJali: 'Clear tajweed error (lahn jali)',
+  lahnKhafi: 'Subtle tajweed error (lahn khafi)',
+  waqf: 'Stop or start (waqf / ibtida)',
+  adaa: 'Delivery (adaa)',
 };
+// the categories only an examiner marks (see examScore)
+export const EXAM_TAPS = ['tanbih', 'fath', 'hesitation', 'skip', 'lahnJali', 'lahnKhafi', 'waqf', 'adaa'];
 
 export function newTally() {
   return { words: 0, first: 0, wrong: 0, prompt: 0, hint: 0, unclear: 0, back: 0, tajweed: 0, lookAways: 0, awayMs: 0 };
 }
 
-export function gradeOf(t) {
-  if (!t.words) return 'No recitation';
-  const known = t.first / t.words;
-  if (known >= 0.95 && t.prompt === 0 && t.hint === 0) return 'Excellent';
+// The Sheikh's mark (an AI pre-mark, never a grade of record). One function for the classroom tally
+// ({ words, first, prompt, hint }) and the adults' Hifz test ({ words, first, prompts, help, skipped, ended }).
+// `none` is what to show when nothing was recited.
+export function gradeOf(t, { none = 'No recitation' } = {}) {
+  if (t.skipped) return 'Skipped';
+  if (t.ended) return 'Ended early';
+  if (!t.words) return none;
+  const prompts = t.prompt ?? t.prompts ?? 0, hints = t.hint ?? t.help ?? 0;
+  const known = Math.max(0, t.first) / t.words;
+  if (known >= 0.95 && prompts === 0 && hints === 0) return 'Excellent';
   if (known >= 0.85) return 'Very good';
   if (known >= 0.70) return 'Good';
   return 'Needs revision';
+}
+
+// The grade of record for a human-examined recitation, from the examiner's taps only (never blended with gradeOf).
+//   taps:   [{ q, kind, pos }]  q = question number, kind = an EXAM_TAPS key, pos = where in the question (word index)
+//   rubric: comes from the server's settings (never written here), shaped as
+//     { sections: { <name>: max points },
+//       deduct: { <kind>: { section, points, repeat?, cap?, supersedes?: [kinds] } },
+//       bands: [{ min, name }], below: name }
+//     repeat     points for the same kind marked twice or more at one place (instead of points × count)
+//     cap        most points one kind can take in one question
+//     supersedes kinds at the same place that are not counted when this kind is marked there
+// Returns { sections: { <name>: score }, total, band, passed, questions: { <q>: points deducted } }.
+export function examScore(taps = [], rubric) {
+  if (!rubric?.sections || !rubric?.deduct || !rubric?.bands) throw new Error('examScore needs the rubric from the server settings');
+  const places = new Map();
+  for (const tp of taps) {
+    if (!tp || !rubric.deduct[tp.kind]) continue;
+    const k = `${tp.q ?? 0}|${tp.pos ?? ''}`;
+    if (!places.has(k)) places.set(k, { q: tp.q ?? 0, kinds: new Map() });
+    const kinds = places.get(k).kinds;
+    kinds.set(tp.kind, (kinds.get(tp.kind) ?? 0) + 1);
+  }
+  const perQK = new Map();   // `${q}|${kind}` → points
+  for (const { q, kinds } of places.values()) {
+    const dropped = new Set();
+    for (const kind of kinds.keys()) for (const s of rubric.deduct[kind].supersedes ?? []) if (s !== kind && kinds.has(s)) dropped.add(s);
+    for (const [kind, n] of kinds) {
+      if (dropped.has(kind)) continue;
+      const d = rubric.deduct[kind];
+      const pts = n >= 2 && d.repeat != null ? Number(d.repeat) : n * Number(d.points || 0);
+      const qk = `${q}|${kind}`;
+      perQK.set(qk, (perQK.get(qk) ?? 0) + pts);
+    }
+  }
+  const lost = {}, questions = {};
+  for (const [qk, pts0] of perQK) {
+    const [q, kind] = qk.split('|');
+    const d = rubric.deduct[kind];
+    const pts = d.cap != null ? Math.min(pts0, Number(d.cap)) : pts0;
+    lost[d.section] = (lost[d.section] ?? 0) + pts;
+    questions[q] = (questions[q] ?? 0) + pts;
+  }
+  const sections = {};
+  let total = 0;
+  for (const [name, max] of Object.entries(rubric.sections)) {
+    sections[name] = Math.max(0, Math.round((Number(max) - (lost[name] ?? 0)) * 100) / 100);
+    total += sections[name];
+  }
+  total = Math.round(total * 100) / 100;
+  const band = [...rubric.bands].sort((a, b) => b.min - a.min).find((b) => total >= b.min);
+  return { sections, total, band: band ? band.name : (rubric.below ?? 'Not yet'), passed: !!band, questions };
 }
 
 export function mistakesTotal(t, level) {

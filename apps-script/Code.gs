@@ -137,6 +137,7 @@ function doPost(e) {
     if (body.action === 'family-enter') return json(familyEnter(body));
     if (body.action === 'family-age') return json(familyAge(body));
     if (body.action === 'teacher-login') return json(teacherLogin(body));
+    if (body.action === 'staff-login') return json(staffLogin(body));
     if (body.action === 'teacher-class') return json(teacherClass(body));
     if (body.action === 'teacher-reset') return json(teacherReset(body));
     if (body.action === 'teacher-questions') return json(teacherQuestions(body));
@@ -2158,4 +2159,97 @@ function familyFriendsOff(body) {
   const c = codeRow(x.child, true);
   c.sh.getRange(c.row, FC.off + 1).setValue(body.off ? 'off' : '');
   return familyFriends(body);
+}
+
+// ── staff (Hifz Halqa) ──────────────────────────────────────────
+// One row per Ustadh, examiner or head in the "Staff" tab, each with their own password (stored only as a salted
+// hash, as for students and adults). The head adds a row and types a temporary password in "Reset password"; the
+// first sign-in with it makes it the person's password. "Active" blank or "no" stops the sign-in.
+// The sign-in token is "staff:<username>|<role>|<gender>|<halqa scope>|<expiry>" signed like every other token, so
+// the taaleem.ca Worker (which holds a copy of TOKEN_SECRET) can check it and read the role without asking here.
+// readToken and readTeacher refuse it (wrong number of fields), so it never opens a student, adult or class.
+const STAFF_TAB = 'Staff';
+const STAFF_HEADERS = ['Username', 'Full name', 'Role (ustadh, examiner or head)', 'Gender (m or f)', 'Halqa scope (halqa ids, comma separated, or *)', 'Active', 'Joined', 'Last sign-in', 'Reset password', 'Password hash', 'Salt'];
+const SF = { user: 0, name: 1, role: 2, gender: 3, scope: 4, active: 5, joined: 6, last: 7, reset: 8, hash: 9, salt: 10 };
+const STAFF_PREFIX = 'staff:';
+const STAFF_ROLES = ['ustadh', 'examiner', 'head'];
+const STAFF_DAYS = 14;                  // a staff sign-in lasts two weeks on that device
+
+function staffSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(STAFF_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(STAFF_TAB);
+    sh.appendRow(STAFF_HEADERS);
+    sh.getRange(1, 1, 1, STAFF_HEADERS.length).setFontWeight('bold');
+    sh.getRange(1, SF.reset + 1).setBackground('#FBE3A6').setNote('Type a temporary password here for a new Ustadh or examiner, or to reset one. It is cleared once they sign in with it.');
+    sh.getRange(1, SF.scope + 1).setNote('Which halqat this person teaches or examines: their ids, separated by commas, or * for all (the head).');
+    sh.setFrozenRows(1);
+    sh.getRange('G:H').setNumberFormat('yyyy-mm-dd hh:mm');
+    sh.hideColumns(SF.hash + 1, 2);
+  }
+  return sh;
+}
+
+function findStaff(sh, username) {
+  const want = String(username || '').trim().toLowerCase();
+  if (!want) return null;
+  const rows = sh.getDataRange().getValues();
+  for (let r = 1; r < rows.length; r++) if (String(rows[r][SF.user]).trim().toLowerCase() === want) return { row: r + 1, v: rows[r] };
+  return null;
+}
+
+// role, gender and scope as they go in the token (no "|" can reach it)
+function staffClaims(v) {
+  const role = String(v[SF.role] || '').trim().toLowerCase();
+  const g = String(v[SF.gender] || '').trim().toLowerCase();
+  const scope = String(v[SF.scope] || '').split(',').map(function (x) { return x.trim().replace(/[^A-Za-z0-9_*-]/g, ''); }).filter(String).join(',');
+  return { role: STAFF_ROLES.indexOf(role) >= 0 ? role : '', gender: g.charAt(0) === 'f' ? 'f' : g.charAt(0) === 'm' ? 'm' : '', scope: role === 'head' && !scope ? '*' : scope };
+}
+
+function staffToken(username, c) {
+  const payload = STAFF_PREFIX + String(username).toLowerCase() + '|' + c.role + '|' + c.gender + '|' + c.scope + '|' + (Date.now() + STAFF_DAYS * 864e5);
+  return Utilities.base64EncodeWebSafe(payload) + '.' + sign(payload);
+}
+
+// { user, role, gender, scope: [ids] } or null
+function readStaff(token) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return null;
+  let payload;
+  try { payload = Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString(); } catch (err) { return null; }
+  if (sign(payload) !== parts[1]) return null;
+  const p = payload.split('|');
+  if (p.length !== 5 || p[0].indexOf(STAFF_PREFIX) !== 0 || STAFF_ROLES.indexOf(p[1]) < 0 || !(Number(p[4]) > Date.now())) return null;
+  return { user: p[0].slice(STAFF_PREFIX.length), role: p[1], gender: p[2], scope: p[3] ? p[3].split(',') : [] };
+}
+
+function staffLogin(body) {
+  const username = String(body.username || '').trim().toLowerCase();
+  const cache = CacheService.getScriptCache();
+  const triesKey = 'staff-tries-' + username.slice(0, 40);
+  const tries = Number(cache.get(triesKey) || 0);
+  if (tries >= LOGIN_TRIES) return { ok: false, error: 'too-many' };
+  const sh = staffSheet();
+  const st = findStaff(sh, username);
+  const password = String(body.password || '');
+  let ok = false;
+  if (st && password) {
+    ok = !!st.v[SF.hash] && hashPassword(password, String(st.v[SF.salt])) === String(st.v[SF.hash]);
+    const reset = String(st.v[SF.reset] || '');
+    if (!ok && reset && password === reset) {
+      const salt = Utilities.getUuid();
+      sh.getRange(st.row, SF.reset + 1).setValue('');
+      sh.getRange(st.row, SF.hash + 1, 1, 2).setValues([[hashPassword(password, salt), salt]]);
+      ok = true;
+    }
+  }
+  if (!ok) { cache.put(triesKey, String(tries + 1), 900); return { ok: false, error: 'bad-login' }; }
+  cache.remove(triesKey);
+  const active = String(st.v[SF.active] || '').trim().toLowerCase();
+  const c = staffClaims(st.v);
+  if (!active || active === 'no' || active === 'false' || !c.role) return { ok: false, error: 'staff-inactive' };
+  if (!st.v[SF.joined]) sh.getRange(st.row, SF.joined + 1).setValue(new Date());
+  sh.getRange(st.row, SF.last + 1).setValue(new Date());
+  return { ok: true, username: String(st.v[SF.user]).toLowerCase(), name: String(st.v[SF.name] || ''), role: c.role, gender: c.gender, scope: c.scope ? c.scope.split(',') : [], token: staffToken(st.v[SF.user], c) };
 }

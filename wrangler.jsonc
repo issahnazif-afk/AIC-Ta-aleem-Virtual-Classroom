@@ -1,6 +1,6 @@
 // Ta'aleem on Cloudflare Workers (static assets + a small Worker for /models/* and /api/*).
 // Build with `npm run build`, then `node scripts/split-large.mjs dist` and `npx wrangler deploy`
-// (the deploy workflow does all three). Secret: STAFF_KEY (npx wrangler secret put STAFF_KEY).
+// (the deploy workflow does all three). Secrets: STAFF_KEY and TOKEN_SECRET (npx wrangler secret put <name>).
 {
   "name": "taaleem",
   "main": "cloudflare/worker.js",
@@ -11,6 +11,10 @@
     "run_worker_first": ["/models/*", "/api/*"],
     "not_found_handling": "404-page"
   },
-  "d1_databases": [{ "binding": "DB", "database_name": "taaleem-plans", "database_id": "eee19a65-3a1a-48dd-87c8-7e6c67859518" }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "taaleem-plans", "database_id": "eee19a65-3a1a-48dd-87c8-7e6c67859518" },
+    // Hifz Halqa (cloudflare/hifz-schema.sql). Create it, then put its id here: npx wrangler d1 create taaleem-hifz
+    { "binding": "HIFZ", "database_name": "taaleem-hifz", "database_id": "REPLACE-WITH-taaleem-hifz-ID" }
+  ],
   "observability": { "enabled": true }
 }

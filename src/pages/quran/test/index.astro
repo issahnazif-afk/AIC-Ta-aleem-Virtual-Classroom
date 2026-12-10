@@ -338,6 +338,7 @@ const meta = getMeta();
     import { remarkText, describeChoice } from '../../../lib/tajweed-ear/rules.mjs';
     import { fullPage, mistakesSheet, trayPills, onMistake } from '../../../quran/lib/fullpage.mjs';
     import { lastRead } from '../../../quran/lib/client.mjs';
+    import { gradeOf } from '../../../lib/session.mjs';
     // the Sheikh speaks to a brother or a sister (from their account)
     const sister = me()?.gender === 'f';
     const g = (brother, sis) => (sister ? sis : brother);
@@ -973,16 +974,7 @@ const meta = getMeta();
     }
 
     // ── results ────────────────────────────────────────────────
-    function gradeOf(st) {
-      if (st.skipped) return 'Skipped';
-      if (st.ended) return 'Ended early';
-      if (!st.words) return '—';
-      const known = Math.max(0, st.first - 0) / st.words;
-      if (known >= 0.95 && st.prompts === 0 && st.help === 0) return 'Excellent';
-      if (known >= 0.85) return 'Very good';
-      if (known >= 0.70) return 'Good';
-      return 'Needs revision';
-    }
+    // gradeOf (the Sheikh's mark) comes from src/lib/session.mjs, shared with the classroom
     function finishTest() {
       phase = 'done';
       clearSilence(); stopListening(); stopClips(); voice.pause(); try { speechSynthesis.cancel(); } catch {}
@@ -999,7 +991,7 @@ const meta = getMeta();
         words += st.words; first += st.first; prompts += st.prompts; help += st.help;
         const tr = el('tr');
         const startIt = x.items[0];
-        [String(i + 1), startIt.label, String(st.words), st.words ? `${Math.round((st.first / st.words) * 100)}%` : '—', String(st.prompts), String(st.help), gradeOf(st)]
+        [String(i + 1), startIt.label, String(st.words), st.words ? `${Math.round((st.first / st.words) * 100)}%` : '—', String(st.prompts), String(st.help), gradeOf(st, { none: '—' })]
           .forEach((v) => tr.append(el('td', null, v)));
         rows.append(tr);
       });

@@ -4,13 +4,17 @@
 //   published in parts by scripts/split-large.mjs and joined here into one download, with its full length.
 // /api/*: the Plans page's requests (waitlist for Plus, Family and Masjid plans, free access, sponsors), kept in
 //   D1 (taaleem-plans, cloudflare/schema.sql). Staff read them with the STAFF_KEY secret.
+// /api/hifz/*: the Hifz Halqa, kept in D1 (binding HIFZ, taaleem-hifz, cloudflare/hifz-schema.sql). Callers sign in
+//   with their Apps Script token (child, adult: or staff:), checked here with the TOKEN_SECRET secret (hifz-auth.js).
+import { verifyToken, tokenOf } from './hifz-auth.js';
+
 const ORIGINS = ['https://taaleem.ca', 'https://www.taaleem.ca', 'https://taaleem.issahnazif.workers.dev', 'http://localhost:4321', 'http://localhost:4417'];
 const KINDS = ['waitlist', 'free', 'sponsor', 'masjid'];
 const PLANS = ['plus', 'family', 'halaqah', 'madrasah', 'institution', ''];
 
 function cors(request) {
   const o = request.headers.get('origin');
-  return ORIGINS.includes(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-staff-key', vary: 'origin' } : {};
+  return ORIGINS.includes(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-staff-key, authorization', vary: 'origin' } : {};
 }
 const json = (request, body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(request) } });
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
@@ -37,10 +41,22 @@ async function api(request, env, url) {
       .bind(kind, plan || null, clean(b.billing, 10) || null, name, email, clean(b.org, 160) || null, size, clean(b.note, 1500) || null).run();
     return json(request, { ok: true });
   }
+  if (url.pathname.startsWith('/api/hifz/')) return hifz(request, env, url);
   if (url.pathname === '/api/staff/requests' && request.method === 'GET') {
     if (!env.STAFF_KEY || request.headers.get('x-staff-key') !== env.STAFF_KEY) return json(request, { error: 'Not allowed.' }, 401);
     const { results } = await env.DB.prepare('SELECT * FROM requests ORDER BY id DESC LIMIT 500').all();
     return json(request, { requests: results });
+  }
+  return json(request, { error: 'Not found.' }, 404);
+}
+
+// ── Hifz Halqa ──
+async function hifz(request, env, url) {
+  if (!env.TOKEN_SECRET) return json(request, { error: 'The Hifz Halqa is not open yet.' }, 503);
+  const who = await verifyToken(tokenOf(request), env.TOKEN_SECRET);
+  if (!who) return json(request, { error: 'Please sign in again.' }, 401);
+  if (url.pathname === '/api/hifz/whoami' && request.method === 'GET') {
+    return json(request, { ok: true, kind: who.kind, user: who.user, learner: who.learner, role: who.role ?? null, gender: who.gender ?? null, scope: who.scope ?? null, exp: who.exp });
   }
   return json(request, { error: 'Not found.' }, 404);
 }
