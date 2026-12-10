@@ -1748,7 +1748,7 @@ const levels = [
         // the school's storybook pictures (public/img/home/): the place's own picture; three of them carry their name
         const ART = { letters: 'letters', duas: 'duas', sunnah: 'sunnah', prophet: 'prophet', stories: 'stories', books: 'books', prophets: 'prophets', library: 'morals', tawheed: 'kinder', quran: 'quran', games: 'games', garden: 'garden', stars: 'stars', trail: 'trail', 'letter-garden': 'letter-garden', pairs: 'pairs' };
         const LOGO = new Set(['books', 'duas', 'garden']);
-        const Y = (id, title, ar, ic, color, open, extra = {}) => { const art = extra.art ?? ART[id]; return { id, title, ar, color, open, ...extra,
+        const Y = (id, title, ar, ic, color, open, extra = {}) => { const art = extra.art === null ? null : (extra.art ?? ART[id]); return { id, title, ar, color, open, ...extra,
           logo: LOGO.has(id), pic: !!art,
           icon: art ? `<img src="${siteUrl(`img/home/${art}.webp`)}" alt="" width="360" height="300" decoding="async">` : ICONS[ic] ?? ICONS.mushaf }; };
         // an activity inside a folder; section: the heading it sits under in that folder
@@ -1773,6 +1773,7 @@ const levels = [
           Y('quran', 'Qur’an', 'ٱلْقُرْآن', 'mushaf', '#FFFBEF', null, { say: "Qur'an", text: 'Learn and read with the Sheikh.', children: quran }),
           Y('duas', "My du'as", 'أَدْعِيَتِي', 'dua', '#DDF2E6', () => openDeen('duas')),
           Y('stories', 'Stories', 'قِصَص', 'stories', '#FCE1E8', go('stories')),
+          Y('storybooks', 'Story Books', 'كُتُبُ ٱلْقِصَص', 'stories', '#FBEBD3', go('storybooks'), { art: null, say: 'Story Books' }),
           Y('prophets', 'Stories of the Prophets', 'قَصَصُ ٱلْأَنْبِيَاء', 'prophets', '#DCEBFA', go('prophets')),
           Y('books', 'My books', 'كُتُبِي', 'books', '#DDF2E6', go('books')),
           ...(me.level >= 2 ? [Y('library', 'Reading Library', 'ٱلْمَكْتَبَة', 'library', '#EDE4FA', go('library')), Y('tawheed', 'Knowing Allah', 'ٱلتَّوْحِيد', 'tawheed', '#FFF0C2', go('tawheed'))] : []),
@@ -1899,6 +1900,7 @@ const levels = [
       else if (a.kind === 'seerah') openSeerah();
       else if (a.kind === 'guardians') openGuardians();
       else if (a.kind === 'stories') openStories();
+      else if (a.kind === 'storybooks') { stopMedia(); stopSound(); location.href = siteUrl('storybooks/'); }
       else if (a.kind === 'library') openLibrary(undefined, a.shelf || 'library');
       else if (a.kind === 'books') openBooks();
       else if (a.kind === 'deen') openDeen(a.view);

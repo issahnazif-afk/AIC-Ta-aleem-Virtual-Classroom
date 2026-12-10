@@ -6,7 +6,7 @@
 // An entry with  kind: 'soon'  shows as "Coming soon" until it is ready.
 //
 //   id      unique name
-//   kind    'recite' (camera, set-up, the Sheikh listens) | 'alifba' (letters and games) | 'play' (a Play & Learn game) | 'seerah' (the Seerah Quest) | 'stories' (Story Time) | 'library' (the Reading Library) | 'books' (the Ta’aleem Books) | 'deen' (My Deen: du'as, sunnah, Our Prophet, special days) | 'games' (Play & Make, src/lib/games/) | 'tajweed' (the Tajweed classroom, src/lib/tajweed/) | 'adventure' (Ta’aleem Adventure, public/adventure/) | 'trail' (Noor Trail, src/pages/play/trail/) | 'lanterns' (City of Lanterns, src/pages/play/lanterns/) | 'letter-garden' (the Letter Garden, src/pages/play/letter-garden/) | 'soon'
+//   kind    'recite' (camera, set-up, the Sheikh listens) | 'alifba' (letters and games) | 'play' (a Play & Learn game) | 'seerah' (the Seerah Quest) | 'stories' (Story Time) | 'storybooks' (Story Books, src/pages/storybooks/) | 'library' (the Reading Library) | 'books' (the Ta’aleem Books) | 'deen' (My Deen: du'as, sunnah, Our Prophet, special days) | 'games' (Play & Make, src/lib/games/) | 'tajweed' (the Tajweed classroom, src/lib/tajweed/) | 'adventure' (Ta’aleem Adventure, public/adventure/) | 'trail' (Noor Trail, src/pages/play/trail/) | 'lanterns' (City of Lanterns, src/pages/play/lanterns/) | 'letter-garden' (the Letter Garden, src/pages/play/letter-garden/) | 'soon'
 //   group   where it sits on the dashboard: 'hifz' (My Hifz) | 'lessons' (My Lessons) | 'play' (Play & Learn)
 //   game    for 'play': detective | ayah | match | journey | salah | akhlaq (src/lib/play.mjs); for 'games': an id in GAMES (src/lib/games/index.mjs)
 //   mode    for 'recite': 'hifz' or 'reading'
@@ -66,6 +66,12 @@ export const ACTIVITIES = [
     id: 'stories', worlds: ['akhlaq', 'hadith'], kind: 'stories', icon: 'stories', group: 'lessons', suggested: [1],
     title: 'Story Time', ar: 'وَقْتُ الْقِصَّة',
     text: 'Twenty-two picture stories about good manners. Tap the pictures, listen, and learn a hadith with each one.',
+  },
+  // Story Books: true picture stories of the Prophet ﷺ, his Companions and the righteous (page src/pages/storybooks/).
+  {
+    id: 'storybooks', worlds: ['seerah', 'akhlaq'], kind: 'storybooks', icon: 'stories', group: 'lessons', suggested: [1, 2, 3, 4],
+    title: 'Story Books', ar: 'كُتُبُ ٱلْقِصَص',
+    text: 'True picture stories of the Prophet ﷺ, his Companions and the righteous. Swipe through the pages and listen.',
   },
   // The Reading Library: a reading journey by level, each book with story games (src/lib/library/).
   {
