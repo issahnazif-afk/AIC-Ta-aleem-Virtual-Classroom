@@ -2188,6 +2188,8 @@ function staffSheet() {
     sh.setFrozenRows(1);
     sh.getRange('G:H').setNumberFormat('yyyy-mm-dd hh:mm');
     sh.hideColumns(SF.hash + 1, 2);
+    // the first Head (the owner); they type a temporary password in "Reset password" to start
+    sh.appendRow(['issah_nazif', 'Ustadh Issah', 'head', 'm', '*', 'yes', new Date(), '', '', '', '']);
   }
   return sh;
 }
