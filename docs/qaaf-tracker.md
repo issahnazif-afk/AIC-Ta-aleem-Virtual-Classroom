@@ -104,13 +104,16 @@ Locally: `node tools/tracker/measure.mjs <model dir> <audio dir>` (set `DEVICE=1
 The thresholds in `createTracker` (`weak`, `filler`, `jump`) were set on test recordings. The workflow's report
 is what to tune them against.
 
-## Harakat (December 2026, switched off)
+## Harakat (December 2026): the reader's choice
 
 The Qāf Sheikh listener can also hold a reader who says a fatha, kasra or damma as another, like a wrong letter:
-the letter is shown in red with what was heard in place of what is written. It is built and switched **off**
-(`HARAKAT = false` in `src/lib/track-recognition.mjs`); off, nothing more is loaded and everything works as before.
-It is only for the Sheikh listener; the gentle listener never judges harakat.
+the letter is shown in red with what was heard in place of what is written. It is a listener the reader chooses
+before reciting: **Qāf Sheikh Listener + harakat** (`sheikh-h`) on Recite and the Hifz test in the Quran Library,
+and in the classroom's listener choice. Only then is the harakat model (`qaaf-harakat.onnx`, 59 MB, with
+`vocab-harakat.json`) downloaded; the other listeners work exactly as before. The deploy fetches both files from the
+`qaaf-asr-model` release with the other model files.
 
-To switch it on: publish `qaaf-harakat.onnx` and `vocab-harakat.json` with the other model files (public/models is
-filled at deploy), then set `HARAKAT = true`. Before that: it should catch more mistakes than it does now, be tried
-on phones, and be checked against children's real mistakes.
+Tested on Husary and Minshawy (not in training), every ayah on its own, one vowel of the text changed per run, clean
+and through a "phone in a room" filter: of the changed vowels in words the tracker followed, it catches about nine in
+ten (92% clean, 89% phone), with false holds on about 1 correctly read word in 100 (0.6% clean, 1.1% phone). Try it on
+phones and with children's real mistakes, and tell us what it misses.

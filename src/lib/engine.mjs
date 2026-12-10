@@ -41,11 +41,11 @@ const TEACH_ROUNDS = 3, AYAH_TRIES = 3;
 export function createEngine({ stage, SR, level = 'intermediate', reciter, gender = '', speakInstructions = true, ui, tajweed = null, young = false, listen: listenMode = 'free', teachReciter = 'Husary_Muallim_128kbps', readFirst = false, listener = 'base' }) {
   // the listener (track-recognition.mjs): 'base' lenient, or 'sheikh', the Qāf Sheikh listener: word by word in order,
   // letter by letter; at a wrong word or a jumped ayah he stops the reader and holds them there, as in 'Sheikh corrects'
-  const sheikhEar = listener === 'sheikh';
+  const sheikhEar = listener === 'sheikh' || listener === 'sheikh-h';   // (sheikh-h: the Sheikh listener + harakat)
   // 'none': no correction. The Sheikh follows every word and the report keeps every mistake, but he never stops the
   // reader, corrects aloud or prompts with the next word: a free run-through (the gentle tracker listens)
   const noCorrect = listener === 'none';
-  setListener(sheikhEar ? 'sheikh' : 'base');
+  setListener(sheikhEar ? listener : 'base');
   const L = LEVELS[level] ?? LEVELS.intermediate;
   const threshold = () => THRESHOLDS[L.checking] ?? THRESHOLDS.normal;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

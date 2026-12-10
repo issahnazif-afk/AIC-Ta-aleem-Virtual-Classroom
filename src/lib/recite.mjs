@@ -57,20 +57,21 @@ export function qpc(text) {
 
 const HAS_LETTER = /[\u0621-\u063A\u0641-\u064A\u0671]/;
 
-// The short vowel written on each plain letter of a word (as normalize counts its letters): 'a' fatha, 'i' kasra,
-// 'u' damma, 'o' sukun, '' none (a long vowel, a silent letter, tanwin, ...). Read from the Tanzil text (not the
-// display form). The Q\u0101f Sheikh listener uses it to hear a haraka said wrongly (tracker.mjs, harakat).
-const VOWEL = { '\u064E': 'a', '\u0650': 'i', '\u064F': 'u', '\u0652': 'o' };
+// The marks written on each plain letter of a word (as normalize counts its letters), as the harakat model hears
+// them: shadda first, then the letter's one vowel mark (fatha, kasra, damma, sukun or a tanwin), '' none (a long
+// vowel, a silent letter, ...). Read from the Tanzil text (not the display form). null: a word the model hears with
+// another letter (a hamza written on a tatweel). The Q\u0101f Sheikh listener uses it to hear a haraka said wrongly
+// (tracker.mjs, harakat).
+const SHADDA = '\u0651', VMARKS = ['\u064E', '\u0650', '\u064F', '\u0652', '\u064B', '\u064D', '\u064C'];
 export function harakatOf(tok) {
-  const out = [];
+  if (tok.includes('\u0640\u0654')) return null;
+  const sets = [];
   for (let i = 0; i < tok.length; i++) {
     const k = normalize(tok.slice(0, i + 1)).replace(/\s/g, '').length;
-    while (out.length < k) out.push('');
-    const v = VOWEL[tok[i]];
-    // (the first one: a vowel on a hamza written on a tatweel, dropped from the plain letters, is not this letter's)
-    if (v && k > 0 && !out[k - 1]) out[k - 1] = v;
+    while (sets.length < k) sets.push(new Set());
+    if (k > 0 && (tok[i] === SHADDA || VMARKS.includes(tok[i]))) sets[k - 1].add(tok[i]);
   }
-  return out;
+  return sets.map((m) => (m.has(SHADDA) ? SHADDA : '') + (VMARKS.find((v) => m.has(v)) ?? ''));
 }
 
 // Split an ayah into words to recite. Pause marks stay attached to the word before them.
@@ -85,7 +86,7 @@ export function tokenize(ar, key, { raw = false } = {}) {
   // QUL and Quran.com count «إِلْ يَاسِينَ» (37:130) as one word
   if (key === '37:130' && words.length >= 2) {
     const b = words.pop(), a = words.pop();
-    words.push({ display: a.display + ' ' + b.display, plain: a.plain + b.plain, targets: [a.plain + b.plain], maxN: 3, harakat: [...a.harakat, ...b.harakat] });
+    words.push({ display: a.display + ' ' + b.display, plain: a.plain + b.plain, targets: [a.plain + b.plain], maxN: 3, harakat: a.harakat && b.harakat ? [...a.harakat, ...b.harakat] : null });
   }
   if (key && INITIALS.has(key) && words.length) {
     const w = words[0];

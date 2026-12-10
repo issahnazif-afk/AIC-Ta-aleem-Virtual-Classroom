@@ -225,6 +225,7 @@ const meta = getMeta();
           <select class="field" id="t-listener">
             <option value="base" selected>Gentle listener (mistakes marked, you carry on)</option>
             <option value="sheikh">Qāf Sheikh Listener (stops you at every mistake)</option>
+            <option value="sheikh-h">Qāf Sheikh Listener + harakat (also stops you at a wrong fatha, kasra or damma)</option>
             <option value="none">No correction (never stops you; mistakes in the report)</option>
           </select>
         </div>
@@ -439,10 +440,13 @@ const meta = getMeta();
     const radio = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
 
     // the listener: gentle (base), or the Qāf Sheikh listener (word by word in order: a wrong or skipped word holds the reader)
-    const sheikhEar = () => $('t-listener').value === 'sheikh';
+    const sheikhEar = () => $('t-listener').value.startsWith('sheikh');   // (sheikh-h: + harakat)
     // no correction: the Sheikh follows and keeps every mistake for the result, but never stops, corrects or prompts
     const noCorrect = () => $('t-listener').value === 'none';
-    try { const v = localStorage.getItem('ql-listener'); if (v === 'sheikh' || v === 'base' || v === 'none') $('t-listener').value = v; } catch {}
+    try { const v = localStorage.getItem('ql-listener'); if (['sheikh', 'sheikh-h', 'base', 'none'].includes(v)) $('t-listener').value = v; } catch {}
+    // (the harakat model starts loading as soon as its listener is chosen)
+    if ($('t-listener').value === 'sheikh-h') setListener('sheikh-h');
+    $('t-listener').addEventListener('change', (e) => { if (e.target.value === 'sheikh-h') setListener('sheikh-h'); });
     $('setup').addEventListener('submit', async (e) => {
       setListener($('t-listener').value); try { localStorage.setItem('ql-listener', $('t-listener').value); } catch {}
       e.preventDefault();

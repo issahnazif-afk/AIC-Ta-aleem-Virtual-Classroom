@@ -14,13 +14,11 @@ import { u } from './url.mjs';
 export const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
 const MODEL = () => (window.__qaafModel ?? 'models/qaaf-asr.onnx');
 // The harakat model: with it, the Qāf Sheikh listener also hears a short vowel said as another (fatha for kasra).
-// The letters model still follows the reader; this one, loaded beside it, only gives the vowels. HARAKAT: on for
-// everyone, or off (nothing more is loaded: exactly as before); window.__qaafHarakat = true / false overrides it.
-// Off until it catches enough mistakes (see docs/qaaf-tracker.md, Harakat).
-const HARAKAT = false;
-const useHarakat = () => !!(window.__qaafHarakat ?? HARAKAT);
+// The letters model still follows the reader; this one, loaded beside it, only gives the vowels. It is the reader's
+// choice: the listener 'sheikh-h' (the Sheikh listener + harakat). It is only downloaded when that listener is chosen.
 
 let worker = null, ready = null, current = null, loaded = false, failed = null;
+let hready = null, hdone = null;   // the harakat model: loading (a promise of true / false)
 function getWorker() {
   if (failed) return Promise.reject(failed);   // it failed once: do not download it again and again this visit
   if (ready) return ready;
@@ -29,6 +27,7 @@ function getWorker() {
     worker.onmessage = (e) => {
       const m = e.data;
       if (m.type === 'ready') { loaded = true; resolve(worker); }
+      else if (m.type === 'harakat') hdone?.(!!m.ok);
       else if (m.type === 'dump') window.__qaafTape?.(m.audio);
       else if (m.type === 'error' && !current) reject(new Error(m.message));
       else current?.message(m);
@@ -36,19 +35,30 @@ function getWorker() {
     worker.onerror = (e) => reject(new Error(e.message || 'worker failed'));
   });
   const abs = (p) => new URL(u(p), location.href).href;
-  worker.postMessage({ type: 'load', model: abs(MODEL()), features: abs('models/features.json'), vocab: abs('models/vocab.json'), ort: ORT_URL,
-    ...(useHarakat() ? { harakatModel: abs('models/qaaf-harakat.onnx'), harakatVocab: abs('models/vocab-harakat.json') } : {}) });
-  ready.catch((e) => { failed = e; ready = null; worker?.terminate(); worker = null; });
+  worker.postMessage({ type: 'load', model: abs(MODEL()), features: abs('models/features.json'), vocab: abs('models/vocab.json'), ort: ORT_URL });
+  ready.catch((e) => { failed = e; ready = null; hready = null; worker?.terminate(); worker = null; });
   return ready;
+}
+// the harakat model beside the letters model, loaded once (true: ready; false: it could not be: the Sheikh listener without it)
+function loadHarakat() {
+  if (hready) return hready;
+  const abs = (p) => new URL(u(p), location.href).href;
+  hready = getWorker().then((w) => new Promise((ok) => {
+    hdone = ok;
+    w.postMessage({ type: 'harakat', model: abs('models/qaaf-harakat.onnx'), vocab: abs('models/vocab-harakat.json') });
+  })).catch(() => false);
+  return hready;
 }
 // Start loading the model as soon as the page opens, so it is ready before the reader starts.
 export const preloadTracker = () => getWorker();
 // Which listener the tracker uses: 'base' (lenient: a wrong or left-out word is marked and the reader goes on) or
 // 'sheikh' (the Qāf Sheikh listener: word by word in order; the reader is held at a wrong or jumped word). Set by the
 // page before it starts listening; it applies from the next start.
+// 'sheikh-h': the Sheikh listener that also hears the harakat (the harakat model starts loading as soon as it is chosen).
 let listener = 'base';
-export const setListener = (x) => { listener = x === 'sheikh' ? 'sheikh' : 'base'; };
+export const setListener = (x) => { listener = x === 'sheikh' || x === 'sheikh-h' ? x : 'base'; if (listener === 'sheikh-h') loadHarakat(); };
 export const getListener = () => listener;
+const workerListener = () => (listener === 'sheikh-h' ? 'sheikh' : listener);
 export const trackerReady = () => !!worker && !!ready;
 // diagnostics (tests): keep and fetch the audio the tracker heard
 if (typeof window !== 'undefined') { window.__qaafTapeOn = () => getWorker().then((w) => w.postMessage({ type: 'tape' })); window.__qaafDump = () => worker?.postMessage({ type: 'dump' }); }
@@ -247,9 +257,11 @@ export class TrackRecognition {
     }
     if (!this.running) { scheduleRelease(); return; }
     this.stream = mic.stream; this.silent = 0;
+    // the harakat model, when chosen: wait for it (at most 30 s; without it the Sheikh listener goes on as before)
+    if (listener === 'sheikh-h') { this.onwait?.(true); await Promise.race([loadHarakat(), new Promise((ok) => setTimeout(ok, 30000))]); this.onwait?.(false); if (!this.running) { scheduleRelease(); return; } }
     this.words = this.getExpected().slice(); this.pos = 0; this.gen = (this.gen ?? 0) + 1;
     current = this;
-    w.postMessage({ type: 'start', words: this.words, harakat: this.harakatList(this.words.length), gen: this.gen, listener });
+    w.postMessage({ type: 'start', words: this.words, harakat: this.harakatList(this.words.length), gen: this.gen, listener: workerListener() });
     if (!this.proxy) this.onstart?.();
   }
 
@@ -289,6 +301,7 @@ export class TrackRecognition {
 
   // the written vowels of the expected words (n of them, from the current word on), or null when the page gives none
   harakatList(n) {
+    if (listener !== 'sheikh-h') return null;
     const h = this.getHarakat?.();
     return Array.isArray(h) && h.length === n ? h.map((x) => (Array.isArray(x) ? x.slice() : null)) : null;
   }
@@ -308,7 +321,7 @@ export class TrackRecognition {
     if (window.__qaafDebug) console.debug('qaaf sync: restart', JSON.stringify({ pos, exp: exp.slice(0, 3), mine: this.words.slice(pos, pos + 3) }));
     // somewhere else altogether (a new question, a jump): start again from there
     this.words = exp.slice(); this.pos = 0; this.gen++;
-    worker?.postMessage({ type: 'start', words: this.words, harakat: this.harakatList(this.words.length), gen: this.gen, listener });
+    worker?.postMessage({ type: 'start', words: this.words, harakat: this.harakatList(this.words.length), gen: this.gen, listener: workerListener() });
   }
 
   stop() {

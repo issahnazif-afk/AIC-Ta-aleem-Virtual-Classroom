@@ -266,6 +266,7 @@ const levels = [
         <div class="cards3 su-listen" role="radiogroup" aria-label="How the Sheikh listens">
           <button type="button" class="pick" role="radio" aria-checked="true" data-listener="base"><b>Gentle listener</b><span>For practice. A wrong or skipped word is marked in red and you carry on. The Sheikh helps only when you stop.</span></button>
           <button type="button" class="pick" role="radio" aria-checked="false" data-listener="sheikh"><b>Qāf Sheikh Listener</b><span>Like reciting to a Sheikh: letter by letter, word by word. He stops you at a wrong word or a skipped ayah and waits until you recite it right.</span></button>
+          <button type="button" class="pick" role="radio" aria-checked="false" data-listener="sheikh-h"><b>Qāf Sheikh Listener + harakat</b><span>The Sheikh listener who also hears your harakat: he stops you when a fatha, kasra or damma is said as another.</span></button>
           <button type="button" class="pick" role="radio" aria-checked="false" data-listener="none"><b>No correction</b><span>Recite straight through. The Sheikh follows along and never stops you; your mistakes are in the report at the end.</span></button>
         </div>
       </div>
@@ -1403,7 +1404,7 @@ const levels = [
       const tjChecks = me.level >= 3 && !$('su-tajweed').hidden ? tjPick?.checks() : null;
       showSize();   // Focus or Page, now that the child's level is known
       engine = createEngine({
-        stage: $('stage'), SR, level: choice.level, reciter: $('su-voice').value, gender: me.gender, young: (me.level || 1) <= 2, listener: ['sheikh', 'none'].includes(choice.listener) ? choice.listener : 'base',
+        stage: $('stage'), SR, level: choice.level, reciter: $('su-voice').value, gender: me.gender, young: (me.level || 1) <= 2, listener: ['sheikh', 'sheikh-h', 'none'].includes(choice.listener) ? choice.listener : 'base',
         tajweed: tjChecks ? { checks: tjChecks, young: me.level < 4 } : null,
         ui: {
           sheikh: setSheikh, status: setStatus, note: addNote,

@@ -174,6 +174,7 @@ const meta = getMeta();
           <select class="field" id="p-listener">
             <option value="base" selected>Gentle listener (mistakes marked, you carry on)</option>
             <option value="sheikh">Qāf Sheikh Listener (stops you at every mistake)</option>
+            <option value="sheikh-h">Qāf Sheikh Listener + harakat (also stops you at a wrong fatha, kasra or damma)</option>
             <option value="none">No correction (never stops you; mistakes in the report)</option>
           </select>
         </div>
@@ -439,8 +440,11 @@ const meta = getMeta();
     function setTools(enabled) { ['hint', 'reveal', 'restart', 'listen'].forEach((id) => ($(id).disabled = !enabled)); }
 
     // the listener: gentle (base), or the Qāf Sheikh listener (word by word in order: a wrong or skipped word holds the reader)
-    const sheikhEar = () => $('p-listener').value === 'sheikh';
-    try { const v = localStorage.getItem('ql-listener'); if (v === 'sheikh' || v === 'base' || v === 'none') $('p-listener').value = v; } catch {}
+    const sheikhEar = () => $('p-listener').value.startsWith('sheikh');   // (sheikh-h: + harakat)
+    try { const v = localStorage.getItem('ql-listener'); if (['sheikh', 'sheikh-h', 'base', 'none'].includes(v)) $('p-listener').value = v; } catch {}
+    // (the harakat model starts loading as soon as its listener is chosen)
+    if ($('p-listener').value === 'sheikh-h') setListener('sheikh-h');
+    $('p-listener').addEventListener('change', (e) => { if (e.target.value === 'sheikh-h') setListener('sheikh-h'); });
     $('setup').addEventListener('submit', async (e) => {
       setListener($('p-listener').value); try { localStorage.setItem('ql-listener', $('p-listener').value); } catch {}
       e.preventDefault();

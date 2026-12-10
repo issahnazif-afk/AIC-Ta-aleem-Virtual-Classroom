@@ -7,10 +7,11 @@
 // Messages in:   { type: 'load', model, features, vocab, ort }      once
 //                { type: 'mic', port, rate }                         the audio port (or { type: 'audio', data, rate })
 //                { type: 'start', words, harakat?, gen, listener: 'base' | 'sheikh' } | { type: 'extend', words, harakat? } | { type: 'advance', k } | { type: 'stop' }
-// Harakat (optional): load may also give harakatModel + harakatVocab, a second model that hears letters and their short
+// Harakat (optional): { type: 'harakat', model, vocab } loads a second model that hears letters and their short
 // vowels. The letters model still does all the following; the harakat model, run on the same features (the same
-// frames), gives only the vowels (fatha, kasra, damma, sukun) of each frame, and only for the Sheikh listener with
-// the words' written vowels (harakat: recite.mjs harakatOf), so the tracker can hear a haraka said wrongly.
+// frames), gives its output for each frame to the tracker, which aligns each finished word's letters and marks to it,
+// only for the Sheikh listener with the words' written marks (harakat: recite.mjs harakatOf), so the tracker can hear
+// a haraka said wrongly.
 // If it cannot be loaded, the tracker works as before.
 // Messages out:  { type: 'ready' } | { type: 'error', message }
 //                { type: 'track', pos, word, frac, events, ms, voice }      after every look (voice: the reader's voice
@@ -24,7 +25,7 @@ let hsess = null, hvocab = null, judge = false;   // the harakat model (optional
 let buf = new Float32Array(SR * 4), bufLen = 0, bufStart = 0, total = 0, lastRun = 0, emitted = -1, hop = SR * 0.12, busy = false;
 let rate = SR, carry = 0, prevLast = 0, gen = 0, floor = 0.004;   // floor: the room's own loudness (learnt)
 
-async function load({ model, features, vocab: vurl, ort: ortUrl, harakatModel, harakatVocab }) {
+async function load({ model, features, vocab: vurl, ort: ortUrl }) {
   try {
     ort = await import(/* @vite-ignore */ ortUrl + 'ort.wasm.min.mjs');
     ort.env.wasm.wasmPaths = ortUrl;
@@ -39,23 +40,29 @@ async function load({ model, features, vocab: vurl, ort: ortUrl, harakatModel, h
     const { data, frames } = featurize(new Float32Array(SR));
     await sess.run({ features: new ort.Tensor('float32', data, [1, 80, frames]), length: new ort.Tensor('int64', BigInt64Array.from([BigInt(frames)]), [1]) });
     postMessage({ type: 'ready' });
-  } catch (e) { postMessage({ type: 'error', message: String(e?.message ?? e) }); return; }
-  if (harakatModel && harakatVocab) {
+  } catch (e) { postMessage({ type: 'error', message: String(e?.message ?? e) }); }
+}
+// the harakat model, when the reader chooses the Sheikh listener + harakat: { type: 'harakat', ok } when done
+let hloading = null;
+function loadHarakat({ model, vocab: vurl }) {
+  hloading ??= (async () => {
     try {
       const [s, v] = await Promise.all([
-        ort.InferenceSession.create(harakatModel, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }),
-        fetch(harakatVocab).then((r) => r.json()),
+        ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }),
+        fetch(vurl).then((r) => r.json()),
       ]);
-      if (v.letters?.length === vocab.letters.length && v.marks?.length >= 3) { hsess = s; hvocab = v; }
+      if (v.letters?.length === vocab.letters.length && v.marks?.length >= 3 && v.blank === v.letters.length + v.marks.length) { hsess = s; hvocab = v; }
     } catch {}   // (the letters model alone, as before)
-  }
+    return !!hsess;
+  })();
+  hloading.then((ok) => postMessage({ type: 'harakat', ok }));
 }
-// the harakat model on the same features: each frame's 4 vowel log-probabilities (fatha, kasra, damma, sukun)
+// the harakat model on the same features: each frame's log-probabilities (its letters, marks and blank)
 async function vowels(data, frames, steps) {
   const out = await hsess.run({ features: new ort.Tensor('float32', data, [1, 80, frames]), length: new ort.Tensor('int64', BigInt64Array.from([BigInt(frames)]), [1]) });
-  const CH = hvocab.letters.length + hvocab.marks.length + 1, nl = hvocab.letters.length, lp = out.logprobs.data;
-  const n = Math.min(steps, out.logprobs.dims[1], Number(out.out_length.data[0])), m = new Float32Array(steps * 4).fill(-Infinity);
-  for (let t = 0; t < n; t++) for (let j = 0; j < 4; j++) m[t * 4 + j] = lp[t * CH + nl + j];
+  const CH = hvocab.blank + 1, lp = out.logprobs.data;
+  const n = Math.min(steps, out.logprobs.dims[1], Number(out.out_length.data[0])), m = new Float32Array(steps * CH).fill(-30);
+  m.set(lp.subarray(0, n * CH));
   return m;
 }
 
@@ -128,7 +135,7 @@ async function look() {
       const rms = tail.length ? Math.sqrt(e / tail.length) : 0, loud = rms > Math.max(0.012, floor * 3);
       if (!loud) floor = 0.9 * floor + 0.1 * rms;
       voice = lett >= 2 || loud; level = tail.length ? rms : -1; }
-    if (b >= a && running) { tracker.write(a, lp.subarray((a - first) * C, (b - first + 1) * C), b - a + 1, marks?.subarray((a - first) * 4, (b - first + 1) * 4)); emitted = Math.max(emitted, b); }
+    if (b >= a && running) { tracker.write(a, lp.subarray((a - first) * C, (b - first + 1) * C), b - a + 1, marks?.subarray((a - first) * (hvocab.blank + 1), (b - first + 1) * (hvocab.blank + 1))); emitted = Math.max(emitted, b); }
     const ms = performance.now() - t0;
     hop = Math.min(SR * 0.4, Math.max(SR * 0.12, ms * 1.3 * 16));     // keep up on slower devices
     if (running) { const u = tracker.update(); postMessage({ type: 'track', gen, pos: u.pos, word: u.word, frac: u.frac, events: u.events, filler: !!u.inFiller, back: !!u.back, wrong: !!u.wrong, ms, voice, rms: level }); }
@@ -141,11 +148,12 @@ async function look() {
 onmessage = (e) => {
   const m = e.data;
   if (m.type === 'load') load(m);
+  else if (m.type === 'harakat') loadHarakat(m);
   else if (m.type === 'mic') { rate = m.rate || SR; carry = 0; prevLast = 0; lp = null; m.port.onmessage = (ev) => take(ev.data, rate); }
   else if (m.type === 'audio') take(m.data, m.rate || SR);
   else if (m.type === 'start') {
     judge = !!(hsess && m.listener === 'sheikh' && m.harakat);
-    tracker = createTracker({ letters: vocab.letters, blank: vocab.blank, words: m.words, harakat: judge ? m.harakat : null, opts: { listener: m.listener === 'sheikh' ? 'sheikh' : 'base' } });
+    tracker = createTracker({ letters: vocab.letters, blank: vocab.blank, words: m.words, harakat: judge ? m.harakat : null, hvocab: judge ? hvocab : null, opts: { listener: m.listener === 'sheikh' ? 'sheikh' : 'base' } });
     gen = m.gen ?? 0; running = true;
     bufLen = 0; bufStart = 0; total = 0; lastRun = 0; emitted = -1; hop = SR * 0.12;
   }

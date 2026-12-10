@@ -31,15 +31,18 @@
 //   t.advance(k)              the page moved on k words by itself (a hint, or a wrong word shown in red): listening for
 //                             the next word starts afresh, so a second wrong word is caught too
 //
-// Harakat (the Sheikh listener, with the harakat model): createTracker({ …, harakat }) gives each word's written short
-// vowels, one per plain letter ('a' fatha, 'i' kasra, 'u' damma, 'o' sukun, '' none: recite.mjs harakatOf), and
-// write(at, lp, n, marks) the model's vowel log-probabilities, 4 a frame (fatha, kasra, damma, sukun). A word whose
-// letters were all heard rightly is held, like a wrong letter, when one of its vowels was clearly said as another:
-// the written vowel not heard between its letter and the next, and another vowel clearly heard there. A word's last
-// letter is never judged (a reader stopping there drops its vowel), nor sukun, long vowels or silent letters.
+// Harakat (the Sheikh listener, with the harakat model): createTracker({ …, harakat, hvocab }) gives each word's
+// written marks, one string per plain letter (recite.mjs harakatOf), and write(at, lp, n, marks) the harakat model's
+// full output for the same frames (hvocab: its letters, marks and blank). A word whose letters were all heard rightly
+// is held, like a wrong letter, when one of its short vowels was clearly said as another: the word's frames fit the
+// text with that vowel replaced much better than the text as written (each scored by aligning the whole word, letters
+// and marks, to the harakat model's output). A word's last letter is never judged (a reader stopping there drops its
+// vowel; it is scored said or not), nor sukun, tanwin, silent letters or the spoken opening letters.
 // event letter: { at, heard: the letter with the vowel heard, want: the letter with the vowel written, haraka: true }
 
-export function createTracker({ letters, blank, words = [], harakat = null, opts = {} }) {
+const lse = (x, y) => (x === -Infinity ? y : y === -Infinity ? x : Math.max(x, y) + Math.log1p(Math.exp(-Math.abs(x - y))));
+
+export function createTracker({ letters, blank, words = [], harakat = null, hvocab = null, opts = {} }) {
   const o = {
     history: 150,        // frames re-aligned each time (6 s: a slow tarteel reader says three words in it)
     ahead: 60,           // words of text after the committed position that the reader may be in (more than two long
@@ -64,13 +67,11 @@ export function createTracker({ letters, blank, words = [], harakat = null, opts
     endBlanks: 5,        // blank frames after a word's last letter that end it (200 ms): the end of an ayah
     listener: 'base',    // 'base': lenient, a word said wrongly or left out is marked and the reader goes on;
                          // 'sheikh': the Qāf Sheikh listener, word by word in order (see the end of update)
-    hMiss: -4,           // harakat: the written vowel's best log-probability below this between its letter and the next…
-    hRival: -6,          // … and another vowel's above it, and…
-    hGap: 4,             // … that much above the written one: the vowel was said as another
-    hWin: 12,            // frames (0.48 s) after a letter's own frames in which its vowel is looked for…
-    hNext: 0,            // … and frames into the next letter's (the two models' timing differs a little)
-    hWeak: false,        // also judge words heard only weakly
-    hBack: 99,           // frames before the end of a letter's own frames where its vowel window starts
+    hThr: 4,             // harakat: the word's frames fit another vowel this much better (log) than the written one
+    hPad: 2,             // frames either side of the word's own frames that are aligned with it…
+    hEdge: 0,            // … and frames more either side that may be (part of) the word or not
+    hOther: -1,          // the cost (log, a frame) of a frame at the window's edges not being the word
+    hWeak: true,         // also judge words heard only weakly (not those missed or unclear: the end of a passage)
     ...opts,
   };
   const C = letters.length + 1, space = letters.indexOf(' ');
@@ -95,13 +96,15 @@ export function createTracker({ letters, blank, words = [], harakat = null, opts
   };
   words = words.slice();
   let ids = words.map(toIds), meta = ids.map(metaOf), opt = words.map((w) => w.startsWith('?'));
-  let hk = harakat ? harakat.slice() : null;   // each word's written vowels (see Harakat above), or null: not judged
-  const VI = { a: 0, i: 1, u: 2 }, VCH = ['َ', 'ِ', 'ُ'];
+  if (!hvocab) harakat = null;
+  let hk = harakat ? harakat.slice() : null;   // each word's written marks (see Harakat above), or null: not judged
+  const HTOK = hvocab ? [...hvocab.letters, ...hvocab.marks] : [], HIDX = new Map(HTOK.map((c, i) => [c, i]));
+  const HB = hvocab ? hvocab.blank : 0, HC = HB + 1, SHADDA = 'ّ', VCH = ['َ', 'ِ', 'ُ'];
   const need = (w) => Math.max(1, ids[w].length - meta[w].opt.size);
   const cover = (w, r) => Math.min(1, [...r.letters].filter((li) => !meta[w].opt.has(li)).length / need(w));
 
   const frames = [];       // rolling log-prob frames (Float32Array each)
-  const vframes = [];      // the vowel log-probabilities of the same frames (4 each), when the model gives them
+  const vframes = [];      // the harakat model's output for the same frames (HC each), when it is given
   let dropped = 0;         // frames already removed from the front (frames[i] is absolute frame dropped + i)
   let anchor = 0;          // absolute frame just before the last committed word ended: the look-back starts here
   let pos = 0;             // committed: words before pos are done
@@ -120,7 +123,7 @@ export function createTracker({ letters, blank, words = [], harakat = null, opts
     for (let t = 0; t < n; t++) {
       const k = at + t - dropped;
       if (k < 0) continue;
-      const row = lp.slice(t * C, (t + 1) * C), vr = marks ? marks.slice(t * 4, t * 4 + 4) : null;
+      const row = lp.slice(t * C, (t + 1) * C), vr = marks ? marks.slice(t * HC, (t + 1) * HC) : null;
       if (k < frames.length) { frames[k] = row; vframes[k] = vr; } else { while (frames.length < k) { frames.push(row); vframes.push(vr); } frames.push(row); vframes.push(vr); }
     }
     const keep = o.history * 3;
@@ -295,30 +298,54 @@ export function createTracker({ letters, blank, words = [], harakat = null, opts
       }
       return null;
     };
+    // CTC forward log-score of the harakat model's labels y over frames [a, b] (relative to base); the first e0 and
+    // last e1 frames may instead be something else (each at its best class's log-probability plus hOther)
+    const ctcScore = (a, b, y, e0 = 0, e1 = 0) => {
+      const S = 2 * y.length + 1, lab = (j) => (j & 1 ? y[j >> 1] : HB);
+      let p = new Float64Array(S).fill(-Infinity), q = new Float64Array(S);
+      const other = (fr) => { let m = -Infinity; for (let c = 0; c < HC; c++) if (fr[c] > m) m = fr[c]; return m + o.hOther; };
+      let g0 = e0 > 0 ? other(vframes[base + a]) : -Infinity, g1 = -Infinity;
+      const f0 = vframes[base + a]; p[0] = f0[HB]; p[1] = f0[y[0]];
+      for (let t = a + 1; t <= b; t++) {
+        const fr = vframes[base + t];
+        for (let j = 0; j < S; j++) {
+          let v = p[j]; if (j > 0) v = lse(v, p[j - 1]);
+          if (j > 1 && (j & 1) && y[j >> 1] !== y[(j >> 1) - 1]) v = lse(v, p[j - 2]);
+          if (j <= 1 && t - a <= e0) v = lse(v, g0);   // the word starts after the edge
+          q[j] = v + fr[lab(j)];
+        }
+        const ot = other(fr);
+        g1 = b - t < e1 ? lse(g1, lse(p[S - 1], p[S - 2])) + ot : -Infinity;   // the word ended before the edge
+        g0 = t - a < e0 ? g0 + ot : -Infinity;
+        [p, q] = [q, p];
+      }
+      return lse(lse(p[S - 1], p[S - 2]), g1);
+    };
     // the first short vowel said as another in a word whose letters were all heard (see Harakat at the top):
     // { at, heard, want, haraka: true } or null
     const harakaWrong = (w) => {
-      const want = hk?.[w], r = seen.get(w);
-      if (!want || !r?.n || SPOKEN[words[w]] || want.length !== ids[w].length) return null;
-      const n = ids[w].length;
+      const want = hk?.[w], r = seen.get(w), L = [...words[w].replace(/^\?/, '')];
+      if (!want || !r?.n || SPOKEN[words[w]] || want.length !== L.length || L.some((c) => !HIDX.has(c))) { o.hDebug?.({ w, why: 'word' }); return null; }
+      const a = Math.max(r.firstT - o.hPad - o.hEdge, -base), b = Math.min(r.lastT + o.hPad + o.hEdge, F - 1);
+      const e0 = Math.max(0, r.firstT - o.hPad - a), e1 = Math.max(0, b - (r.lastT + o.hPad));
+      for (let t = a; t <= b; t++) if (!vframes[base + t]) { o.hDebug?.({ w, why: 'frames', a, b, t }); return null; }
+      const n = L.length, marks = want.map((m) => [...m].filter((c) => HIDX.has(c)));
+      // the word's score with these marks: its last letter's vowel said or not (a reader may stop on it)
+      const score = (ms) => {
+        const y = []; ms.forEach((m, li) => { y.push(HIDX.get(L[li])); for (const c of m) y.push(HIDX.get(c)); });
+        const end = ms[n - 1].filter((c) => c === SHADDA);
+        if (end.length === ms[n - 1].length) return ctcScore(a, b, y, e0, e1);
+        const y2 = y.slice(0, y.length - ms[n - 1].length).concat(end.map((c) => HIDX.get(c)));
+        return lse(ctcScore(a, b, y, e0, e1), ctcScore(a, b, y2, e0, e1));
+      };
+      const sc0 = score(marks);
       for (let li = 0; li < n - 1; li++) {
-        const v = VI[want[li]];
-        if (v === undefined || meta[w].opt.has(li)) continue;
-        // between this letter's own frames and the next letter's: where the model puts its vowel
-        let nx = null; for (let k = li + 1; k < n && nx === null; k++) if (r.span.has(k)) nx = r.span.get(k)[0];
-        if (nx === null) nx = r.lastT;   // (the letters after it not on the path, a long vowel: up to the word's end)
-        // (the letter itself not on the path, folded into a neighbour: from the letter before it)
-        let sp = r.span.get(li);
-        if (!sp) { let pv = null; for (let k = li - 1; k >= 0 && pv === null; k--) if (r.span.has(k)) pv = r.span.get(k)[1]; sp = [pv ?? r.firstT, pv ?? r.firstT]; }
-        // (the path may wait in a letter through a pause before it: its vowel follows the letter's last frames)
-        const a = Math.max(sp[0], sp[1] - o.hBack, -base), b = Math.min(Math.max(nx + o.hNext, a), sp[1] + o.hWin, F - 1);
-        const best = [-Infinity, -Infinity, -Infinity];
-        let any = false;
-        for (let t = a; t <= b; t++) { const m = vframes[base + t]; if (!m) continue; any = true; for (let j = 0; j < 3; j++) if (m[j] > best[j]) best[j] = m[j]; }
-        o.hDebug?.({ w, li, want: v, best: best.slice(), win: [a, b], any });
-        if (!any || best[v] >= o.hMiss) continue;
-        let h = -1; for (let j = 0; j < 3; j++) if (j !== v && best[j] > o.hRival && best[j] - best[v] >= o.hGap && (h < 0 || best[j] > best[h])) h = j;
-        if (h >= 0) { const L = [...words[w].replace(/^\?/, '')][li] ?? ''; return { at: li, heard: L + VCH[h], want: L + VCH[v], haraka: true }; }
+        const v = VCH.findIndex((c) => marks[li].includes(c));
+        if (v < 0) continue;
+        let h = -1, hs = -Infinity;
+        for (let j = 0; j < 3; j++) if (j !== v) { const ms = marks.map((m, k) => (k === li ? m.map((c) => (c === VCH[v] ? VCH[j] : c)) : m)), s2 = score(ms); if (s2 > hs) { hs = s2; h = j; } }
+        o.hDebug?.({ w, li, want: v, margin: hs - sc0, win: [a, b] });
+        if (hs - sc0 > o.hThr) return { at: li, heard: L[li] + VCH[h], want: L[li] + VCH[v], haraka: true };
       }
       return null;
     };

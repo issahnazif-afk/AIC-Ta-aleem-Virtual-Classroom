@@ -30,7 +30,7 @@ jobs:
         run: |
           mkdir -p public/models
           gh release download qaaf-asr-model -R issahnazif-afk/Qa-af-Wal-Quran-ul-Majeed -D public/models \
-            -p 'qaaf-asr.onnx' -p 'features.json' -p 'vocab.json' --clobber \
+            -p 'qaaf-asr.onnx' -p 'features.json' -p 'vocab.json' -p 'qaaf-harakat.onnx' -p 'vocab-harakat.json' --clobber \
             || echo "No speech model published yet; the browser's speech recognition will be used"
       # The Sheikh's tajweed ear (src/lib/tajweed-ear/): HisnLabs tajweed-v2, Apache-2.0, the int8 ONNX (23 MB),
       # pinned to the revision that was tested and checked by its SHA-256. Without it tajweed checking says it is
