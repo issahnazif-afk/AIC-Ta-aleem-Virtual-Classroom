@@ -155,10 +155,13 @@ CREATE TABLE IF NOT EXISTS settings (
   updated TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- private values for the Worker only (the token secret the Apps Script hands over); never sent to any page
-CREATE TABLE IF NOT EXISTS vault (
-  k TEXT PRIMARY KEY,
-  v TEXT NOT NULL
+-- (a vault table was made in phase 0 for a secret handover that is no longer used; nothing reads it)
+
+-- sign-ins the Apps Script's token-check confirmed: h = SHA-256 of the token, kept until min(expiry, 6 hours)
+CREATE TABLE IF NOT EXISTS token_cache (
+  h TEXT PRIMARY KEY,
+  payload TEXT NOT NULL,
+  until INTEGER NOT NULL
 );
 
 -- Phase 1: the short names the halqa shows. Learners: what the roster and certificates show (first name and last

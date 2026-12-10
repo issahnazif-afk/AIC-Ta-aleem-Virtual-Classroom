@@ -9,8 +9,8 @@
 //   examiner  open, mark and grade exams, issue certificates, and read the student's card, in their scope
 //   student   (child or adult token) today's three parts, a part's result, their own map, exam questions once released
 // A staff member's scope: the halqa ids in their Staff-tab row (in the token), or the halqa they lead (halqa.ustadh_id).
-// The rubric and the daily pass rule are settings rows, read here and never sent to a student. The vault table is
-// never read by any route here.
+// The rubric and the daily pass rule are settings rows, read here and never sent to a student. The token cache is
+// only read by hifz-auth.js.
 import { examScore, EXAM_TAPS } from '../src/lib/session.mjs';
 import * as P from '../src/lib/hifz/plan.mjs';
 import { readMap, writeMap, memorisedOf, juzStrip, juzSummary } from '../src/lib/hifz/map.mjs';

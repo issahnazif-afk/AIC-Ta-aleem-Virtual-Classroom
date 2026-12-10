@@ -22,7 +22,6 @@ const RULE = { maxHifzErrorsPer5Lines: 2, fathAllowed: false };
 
 const HIFZ = fakeD1([new URL('../cloudflare/hifz-schema.sql', import.meta.url)]);
 HIFZ.exec(`INSERT INTO settings (key, json) VALUES ('exam.rubric', '${JSON.stringify(RUBRIC)}'), ('sabaq.pass', '${JSON.stringify(RULE)}'), ('exam.retakeDays', '7')`);
-HIFZ.exec("INSERT INTO vault (k, v) VALUES ('token_secret', 'not-the-env-secret')");
 const DB = fakeD1([new URL('../cloudflare/schema.sql', import.meta.url)]);
 const env = { TOKEN_SECRET: SECRET, HIFZ, DB, DEBUG: process.env.DEBUG };
 const day = new Date().toISOString().slice(0, 10);
@@ -312,15 +311,15 @@ await ok('acceptance 9: no audio leaves the device: the lesson payload is number
   }
 });
 
-await ok('the vault and the rubric never reach a student, and /verify needs no sign-in but nothing else is public', async () => {
+await ok('the token cache and the rubric never reach a student, and /verify needs no sign-in but nothing else is public', async () => {
   for (const p of ['/me/today', '/me/map', '/me/exam']) {
     const r = await get(`${p}?day=${day}`, T.yahya);
-    assert.equal(JSON.stringify(r).includes('not-the-env-secret'), false);
+    assert.equal(/token_cache|payload/.test(JSON.stringify(r)), false);
     assert.equal(/deduct|maxHifzErrors|retakeDays/.test(JSON.stringify(r)), false);
   }
   assert.equal((await get('/me/today')).status, 401);
   assert.equal((await get('/halqas')).status, 401);
-  assert.equal(fs.readFileSync(new URL('../cloudflare/hifz-api.js', import.meta.url), 'utf8').includes('FROM vault'), false);
+  assert.equal(fs.readFileSync(new URL('../cloudflare/hifz-api.js', import.meta.url), 'utf8').includes('token_cache'), false);
 });
 
 await ok('the owner as head creates a halqa, names themselves its Ustadh, and teaches it', async () => {

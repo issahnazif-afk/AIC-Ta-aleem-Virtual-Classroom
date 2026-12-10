@@ -5,9 +5,9 @@
 // /api/*: the Plans page's requests (waitlist for Plus, Family and Masjid plans, free access, sponsors), kept in
 //   D1 (taaleem-plans, cloudflare/schema.sql). Staff read them with the STAFF_KEY secret.
 // /api/hifz/*: the Hifz Halqa, kept in D1 (binding HIFZ, taaleem-hifz, cloudflare/hifz-schema.sql). Callers sign in
-//   with their Apps Script token (child, adult: or staff:), checked here with the TOKEN_SECRET secret (hifz-auth.js);
+//   with their Apps Script token (child, adult: or staff:), checked by hifz-auth.js (TOKEN_SECRET, or the Apps Script);
 //   the routes are in hifz-api.js. GET /api/hifz/verify/<code> (checking a certificate) needs no sign-in.
-import { verifyToken, tokenOf } from './hifz-auth.js';
+import { checkToken, tokenOf } from './hifz-auth.js';
 import { hifzPublic, hifzRoutes } from './hifz-api.js';
 
 const ORIGINS = ['https://taaleem.ca', 'https://www.taaleem.ca', 'https://taaleem.issahnazif.workers.dev', 'http://localhost:4321', 'http://localhost:4417'];
@@ -53,28 +53,13 @@ async function api(request, env, url) {
 }
 
 // ── Hifz Halqa ──
-// The signing secret: the TOKEN_SECRET Worker secret, or the copy the Apps Script handed over (POST /api/hifz/link)
-let linked = null;
-async function tokenSecret(env) {
-  if (env.TOKEN_SECRET) return env.TOKEN_SECRET;
-  if (!linked && env.HIFZ) { const r = await env.HIFZ.prepare("SELECT v FROM vault WHERE k = 'token_secret'").first(); linked = r?.v || null; }
-  return linked;
-}
-const sameText = (a, b) => { a = String(a); b = String(b); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-
+// Callers sign in with their Apps Script token, checked with the TOKEN_SECRET secret when the Worker has one, or else
+// by the Apps Script's token-check (CLASS_LOG_URL), cached (hifz-auth.js checkToken)
 async function hifz(request, env, url) {
-  if (url.pathname === '/api/hifz/link' && request.method === 'POST') {
-    // one time only, and only with the link code (LINK_NONCE secret) that was also handed to the Apps Script call
-    let b; try { b = await request.json(); } catch { return json(request, { error: 'Bad request.' }, 400); }
-    if (!env.LINK_NONCE || !sameText(b.nonce ?? '', env.LINK_NONCE) || typeof b.secret !== 'string' || b.secret.length < 32 || b.secret.length > 200) return json(request, { error: 'Not allowed.' }, 403);
-    const r = await env.HIFZ.prepare("INSERT OR IGNORE INTO vault (k, v) VALUES ('token_secret', ?)").bind(b.secret).run();
-    return r.meta.changes ? json(request, { ok: true }) : json(request, { error: 'Already linked.' }, 409);
-  }
   const pub = env.HIFZ ? await hifzPublic(request, env, url) : null;
   if (pub) return json(request, pub[1], pub[0]);
-  const secret = await tokenSecret(env);
-  if (!secret) return json(request, { error: 'The Hifz Halqa is not open yet.' }, 503);
-  const who = await verifyToken(tokenOf(request), secret);
+  if (!env.TOKEN_SECRET && !env.CLASS_LOG_URL) return json(request, { error: 'The Hifz Halqa is not open yet.' }, 503);
+  const who = await checkToken(tokenOf(request), env);
   if (!who) return json(request, { error: 'Please sign in again.' }, 401);
   if (url.pathname === '/api/hifz/whoami' && request.method === 'GET') {
     return json(request, { ok: true, kind: who.kind, user: who.user, learner: who.learner, role: who.role ?? null, gender: who.gender ?? null, scope: who.scope ?? null, exp: who.exp });

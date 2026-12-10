@@ -1,6 +1,7 @@
 // Ta'aleem on Cloudflare Workers (static assets + a small Worker for /models/* and /api/*).
 // Build with `npm run build`, then `node scripts/split-large.mjs dist` and `npx wrangler deploy`
-// (the deploy workflow does all three). Secrets: STAFF_KEY and TOKEN_SECRET (npx wrangler secret put <name>).
+// (the deploy workflow does all three). Secrets: STAFF_KEY (npx wrangler secret put STAFF_KEY); TOKEN_SECRET is optional (without it, sign-ins are checked
+// with the Apps Script's token-check at CLASS_LOG_URL).
 {
   "name": "taaleem",
   "main": "cloudflare/worker.js",
@@ -16,5 +17,7 @@
     // Hifz Halqa (cloudflare/hifz-schema.sql). Create it, then put its id here: npx wrangler d1 create taaleem-hifz
     { "binding": "HIFZ", "database_name": "taaleem-hifz", "database_id": "4cc2c28d-4397-44c2-a4bf-87d1f47eae21" }
   ],
+  // the Apps Script web app (the same address the pages use): the Hifz Halqa checks sign-ins with its token-check
+  "vars": { "CLASS_LOG_URL": "https://script.google.com/macros/s/AKfycbzkkgP9H92QjwdkHnoUeVb49nD-CPC_dlVZJsVcSEYFYhsivmB0uYfiAkcLu8EkFiZM/exec" },
   "observability": { "enabled": true }
 }

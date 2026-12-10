@@ -1,10 +1,11 @@
 // Checks the Hifz Halqa groundwork offline: the Worker's token check (cloudflare/hifz-auth.js) against tokens made
-// exactly as apps-script/Code.gs makes them, the /api/hifz/whoami route, and the grading helpers in session.mjs.
+// exactly as apps-script/Code.gs makes them (with the secret, and through Code.gs token-check), the /api/hifz/whoami route, and the grading helpers in session.mjs.
 // Run: node scripts/check-hifz-auth.mjs   (a made-up secret is used; never the real TOKEN_SECRET)
 import { createHmac, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { verifyToken } from '../cloudflare/hifz-auth.js';
+import { verifyToken, checkToken, claimsOf, _forgetTokens } from '../cloudflare/hifz-auth.js';
+import { fakeD1 } from './lib/fake-d1.mjs';
 import worker from '../cloudflare/worker.js';
 import { gradeOf, examScore, CATEGORIES, EXAM_TAPS, LEVELS } from '../src/lib/session.mjs';
 
@@ -68,7 +69,7 @@ const gs = (() => {
     getUuid: randomUUID,
   };
   const PropertiesService = { getScriptProperties: () => ({ getProperty: () => SECRET, setProperty() {} }) };
-  return new Function('Utilities', 'PropertiesService', `${src}\nreturn { makeToken, staffToken, staffClaims, readToken, readTeacher, readStaff, ADULT_PREFIX };`)(Utilities, PropertiesService);
+  return new Function('Utilities', 'PropertiesService', `${src}\nreturn { makeToken, staffToken, staffClaims, readToken, readTeacher, readStaff, tokenCheck, ADULT_PREFIX };`)(Utilities, PropertiesService);
 })();
 await ok('tokens made by Code.gs verify in the Worker, and Code.gs keeps staff tokens out of other doors', async () => {
   assert.equal((await verifyToken(gs.makeToken('Amina.K'), SECRET))?.learner, 'c:amina.k');
@@ -94,12 +95,75 @@ await ok('/api/hifz/whoami answers for child, adult and staff', async () => {
     assert.equal(r.headers.get('access-control-allow-origin'), 'https://taaleem.ca');
   }
 });
-await ok('/api/hifz/whoami refuses tampered, expired, missing; 503 without the secret', async () => {
+await ok('/api/hifz/whoami refuses tampered, expired, missing; 503 with neither the secret nor the Apps Script address', async () => {
   assert.equal((await call('/api/hifz/whoami', token(`amina.k|${earlier}`))).status, 401);
   assert.equal((await call('/api/hifz/whoami', token(`amina.k|${later}`, 'x'))).status, 401);
   assert.equal((await call('/api/hifz/whoami', '')).status, 401);
   assert.equal((await call('/api/hifz/whoami', token(`amina.k|${later}`), {})).status, 503);
 });
+
+// without TOKEN_SECRET: the Worker asks the Apps Script's token-check (the real Code.gs tokenCheck behind a mocked fetch)
+const ASK = 'https://script.google.com/macros/s/test/exec';
+let asked = 0, down = false;
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  if (String(url) !== ASK) return realFetch(url, init);
+  asked++;
+  if (down) throw new Error('timeout');
+  const b = JSON.parse(init.body);
+  assert.equal(b.action, 'token-check'); assert.equal(init.method, 'POST'); assert.ok(init.signal, 'the call has a timeout');
+  return new Response(JSON.stringify(gs.tokenCheck(b)), { headers: { 'content-type': 'application/json' } });
+};
+const HIFZ = fakeD1([new URL('../cloudflare/hifz-schema.sql', import.meta.url)]);
+const remote = { CLASS_LOG_URL: ASK, HIFZ };
+await ok('claimsOf reads the three payload shapes and refuses expired, bad usernames and unknown roles', async () => {
+  assert.equal(claimsOf(`amina.k|${later}`).learner, 'c:amina.k');
+  assert.equal(claimsOf(`adult:yusuf_1|${later}`).learner, 'a:yusuf_1');
+  assert.equal(claimsOf(`staff:h|head|f|*|${later}`).role, 'head');
+  for (const bad of [`amina.k|${earlier}`, `Amina K|${later}`, `staff:h|owner|f|*|${later}`, `staff:h|head|f|*`, `teacher|L1|${later}`, `amina.k|soon`]) assert.equal(claimsOf(bad), null, bad);
+});
+await ok('no secret: a good token is checked once by token-check, then kept (memory and D1)', async () => {
+  _forgetTokens(); asked = 0;
+  const t = gs.makeToken('amina.k');
+  assert.equal((await checkToken(t, remote))?.learner, 'c:amina.k'); assert.equal(asked, 1);
+  assert.equal((await checkToken(t, remote))?.learner, 'c:amina.k'); assert.equal(asked, 1);     // memory
+  _forgetTokens();
+  assert.equal((await checkToken(t, remote))?.learner, 'c:amina.k'); assert.equal(asked, 1);     // D1 (a new isolate)
+  const row = await HIFZ.prepare('SELECT payload, until FROM token_cache').first();
+  assert.ok(row.payload.startsWith('amina.k|')); assert.ok(row.until <= Date.now() + 6 * 3600e3 + 1000);
+  assert.equal((await checkToken(t, { ...remote, HIFZ: undefined }))?.learner, 'c:amina.k');
+  const r = await call('/api/hifz/whoami', gs.staffToken('ustadh.ali', gs.staffClaims(['ustadh.ali', 'Ali', 'ustadh', 'm', 'hq1', 'yes'])), remote);
+  assert.equal(r.status, 200); assert.equal((await r.json()).role, 'ustadh');
+});
+await ok('no secret: forged tokens are refused, and the refusal is kept 60 s', async () => {
+  _forgetTokens(); asked = 0;
+  const st = gs.makeToken('amina.k').split('.');
+  const forged = `${b64(Buffer.from(`staff:amina.k|head|m|*|${later}`, 'utf8'))}.${st[1]}`;
+  assert.equal(await checkToken(forged, remote), null); assert.equal(asked, 1);
+  assert.equal(await checkToken(forged, remote), null); assert.equal(asked, 1);                    // not asked again within 60 s
+  assert.equal(await checkToken(forged, remote, Date.now() + 61e3), null); assert.equal(asked, 2);  // asked again after
+  assert.equal(await checkToken(token(`amina.k|${later}`, 'another-secret'), remote), null);
+  assert.equal((await call('/api/hifz/whoami', forged, remote)).status, 401);
+  assert.equal(await HIFZ.prepare("SELECT COUNT(*) AS n FROM token_cache WHERE payload LIKE 'staff:amina.k%'").first().then((x) => x.n), 0);
+});
+await ok('no secret: an expired payload is refused even with a good signature, and a kept token stops at its expiry', async () => {
+  _forgetTokens(); asked = 0;
+  const old = token(`amina.k|${earlier}`);
+  assert.equal(gs.tokenCheck({ token: old }).ok, true);         // token-check itself does not look at expiry
+  assert.equal(await checkToken(old, remote), null);
+  assert.equal((await call('/api/hifz/whoami', old, remote)).status, 401);
+  const soon = Date.now() + 5000, t = token(`adult:yusuf_1|${soon}`);
+  assert.equal((await checkToken(t, remote))?.learner, 'a:yusuf_1');
+  assert.equal(await checkToken(t, remote, soon + 1), null);    // past its expiry: refused, from the cache too
+});
+await ok('no secret: when the Apps Script does not answer, the call is refused (not kept)', async () => {
+  _forgetTokens(); asked = 0; down = true;
+  const t = gs.makeToken('bilal');
+  assert.equal(await checkToken(t, { CLASS_LOG_URL: ASK }), null);
+  down = false;
+  assert.equal((await checkToken(t, { CLASS_LOG_URL: ASK }))?.learner, 'c:bilal'); assert.equal(asked, 2);
+});
+globalThis.fetch = realFetch;
 
 await ok('gradeOf: one function for the classroom tally and the adults\' test', async () => {
   assert.equal(gradeOf({ words: 0, first: 0, prompt: 0, hint: 0 }), 'No recitation');
