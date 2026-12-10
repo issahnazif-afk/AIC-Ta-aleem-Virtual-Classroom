@@ -1647,11 +1647,11 @@ const levels = [
       const kids = !store.get(classicKey(), false);
       if (kids) showKids(); else show('s-home');
       loadLeaders(fresh);   // the headlines start at once, before progress and questions load
+      loadHifz(!!fresh);    // every time the home is shown (at most once a minute, unless signing in)
       if (fresh) {
-        loadHifz();
         progress = await getProgress({ token: me.token, username: me.username });
         await loadBank(me.token);
-      } else paintHifz();
+      }
       renderDashboard();
     }
     // ── the leaderboards (Levels 1 to 4): headlines on the home screens, and the leaderboards screen ──
@@ -1717,33 +1717,65 @@ const levels = [
     $('hq-home').addEventListener('click', () => { learnView?.stop(); goHome(); });
     // ── Hifz Halqa: Today's hifz (src/lib/hifz/). Only a child in a halqa sees it; the three parts open the room above,
     // locked on the range the Worker gives, and each recitation from memory goes back to the Ustadh's 'ard queue ──
-    let hifzToday = null, hifzFrom = 'home';
-    async function loadHifz() {
-      if (!me.token || isDemo()) { hifzToday = null; paintHifz(); return; }
+    // Refreshed every time a home is shown and when the tab comes back into view, at most once every 60 seconds
+    // (force: signing in, or straight after a recitation was sent).
+    let hifzToday = null, hifzFrom = 'home', hifzAt = 0, hifzWho = '';
+    const hifzSig = () => (hifzToday ? `m:${hifzToday.parts?.filter((p) => !p.done).length ?? 0}` : '');
+    async function loadHifz(force = false) {
+      if (!me.token || isDemo()) { hifzToday = null; hifzWho = ''; paintHifz(); return; }
+      if (hifzWho !== me.username) { force = true; hifzToday = null; }
+      if (!force && Date.now() - hifzAt < 60000) { paintHifz(); return; }
+      hifzAt = Date.now(); hifzWho = me.username;
       const { hifzCall, localDay } = await import('../lib/hifz/api.mjs');
       const r = await hifzCall(`/me/today?day=${localDay()}`, { token: me.token });
-      const was = !!hifzToday;
-      hifzToday = r.ok && r.member ? r : null;
+      if (me.username !== hifzWho) return;   // signed out or another child meanwhile
+      const was = hifzSig();
+      if (r.ok) hifzToday = r.member ? r : null;
+      else if (!r.offline) hifzToday = null;   // offline: keep what was shown
+      // the home's tiles and next step depend on it: draw the home again when it changed (and no place is open)
+      if (was !== hifzSig() && !$('s-kids').hidden && kidsHome?.atTop?.() !== false) showKids();
       paintHifz();
-      if (!was && hifzToday && !$('s-kids').hidden) showKids();   // the picture home's next step
     }
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me.token && (!$('s-kids').hidden || !$('s-home').hidden || !$('s-hifz').hidden)) loadHifz(); });
     async function paintHifz() {
       const root = $('hz-today-root');
-      if (!hifzToday) { root.replaceChildren(); return; }
-      const { renderTodayCard, renderBig } = await import('../lib/hifz/kids.mjs');
-      const opts = { surahs: SURAH_META, first: me.name.split(' ')[0], onOpen: (p, step) => openHifzPart(p, step) };
+      const { renderTodayCard, renderBig, renderJoin } = await import('../lib/hifz/kids.mjs');
+      const slot = kidsHome?.hifzRoot;
+      if (!hifzToday) {
+        root.replaceChildren(); slot?.replaceChildren();
+        // not in a halqa: My Hifz shows the hifz activities there are, and how to join a halqa
+        const mine = forLevel(me.level).filter((a) => ['hifz', 'learn', 'myquran'].includes(a.id));
+        renderJoin($('hz-big-root'), { first: (me.name || '').split(' ')[0], items: mine.map((a) => ({ title: a.title, text: a.text, icon: ICONS[a.icon], open: () => openActivity(a) })) });
+        return;
+      }
+      const opts = { surahs: SURAH_META, first: me.name.split(' ')[0], onOpen: (p, step) => openHifzPart(p, step), onExam: (ex) => openHifzExam(ex) };
       renderTodayCard(root, hifzToday, opts);
+      if (slot && me.level >= 3) renderTodayCard(slot, hifzToday, opts);   // Levels 3 and 4: at the top of the home
       renderBig($('hz-big-root'), hifzToday, opts);
       $('sec-hifz').hidden = false;
     }
-    function openHifz() { show('s-hifz'); paintHifz(); }
+    function openHifz() { show('s-hifz'); paintHifz(); loadHifz(); }
+    // the juz exam with the Sheikh: start it (the Worker draws the questions), then each question in the room
+    async function openHifzExam(ex) {
+      const { hifzCall } = await import('../lib/hifz/api.mjs');
+      let e = ex;
+      if (ex.state === 'ready') {
+        const r = await hifzCall('/me/exam/start', { token: me.token, method: 'POST', body: { juz: ex.juz } });
+        if (!r.ok) { alert(r.message); return; }
+        e = r.exam;
+      }
+      if (e?.state !== 'open' || !e.q) return;
+      hifzFrom = $('s-hifz').hidden ? 'home' : 'kids';
+      const young = !!hifzToday?.young || me.level <= 2;
+      openLearn({ listen: 'correct', byHeart: true, check: young ? 'advanced' : 'ijazah', counts: true, part: 'exam', exam: { id: e.id, q: e.q.q, of: e.of, juz: e.juz }, range: { s1: e.q.s1, a1: e.q.a1, s2: e.q.s2, a2: e.q.a2 } });
+    }
     async function openHifzPart(p, step) {
       const { launchOf } = await import('../lib/hifz/today.mjs');
       const l = launchOf(p.part, step, { young: !!hifzToday?.young || me.level <= 2 });
       hifzFrom = $('s-hifz').hidden ? 'home' : 'kids';
       openLearn({ ...l, part: p.part, step, range: { s1: p.s1, a1: p.a1, s2: p.s2, a2: p.a2 } });
     }
-    function hifzBack() { loadHifz(); if (hifzFrom === 'kids') show('s-hifz'); else goHome(); }
+    function hifzBack() { if (hifzFrom === 'kids') { show('s-hifz'); loadHifz(true); } else { hifzAt = 0; goHome(); } }
     async function hifzResult(launch, res, sessionId, logged) {
       const { hifzCall, localDay } = await import('../lib/hifz/api.mjs');
       if (!launch.counts) {   // learnt with Teach me: now recite it from memory
@@ -1752,11 +1784,19 @@ const levels = [
         return 'Well done. Now recite it from memory: press Done, then Recite.';
       }
       const { lessonPayload } = await import('../lib/hifz/today.mjs');
-      const r = await hifzCall('/me/lesson', { token: me.token, method: 'POST', body: lessonPayload({ part: launch.part, range: launch.range, res, sessionRef: logged?.ok ? sessionId : '', day: hifzToday?.day ?? localDay() }) });
-      loadHifz();
+      const body = lessonPayload({ part: launch.part === 'exam' ? 'sabaq' : launch.part, range: launch.range, res, sessionRef: logged?.ok ? sessionId : '', day: hifzToday?.day ?? localDay() });
+      if (launch.exam) {   // a juz exam question: only the tally numbers and the ayahs recited go to the Worker
+        const x = await hifzCall('/me/exam/answer', { token: me.token, method: 'POST', body: { id: launch.exam.id, q: launch.exam.q, tally: body.tally, ayahs: Number(res.ayahCount) || 0 } });
+        loadHifz(true);
+        if (!x.ok) return x.message || 'Could not be sent to the Sheikh.';
+        if (!x.done) return `Question ${launch.exam.q} done. Press Done, then recite question ${x.next.q}.`;
+        return x.passed ? 'Passed with the Sheikh. Your certificate comes when your Ustadh signs it.' : 'Not yet. Revise the pages on your list, and take the exam again soon.';
+      }
+      const r = await hifzCall('/me/lesson', { token: me.token, method: 'POST', body });
+      loadHifz(true);
       if (!r.ok) return r.message || 'Could not be sent to your Ustadh.';
       const who = hifzToday?.halqa?.ustadh ?? 'your Ustadh';
-      if (r.verdict === 'pass') return launch.part === 'sabaq' ? `Ready. ${who} will hear it at the 'ard.` : 'Ready. Well revised.';
+      if (r.verdict === 'pass') return launch.part === 'sabaq' ? (r.heardBy === 'sheikh' ? 'The Sheikh heard it. Well done.' : `Ready. ${who} will hear it at the 'ard.`) : 'Ready. Well revised.';
       return r.mark?.word === 'Nearly' ? 'Nearly there. Read it again to make it strong.' : 'Not yet. Listen and read it again, then try once more.';
     }
     $('hz-back').addEventListener('click', () => goHome());
@@ -1818,6 +1858,7 @@ const levels = [
         const quran = [
           ...['learn', 'recite'].map(act).filter(Boolean).map((a) => YC(a, undefined, a.id === 'recite' ? { title: 'Read to the Sheikh', say: 'Read to the Sheikh' } : { say: 'Learn the Quran with the Sheikh', art: 'quran' })),
           Y('myquran', 'My Qur’an', 'قُرْآنِي', 'mushaf', '#E8F4EC', () => openMyQuran(), { say: 'My Quran' }),
+          Y('myhifz-q', 'My Hifz', 'حِفْظِي', 'hifz', '#E8F4EC', () => openHifz(), { say: 'My Hifz', art: null }),
           ...['follow', 'hifz', 'guardians'].map(act).filter(Boolean).map((a) => YC(a)),
         ];
         // Games: every game in one place, sorted into shelves (Noor Trail and Twin Doors first in theirs)
@@ -1831,6 +1872,8 @@ const levels = [
         places = [
           Y('letters', 'My letters', 'حُرُوفِي', 'lantern', '#FBE3A6', go('alifba')),
           Y('quran', 'Qur’an', 'ٱلْقُرْآن', 'mushaf', '#FFFBEF', null, { say: "Qur'an", text: 'Learn and read with the Sheikh.', children: quran }),
+          // My Hifz on the main home for every child: today's hifz in a halqa, or the hifz activities and how to join one
+          Y('myhifz', 'My Hifz', 'حِفْظِي', 'hifz', '#E8F4EC', () => openHifz(), { say: 'My Hifz', art: null }),
           Y('duas', "My du'as", 'أَدْعِيَتِي', 'dua', '#DDF2E6', () => openDeen('duas')),
           Y('stories', 'Stories', 'قِصَص', 'stories', '#FCE1E8', go('stories')),
           Y('storybooks', 'Story Books', 'كُتُبُ ٱلْقِصَص', 'stories', '#FBEBD3', go('storybooks'), { art: null, say: 'Story Books' }),
@@ -1850,11 +1893,14 @@ const levels = [
         const W = Object.fromEntries(WORLDS.map((w) => [w.id, w]));
         const subject = (wid, title, ic, tone, text) => {
           const list = mine.filter((a) => (a.worlds ?? []).includes(wid));
-          return list.length ? P('w-' + wid, title, W[wid]?.ar, ic, tone, null, { text: text ?? W[wid]?.text, children: list.map((a) => C(a, tone)) }) : null;
+          const kids = list.map((a) => C(a, tone));
+          if (wid === 'quran') kids.unshift(P('my-hifz-q', 'My Hifz', 'حِفْظِي', 'hifz', tone, () => openHifz(), { text: hifzToday ? "Today's hifz in your halqa, your map and your exams." : 'Your hifz: the Hifz test, Learn with the Sheikh and My Qur’an.' }));
+          return list.length ? P('w-' + wid, title, W[wid]?.ar, ic, tone, null, { text: text ?? W[wid]?.text, children: kids }) : null;
         };
         const adventures = ['lanterns', 'trail', 'guardians', 'seerah', 'maze-hijrah', 'maze-tarawih', 'maze-board'].map(act).filter(Boolean);
         places = [
           subject('quran', 'Qur’an', 'quran', 'sage', 'Recite to the Sheikh, memorise, revise and build the ayat.'),
+          P('my-hifz', 'My Hifz', 'حِفْظِي', 'hifz', 'sage', () => openHifz(), { text: hifzToday ? "Today's hifz, your map and your exams." : 'The Hifz test, Learn with the Sheikh and My Qur’an.' }),
           subject('arabic', 'Arabic', 'arabic', 'sand'),
           subject('tawheed', 'Knowing Allah', 'tawheed', 'gold'),
           subject('seerah', 'Seerah', 'seerah', 'clay'),
@@ -1870,7 +1916,7 @@ const levels = [
         // each subject's picture card (public/img/home/l34/night/, cut from the night mockup; the last three are the
         // earlier paintings set on a landscape card)
         const ART34 = { 'w-quran': 'quran', 'w-arabic': 'arabic', 'w-tawheed': 'tawheed', 'w-seerah': 'seerah', 'w-hadith': 'hadith', 'w-akhlaq': 'akhlaq',
-          'w-dua': 'dua', adventures: 'adventures', games: 'games', leaders: 'awards', garden: 'garden' };
+          'w-dua': 'dua', 'my-hifz': 'step-arch', adventures: 'adventures', games: 'games', leaders: 'awards', garden: 'garden' };
         for (const p of places) if (ART34[p.id]) p.art = siteUrl(`img/home/l34/night/${ART34[p.id]}.webp`);
       }
       const last = act(store.get('lastAct', ''));
@@ -1879,7 +1925,8 @@ const levels = [
       const nextIcon = last && me.level <= 2 && PIC_OF[last.id] ? `<img src="${siteUrl(`img/home/${PIC_OF[last.id]}.webp`)}" alt="" width="360" height="300" decoding="async">` : last ? homeIcon(ICON_OF[last.id] ?? 'stories', 'sage') : '';
       // a child in a Hifz Halqa: today's hifz is the one next step while parts are left
       const hifzLeft = hifzToday?.parts?.filter((p) => !p.done).length ?? 0;
-      const next = hifzLeft ? { title: "Today's hifz", ar: 'حِفْظُ ٱلْيَوْم', text: hifzLeft === 1 ? 'One step left today.' : `${hifzLeft} steps today.`, icon: me.level <= 2 ? `<img src="${siteUrl('img/home/quran.webp')}" alt="" width="360" height="300" decoding="async">` : homeIcon('hifz', 'sage'), open: () => openHifz() }
+      // (Levels 3 and 4 have the Today's hifz card itself at the top of the home, so their next step stays the last activity)
+      const next = hifzLeft && me.level <= 2 ? { title: "Today's hifz", ar: 'حِفْظُ ٱلْيَوْم', kicker: 'Next step', text: hifzLeft === 1 ? 'One step left today.' : `${hifzLeft} steps today.`, icon: `<img src="${siteUrl('img/home/quran.webp')}" alt="" width="360" height="300" decoding="async">`, open: () => openHifz() }
         : last ? { title: last.title, ar: last.ar, text: last.text, icon: nextIcon, open: () => openActivity(last) } : null;
       const h = hijri();
       // Levels 3 and 4: today's missions and the student card beside the subjects (the same data as the list view)
@@ -1898,6 +1945,7 @@ const levels = [
         onClassic: () => { store.set(classicKey(), true); show('s-home'); },
       });
       show('s-kids');
+      if (hifzToday) paintHifz();
     }
     // ── My Deen: du'as, the Sunnah of the day, Our Prophet ﷺ, special days ──
     let deenMod = null, deenView = null;

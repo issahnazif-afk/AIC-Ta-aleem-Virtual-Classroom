@@ -256,3 +256,74 @@
   .hz-cert { max-width: none; width: 297mm; height: 210mm; aspect-ratio: auto; }
 }
 @media (max-width: 800px) { .hz-cert-page { padding: 12px; } .hz-cert { aspect-ratio: auto; } .hz-cert-in { padding: 28px 20px 20px; } .hz-cert .foot { flex-direction: column; align-items: center; } .hz-cert .check, .hz-cert .sig { text-align: center; } }
+/* ── phase 1b: the juz exam with the Sheikh, the home's hifz slot, the Halqa tab's Step in ── */
+.hz-exam-card { display: grid; gap: 8px; margin-top: 12px; padding: 16px; border: 1.5px solid var(--hz-line2); border-radius: 10px; background: #fff; }
+.hz-exam-card .k { font-size: 13px; font-weight: 600; color: var(--hz-muted); }
+.hz-exam-card .r { font-size: 16px; font-weight: 600; color: var(--hz-green); line-height: 1.35; }
+.hz-exam-card .hz-btn { justify-self: start; }
+.hz-exam-card.done { background: #E6F2EA; border-color: #E6F2EA; }
+.hz-exam-card.done .r { color: var(--hz-pass); }
+.hz-exam-card.big { border-radius: 14px; padding: 18px 20px; }
+.hz-exam-card.big .r { font-size: 19px; }
+.hz-bigpart .s { display: block; font-size: 15px; font-weight: 400; line-height: 1.4; color: var(--hz-muted); margin-top: 4px; }
+.kh-hifz { margin: 0 0 18px; }
+.kh-hifz[hidden], .kh-hifz:empty { display: none; }
+.kh-hifz .hz-today { margin: 0; box-shadow: none; }
+.hz .hz-switch { display: inline-flex; border: 1.5px solid var(--hz-green); border-radius: 8px; overflow: hidden; }
+.hz .hz-switch button { appearance: none; font: 600 14px/1.2 inherit; font-family: inherit; min-height: 36px; padding: 6px 14px; border: 0; background: #fff; color: var(--hz-green); cursor: pointer; }
+.hz .hz-switch button[aria-pressed="true"] { background: var(--hz-green); color: #fff; }
+.hz .hz-listen { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--hz-muted); }
+.hz .hz-stepin h3 { font-size: 15px; margin: 14px 0 6px; }
+.hz .hz-stepin h3:first-of-type { margin-top: 4px; }
+.hz .hz-toggle { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--hz-green); margin: 10px 0; }
+.hz .hz-toggle input { width: 20px; height: 20px; accent-color: var(--hz-green); }
+/* ── the adults' Hifz Halqa (/quran/hifz/) ── */
+.hz-ad { max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; background: #fff; }
+.hz-ad-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.hz-ad-head h1 { font-size: 32px; font-weight: 700; }
+.hz-ad .hz-ad-ar { font-size: 16px; color: var(--hz-muted); text-align: left; }
+.hz-ad-tabs { display: flex; gap: 2px; background: var(--hz-surface); border-radius: 8px; padding: 4px; flex-wrap: wrap; }
+.hz-ad-tabs a { padding: 8px 16px; border-radius: 6px; border: 1px solid transparent; font-weight: 500; color: var(--hz-muted) !important; text-decoration: none; }
+.hz-ad-tabs a[aria-current="page"] { background: #fff; border-color: var(--hz-line); font-weight: 600; color: var(--hz-green) !important; }
+.hz-ad-body { margin-top: 28px; }
+.hz-ad-grid { display: flex; flex-wrap: wrap; gap: 24px; }
+.hz-ad-main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.hz-ad-side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.hz-ad-side h3, .hz-ad-cols h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.hz-ad-note { background: var(--hz-surface); border-radius: 10px; padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start; }
+.hz-ad-note .hz-av { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--hz-green); color: #fff; display: grid; place-items: center; font-weight: 600; }
+.hz-ad-note .b { font-weight: 600; color: var(--hz-green); }
+.hz-ad-note p + p { margin-top: 4px; line-height: 1.6; color: #2E3B34; }
+.hz-ad-today-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.hz-ad-today-h h2 { font-size: 22px; font-weight: 700; }
+.hz-ad-parts { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hz-line); border-radius: 10px; }
+.hz-ad-parts li { padding: 18px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--hz-line); }
+.hz-ad-parts li:last-child { border-bottom: 0; }
+.hz-ad-parts .n { flex: none; width: 32px; height: 32px; border-radius: 6px; background: var(--hz-tint); display: grid; place-items: center; font-weight: 700; color: var(--hz-green); }
+.hz-ad-parts .n.ok { background: #E6F2EA; color: var(--hz-pass); }
+.hz-ad-parts .w { flex: 1 1 260px; min-width: 0; }
+.hz-ad-parts .k { font-size: 13px; font-weight: 600; color: var(--hz-muted); }
+.hz-ad-parts .r { margin: 2px 0; font-size: 18px; font-weight: 700; color: var(--hz-green); }
+.hz-ad-parts .ok { font-size: 14px; font-weight: 600; color: var(--hz-pass); }
+.hz-ad-parts .due { font-size: 14px; font-weight: 600; color: var(--hz-due); }
+.hz-ad-parts .a { display: flex; gap: 8px; flex-wrap: wrap; }
+.hz-ad-bar { position: relative; height: 8px; border-radius: 4px; background: var(--hz-surface); overflow: hidden; margin: 6px 0; }
+.hz-ad-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--hz-green); }
+.hz-ad-bar.two i.held { background: #A9B9AE; }
+.hz-ad-exam.done { background: #E6F2EA; border-color: #E6F2EA; }
+.hz-ad-exam .hz-btn { margin-top: 10px; }
+.hz-ad-watch { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.8; }
+.hz-ad-map { list-style: none; margin: 16px 0 0; padding: 0; }
+.hz-ad-map li { display: grid; grid-template-columns: 70px minmax(0, 160px) 1fr 48px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hz-line); font-size: 14px; }
+.hz-ad-map .j { font-weight: 700; color: var(--hz-green); }
+.hz-ad-map .nm { color: var(--hz-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hz-ad-map .n { text-align: right; font-weight: 600; }
+.hz-ad-legend { display: flex; gap: 18px; font-size: 13px; color: var(--hz-muted); margin-top: 12px; }
+.hz-ad-legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; background: var(--hz-green); }
+.hz-ad-legend .h::before { background: #A9B9AE; }
+.hz-ad-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.hz-ad-join { max-width: 640px; }
+.hz-ad-join h2 { font-size: 22px; margin-bottom: 8px; }
+.hz-ad-user { margin-top: 14px; font-size: 15px; }
+.hz-ad-room[hidden] { display: none; }
+@media (max-width: 600px) { .hz-ad { padding: 20px 16px 48px; } .hz-ad-map li { grid-template-columns: 60px 1fr 44px; } .hz-ad-map .nm { display: none; } }

@@ -1,0 +1,60 @@
+---
+// The Hifz Halqa for adults, in the Quran Library (src/lib/hifz/adults.mjs): Today · My map · Exams · Certificates.
+// The same Worker routes and rules as the children's halqa (the Sheikh listens; an Ustadh can step in). Each part opens
+// the Learn with the Sheikh room (src/lib/halaqah.mjs) here on the page, locked on the range; the result goes back to
+// the halqa as numbers only, and to the adult's own log like any Learn with the Sheikh session. No audio is sent.
+import Base from '../../../quran/layouts/Base.astro';
+import siteCfg from '../../../../site.config.mjs';
+import { getMeta } from '../../../quran/lib/data.mjs';
+import '../../../styles/halaqah.css';
+import '../../../styles/hifz.css';
+const reciters = JSON.stringify(siteCfg.reciters);
+const surahs = JSON.stringify(getMeta().surahs.map((s: any) => ({ en: s.en ?? s.name ?? s.translit, ayahs: s.ayahs })));
+---
+<Base title="Hifz Halqa" active="hifz" description="Your Hifz Halqa: today's new lesson and revision with the Sheikh, your hifz map, your juz exams and certificates.">
+  <style is:global>
+    .hz-ad-page { background: #fff; }
+    .hz-ad-roomwrap { max-width: 1240px; margin: 0 auto; padding: 20px 20px 48px; }
+    .hz-ad-roomwrap .hq-mode { background: var(--surface, #fff); }
+  </style>
+  <main id="main" class="hz-ad-page">
+    <div id="hz-ad-root" data-surahs={surahs}></div>
+    <div class="hz-ad-roomwrap" id="hz-ad-room" hidden>
+      <div id="hq-root" data-reciters={reciters} data-default={siteCfg.defaultReciter}></div>
+    </div>
+  </main>
+  <script>
+    import { mountAdultHifz } from '../../../lib/hifz/adults.mjs';
+    import { mountHalaqah, LISTEN } from '../../../lib/halaqah.mjs';
+    import { me } from '../../../quran/lib/account.mjs';
+    import { site } from '../../../quran/lib/url.mjs';
+    const a = me();
+    const root = document.getElementById('hz-ad-root')!;
+    const roomWrap = document.getElementById('hz-ad-room')!;
+    const roomRoot = document.getElementById('hq-root')!;
+    let view: any = null, room: any = null;
+    const back = () => { room?.stop(); room = null; roomWrap.hidden = true; root.hidden = false; view?.refresh(); scrollTo(0, 0); };
+    function onRecite(launch: any) {
+      room?.stop();
+      root.hidden = true; roomWrap.hidden = false; scrollTo(0, 0);
+      room = mountHalaqah(roomRoot, {
+        audience: 'adult', gender: a?.gender ?? '', reciters: JSON.parse(roomRoot.dataset.reciters || '[]'), defaultReciter: roomRoot.dataset.default,
+        localAsr: !!document.body.dataset.localAsr,
+        range: launch.range, listen: launch.listen, check: launch.check, byHeart: launch.byHeart, locked: true,
+        onExit: back,
+        onDone: async (res: any) => {
+          const t = res.tally;
+          // the adult's own log, as for any Learn with the Sheikh session (Base.astro sends it with their account)
+          if (t.words) document.dispatchEvent(new CustomEvent('ql:test-result', { detail: {
+            kind: launch.exam ? 'Hifz Halqa: juz exam with the Sheikh' : `Hifz Halqa: ${launch.part} · ${LISTEN[res.listen]?.name ?? ''}`, passage: res.passage, questions: '', words: t.words, rightPct: res.pct,
+            prompts: t.prompt, hints: t.hint, grade: '', revise: (res.weakAyahs ?? []).join(', '),
+          } }));
+          return view.postResult(launch, res, '');
+        },
+      });
+    }
+    if (a) view = mountAdultHifz(root, { token: a.token, username: a.username, surahs: JSON.parse(root.dataset.surahs || '[]'), onRecite, certUrl: (c: string) => site(`certificate/#${c}`) });
+    else root.textContent = 'Sign in to see your Hifz Halqa.';
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !root.hidden) view?.refresh(); });
+  </script>
+</Base>

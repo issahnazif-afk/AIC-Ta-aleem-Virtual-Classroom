@@ -3,7 +3,10 @@
 // after a place is opened (the redesign kit, Phase 2: "what should I do next?" first, everything else one tap away).
 //   mountKidsHome(root, { level, name, hijri, special, places, next, missions, card, onClassic }) → { stop() }
 //     places:   [{ id, title, ar?, text?, icon (html), open?, children?: places, section? (its heading inside the opened place) }]
-//     next:     { title, text?, icon?, open } — the one prominent next action (the last activity opened), or null
+//     next:     { title, text?, icon?, open, kicker? } — the one prominent next action (the last activity opened, or
+//               Today's hifz), or null; kicker replaces "Play again" / "Your next step"
+//   Returns { stop(), hifzRoot, atTop() }: hifzRoot (Levels 3 and 4) is the slot at the top of the home where the page
+//   puts Today's hifz for a child in a Hifz Halqa; atTop() says no place is opened.
 //     missions: { list: [{ title, done }], open } — today's missions (Levels 3 and 4)
 //     card:     { name, level, stars, badges, palms } — the student card (Levels 3 and 4)
 // Levels 3 and 4 have a two-column layout: the greeting, "Your next step" and the subjects as picture cards on the
@@ -113,6 +116,7 @@ function moonWeek() {
 }
 
 export function mountKidsHome(root, { level = 1, name = '', hijri = '', special = [], places = [], next = null, missions = null, card = null, onClassic } = {}) {
+  let hifzRoot = null;
   const young = level <= 2;
   root.replaceChildren();
   root.className = 'kh kh-l' + level + (young ? ' kh-young' : ' kh-older');
@@ -148,7 +152,7 @@ export function mountKidsHome(root, { level = 1, name = '', hijri = '', special 
     if (again) {
       const card = el('div', 'kh-again');
       if (again.icon) { const pic = el('span', 'kh-again-pic'); pic.innerHTML = again.icon; card.append(pic); }
-      card.append(el('span', 'kh-again-k', next?.open ? 'Play again' : 'Start here'), el('b', 'kh-again-t', again.title));
+      card.append(el('span', 'kh-again-k', next?.open ? next.kicker ?? 'Play again' : 'Start here'), el('b', 'kh-again-t', again.title));
       if (again.ar && level >= 2) { const a = el('span', 'kh-again-ar', again.ar); a.lang = 'ar'; a.dir = 'rtl'; card.append(a); }
       const play = el('button', 'kh-again-go'); play.type = 'button'; play.setAttribute('aria-label', `Play ${again.title}`);
       play.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
@@ -171,7 +175,7 @@ export function mountKidsHome(root, { level = 1, name = '', hijri = '', special 
     const go = next?.open ? next : firstSubject ? { title: `Start with ${firstSubject.title}`, text: firstSubject.text, icon: firstSubject.icon, open: () => render(firstSubject.children, firstSubject) } : null;
     if (go) {
       const words = el('div', 'kh-step-words');
-      words.append(el('span', 'kh-step-k', next?.open ? 'Your next step' : 'Begin here'));
+      words.append(el('span', 'kh-step-k', next?.open ? next.kicker ?? 'Your next step' : 'Begin here'));
       const sh = el('h2', 'kh-step-h', go.title); sh.id = 'kh-step-h'; words.append(sh);
       if (go.text) words.append(el('p', 'kh-step-t', go.text));
       const acts = el('div', 'kh-step-acts');
@@ -188,7 +192,9 @@ export function mountKidsHome(root, { level = 1, name = '', hijri = '', special 
       step.append(pic, words);
     } else { step.hidden = true; step.dataset.off = '1'; }
     const subH = el('h2', 'kh-box-h kh-subjects-h', 'All subjects');
-    main.append(top, step, subH, head, grid);
+    // Today's hifz, at the top for a child in a Hifz Halqa (filled by the page; empty and hidden otherwise)
+    hifzRoot = el('div', 'kh-hifz kh-hide-sub');
+    main.append(top, hifzRoot, step, subH, head, grid);
     const side = el('aside', 'kh-side'); side.setAttribute('aria-label', 'This week');
     side.append(moonWeek());
     if (missions?.list?.length) {
@@ -310,5 +316,5 @@ export function mountKidsHome(root, { level = 1, name = '', hijri = '', special 
     });
   };
   render(places, null);
-  return { stop() { hush(); } };
+  return { stop() { hush(); }, hifzRoot, atTop: () => !grid.classList.contains('kh-sub') };
 }
