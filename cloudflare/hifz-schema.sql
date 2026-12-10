@@ -153,3 +153,9 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_by TEXT,
   updated TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- private values for the Worker only (the token secret the Apps Script hands over); never sent to any page
+CREATE TABLE IF NOT EXISTS vault (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);

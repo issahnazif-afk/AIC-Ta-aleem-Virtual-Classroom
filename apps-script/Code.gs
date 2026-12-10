@@ -138,6 +138,7 @@ function doPost(e) {
     if (body.action === 'family-age') return json(familyAge(body));
     if (body.action === 'teacher-login') return json(teacherLogin(body));
     if (body.action === 'staff-login') return json(staffLogin(body));
+    if (body.action === 'hifz-link') return json(hifzLink(body));
     if (body.action === 'teacher-class') return json(teacherClass(body));
     if (body.action === 'teacher-reset') return json(teacherReset(body));
     if (body.action === 'teacher-questions') return json(teacherQuestions(body));
@@ -2222,6 +2223,17 @@ function readStaff(token) {
   const p = payload.split('|');
   if (p.length !== 5 || p[0].indexOf(STAFF_PREFIX) !== 0 || STAFF_ROLES.indexOf(p[1]) < 0 || !(Number(p[4]) > Date.now())) return null;
   return { user: p[0].slice(STAFF_PREFIX.length), role: p[1], gender: p[2], scope: p[3] ? p[3].split(',') : [] };
+}
+
+// Gives the taaleem.ca Worker its copy of TOKEN_SECRET, so it can check sign-ins for the Hifz Halqa. The secret goes
+// only to the Worker's own address (written here, never taken from the request) and never comes back in the answer.
+// The Worker keeps it only when the one-time link code it was given (its LINK_NONCE secret) matches, and only once.
+const HIFZ_WORKER = 'https://taaleem.issahnazif.workers.dev/api/hifz/link';
+function hifzLink(body) {
+  const nonce = String(body.nonce || '').slice(0, 200);
+  if (!nonce) return { ok: false };
+  const r = UrlFetchApp.fetch(HIFZ_WORKER, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ nonce: nonce, secret: secret() }), muteHttpExceptions: true });
+  return { ok: r.getResponseCode() === 200 };
 }
 
 function staffLogin(body) {

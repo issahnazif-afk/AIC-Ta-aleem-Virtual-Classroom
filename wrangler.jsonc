@@ -14,7 +14,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "taaleem-plans", "database_id": "eee19a65-3a1a-48dd-87c8-7e6c67859518" },
     // Hifz Halqa (cloudflare/hifz-schema.sql). Create it, then put its id here: npx wrangler d1 create taaleem-hifz
-    { "binding": "HIFZ", "database_name": "taaleem-hifz", "database_id": "REPLACE-WITH-taaleem-hifz-ID" }
+    { "binding": "HIFZ", "database_name": "taaleem-hifz", "database_id": "4cc2c28d-4397-44c2-a4bf-87d1f47eae21" }
   ],
   "observability": { "enabled": true }
 }
