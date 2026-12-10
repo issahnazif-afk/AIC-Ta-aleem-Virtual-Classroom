@@ -88,7 +88,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
-      try { return await api(request, env, url); } catch (e) { return json(request, { error: 'Something went wrong. Please try again.' }, 500); }
+      try { return await api(request, env, url); } catch (e) { if (env.DEBUG) console.error(e); return json(request, { error: 'Something went wrong. Please try again.' }, 500); }
     }
     const res = await env.ASSETS.fetch(request);
     if (res.status !== 404 || !url.pathname.startsWith('/models/')) return res;

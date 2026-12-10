@@ -23,6 +23,7 @@ const CODE_ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // Crockford base32
 const AGE_BANDS = ['u10', '10-11', '12-14', '15+', 'adult'];
 const VIS = ['staff', 'learner', 'parent'];
 const LIST_KINDS = ['weak', 'mutashabih', 'tajweed'];
+export const TAJWEED_RULES = ['ghunna', 'madd', 'ikhfa', 'idgham', 'iqlab', 'qalqala', 'tafkhim', 'other'];
 
 class Fail extends Error { constructor(status, message) { super(message); this.status = status; } }
 const fail = (status, message) => { throw new Fail(status, message); };
@@ -541,12 +542,12 @@ async function bookExam(env, who, mem, b) {
   await audit(env, who, 'exam.book', `${id} ${learner} ${scope}`);
   return [200, { ok: true, id, attempt: graded.length + 1 }];
 }
-async function examTaps(env, id) { return all(env, 'SELECT rowid AS n, q, kind, pos, t_ms FROM exam_tap WHERE exam_id = ? ORDER BY rowid', id); }
+async function examTaps(env, id) { return all(env, 'SELECT rowid AS n, q, kind, pos, t_ms, rule FROM exam_tap WHERE exam_id = ? ORDER BY rowid', id); }
 async function scoreOf(env, id) {
   const rubric = await setting(env, 'exam.rubric');
   if (!rubric) fail(503, 'The exam rubric is not set.');
   const taps = await examTaps(env, id);
-  return { score: examScore(taps.map((t) => ({ q: t.q, kind: t.kind, pos: t.pos })), rubric), taps, rubric };
+  return { score: examScore(taps.map((t) => ({ q: t.q, kind: t.kind, pos: t.pos, rule: t.rule || undefined })), rubric), taps, rubric };
 }
 async function examView(env, ex, who) {
   const { score, taps, rubric } = await scoreOf(env, ex.id);
@@ -558,7 +559,7 @@ async function examView(env, ex, who) {
     questions: qs ? qs.map((q) => ({ q: q.q, ...P.toKeys(q), lines: q.lines })) : null,
     premark: safeJson(ex.ai_premark_json), graded: ex.graded, total: ex.total, band: ex.band, sections: ex.total != null ? { hifz: ex.hifz, tajweed: ex.tajweed, adaa: ex.adaa } : null,
     certificate: (await one(env, 'SELECT code, revoked FROM certificate WHERE exam_id = ?', ex.id)) ?? null },
-  taps, score, rubric: { sections: rubric.sections, bands: rubric.bands, below: rubric.below, kinds: Object.keys(rubric.deduct) }, you: who.user }];
+  taps, score, rubric: { sections: rubric.sections, bands: rubric.bands, below: rubric.below, kinds: Object.keys(rubric.deduct), perRule: Object.keys(rubric.deduct).filter((k) => rubric.deduct[k].perRule), rules: TAJWEED_RULES }, you: who.user }];
 }
 async function examAction(request, env, who, ex, action) {
   const b = await body(request);
@@ -590,8 +591,9 @@ async function examAction(request, env, who, ex, action) {
   if (action === 'tap') {
     const q = Math.round(Number(b.q));
     if (!(q >= 1 && q <= nq) || !EXAM_TAPS.includes(b.kind)) fail(400, 'Unknown mark.');
-    await run(env, 'INSERT INTO exam_tap (exam_id, q, kind, pos, t_ms) VALUES (?, ?, ?, ?, ?)', ex.id, q, b.kind, clean(b.pos, 20) || null, Math.max(0, Math.round(Number(b.t_ms) || 0)));
-    await audit(env, who, 'exam.tap', `${ex.id} q${q} ${b.kind}`);
+    const rule = TAJWEED_RULES.includes(b.rule) ? b.rule : null;
+    await run(env, 'INSERT INTO exam_tap (exam_id, q, kind, pos, t_ms, rule) VALUES (?, ?, ?, ?, ?, ?)', ex.id, q, b.kind, clean(b.pos, 20) || null, Math.max(0, Math.round(Number(b.t_ms) || 0)), rule);
+    await audit(env, who, 'exam.tap', `${ex.id} q${q} ${b.kind}${rule ? ` ${rule}` : ''}`);
     const { score, taps } = await scoreOf(env, ex.id);
     return [200, { ok: true, score, taps }];
   }

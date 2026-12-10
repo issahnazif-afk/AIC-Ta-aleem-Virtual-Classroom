@@ -73,12 +73,20 @@ export function gradeOf(t, { none = 'No recitation' } = {}) {
 //     repeat     points for the same kind marked twice or more at one place (instead of points × count)
 //     cap        most points one kind can take in one question
 //     supersedes kinds at the same place that are not counted when this kind is marked there
+//     perRule    counted at most once per question and tajweed rule (the tap's `rule`); a tap with no rule counts alone
+//   taps may carry `rule` (e.g. 'ghunna') for perRule kinds.
 // Returns { sections: { <name>: score }, total, band, passed, questions: { <q>: points deducted } }.
 export function examScore(taps = [], rubric) {
   if (!rubric?.sections || !rubric?.deduct || !rubric?.bands) throw new Error('examScore needs the rubric from the server settings');
   const places = new Map();
+  const ruled = new Set();
   for (const tp of taps) {
     if (!tp || !rubric.deduct[tp.kind]) continue;
+    if (rubric.deduct[tp.kind].perRule && tp.rule) {   // once per question and rule, however many words it occurs at
+      const rk = `${tp.q ?? 0}|${tp.kind}|${tp.rule}`;
+      if (ruled.has(rk)) continue;
+      ruled.add(rk);
+    }
     const k = `${tp.q ?? 0}|${tp.pos ?? ''}`;
     if (!places.has(k)) places.set(k, { q: tp.q ?? 0, kinds: new Map() });
     const kinds = places.get(k).kinds;

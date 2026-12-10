@@ -17,14 +17,14 @@ const b64 = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').rep
 const token = (payload, secret = SECRET) => `${b64(Buffer.from(payload, 'utf8'))}.${b64(createHmac('sha256', secret).update(payload, 'utf8').digest())}`;
 const later = Date.now() + 864e5, earlier = Date.now() - 1000;
 // made-up values for the test only (the real rubric and pass rule are rows in the live D1 settings table)
-const RUBRIC = { sections: { hifz: 60, tajweed: 30, adaa: 10 }, deduct: { tanbih: { section: 'hifz', points: 0.7, repeat: 1.5 }, fath: { section: 'hifz', points: 2, supersedes: ['tanbih'] }, skip: { section: 'hifz', points: 2 }, hesitation: { section: 'hifz', points: 0.3 }, lahnJali: { section: 'tajweed', points: 1.5 }, lahnKhafi: { section: 'tajweed', points: 0.4, cap: 1 }, waqf: { section: 'adaa', points: 2 }, adaa: { section: 'adaa', points: 2 } }, bands: [{ min: 92, name: 'Mumtaz' }, { min: 84, name: 'Jayyid Jiddan' }, { min: 75, name: 'Jayyid' }], below: 'Not yet' };
+const RUBRIC = { sections: { hifz: 60, tajweed: 30, adaa: 10 }, deduct: { tanbih: { section: 'hifz', points: 0.7, repeat: 1.5 }, fath: { section: 'hifz', points: 2, supersedes: ['tanbih'] }, skip: { section: 'hifz', points: 2 }, hesitation: { section: 'hifz', points: 0.3 }, lahnJali: { section: 'tajweed', points: 1.5 }, lahnKhafi: { section: 'tajweed', points: 0.4, perRule: true }, waqf: { section: 'adaa', points: 2 }, adaa: { section: 'adaa', points: 2 } }, bands: [{ min: 92, name: 'Mumtaz' }, { min: 84, name: 'Jayyid Jiddan' }, { min: 75, name: 'Jayyid' }], below: 'Not yet' };
 const RULE = { maxHifzErrorsPer5Lines: 2, fathAllowed: false };
 
 const HIFZ = fakeD1([new URL('../cloudflare/hifz-schema.sql', import.meta.url)]);
 HIFZ.exec(`INSERT INTO settings (key, json) VALUES ('exam.rubric', '${JSON.stringify(RUBRIC)}'), ('sabaq.pass', '${JSON.stringify(RULE)}'), ('exam.retakeDays', '7')`);
 HIFZ.exec("INSERT INTO vault (k, v) VALUES ('token_secret', 'not-the-env-secret')");
 const DB = fakeD1([new URL('../cloudflare/schema.sql', import.meta.url)]);
-const env = { TOKEN_SECRET: SECRET, HIFZ, DB };
+const env = { TOKEN_SECRET: SECRET, HIFZ, DB, DEBUG: process.env.DEBUG };
 const day = new Date().toISOString().slice(0, 10);
 const back = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 
@@ -228,7 +228,7 @@ await ok('acceptance 5: the juz exam opens only when the whole juz is confirmed;
 });
 
 await ok('acceptance 6: the grade of record equals examScore of the taps; the Sheikh\'s pre-mark is kept apart', async () => {
-  const taps = [{ q: 1, kind: 'tanbih', pos: '4' }, { q: 1, kind: 'tanbih', pos: '4' }, { q: 2, kind: 'lahnKhafi', pos: '7' }, { q: 2, kind: 'lahnKhafi', pos: '9' }, { q: 2, kind: 'lahnKhafi', pos: '12' }, { q: 3, kind: 'hesitation', pos: '2' }, { q: 3, kind: 'fath', pos: '15' }, { q: 3, kind: 'adaa', pos: '' }];
+  const taps = [{ q: 1, kind: 'tanbih', pos: '4' }, { q: 1, kind: 'tanbih', pos: '4' }, { q: 2, kind: 'lahnKhafi', pos: '7', rule: 'ghunna' }, { q: 2, kind: 'lahnKhafi', pos: '9', rule: 'ghunna' }, { q: 2, kind: 'lahnKhafi', pos: '12', rule: 'madd' }, { q: 3, kind: 'hesitation', pos: '2' }, { q: 3, kind: 'fath', pos: '15' }, { q: 3, kind: 'adaa', pos: '' }];
   assert.equal((await post(`/exam/${examId}/tap`, T.amina, taps[0])).status, 403);
   assert.equal((await post(`/exam/${examId}/tap`, T.bilal, taps[0])).status, 403);
   assert.equal((await post(`/exam/${examId}/tap`, T.yusuf, { q: 9, kind: 'fath' })).status, 400);
@@ -243,7 +243,9 @@ await ok('acceptance 6: the grade of record equals examScore of the taps; the Sh
   const g = await post(`/exam/${examId}/grade`, T.yusuf);
   const want = examScore(taps, RUBRIC);
   assert.deepEqual(g.score, want);
+  assert.equal(want.sections.tajweed, RUBRIC.sections.tajweed - 2 * RUBRIC.deduct.lahnKhafi.points);   // ghunna once, madd once
   const e = await get(`/exam/${examId}`, T.yusuf);
+  assert.equal(e.taps.filter((t) => t.rule === 'ghunna').length, 2);
   assert.equal(e.exam.total, want.total); assert.equal(e.exam.band, want.band);
   assert.deepEqual(e.exam.sections, { hifz: want.sections.hifz, tajweed: want.sections.tajweed, adaa: want.sections.adaa });
   assert.equal(e.exam.premark.grade, 'Excellent');           // stored beside, never blended
@@ -319,6 +321,22 @@ await ok('the vault and the rubric never reach a student, and /verify needs no s
   assert.equal((await get('/me/today')).status, 401);
   assert.equal((await get('/halqas')).status, 401);
   assert.equal(fs.readFileSync(new URL('../cloudflare/hifz-api.js', import.meta.url), 'utf8').includes('FROM vault'), false);
+});
+
+await ok('the owner as head creates a halqa, names themselves its Ustadh, and teaches it', async () => {
+  const owner = token(`staff:issah_nazif|head|m|*|${later}`);
+  assert.equal((await post('/staff/name', owner, { name: 'Issah' })).name, 'Ustadh Issah');
+  assert.equal((await post('/halqa', owner, { id: 'hq-issah', name: 'Halqa An-Nur', audience: 'children', ustadh: 'issah_nazif' })).ok, true);
+  assert.equal((await post('/halqa/hq-issah/member', owner, { username: 'zayd', name: 'Zayd H.', age: '10-11' })).ok, true);
+  assert.equal((await post('/learner/c%3Azayd/placement', owner, { gate: 'yes', plan: { band: 'b5' }, creditedJuz: [30], day })).ok, true);
+  const ro = await get(`/halqa/hq-issah/roster?day=${day}`, owner);
+  assert.equal(ro.halqa.ustadhName, 'Ustadh Issah'); assert.ok(ro.members[0].examReady.includes(30));
+  const b = await post('/learner/c%3Azayd/exam', owner, { juz: 30 });
+  await post(`/exam/${b.id}/open`, owner);
+  await post(`/exam/${b.id}/grade`, owner);
+  const c = await post(`/exam/${b.id}/certify`, owner, {});
+  assert.equal((await get(`/verify/${c.code}`)).examiner, 'Ustadh Issah');
+  assert.equal((await get('/me/today', token(`zayd|${later}`))).halqa.ustadh, 'Ustadh Issah');
 });
 
 console.log(`\n${n} checks passed`);

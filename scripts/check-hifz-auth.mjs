@@ -129,4 +129,15 @@ await ok('examScore follows the rubric it is given (made-up test rubric)', async
   assert.throws(() => examScore([], null));
 });
 
+await ok('examScore: a perRule kind counts once per question and rule; a tap with no rule counts alone (made-up rubric)', async () => {
+  const rubric = { sections: { t: 10 }, deduct: { k: { section: 't', points: 1, perRule: true }, j: { section: 't', points: 1 } }, bands: [{ min: 5, name: 'Pass' }], below: 'Not yet' };
+  const taps = [{ q: 1, kind: 'k', pos: 1, rule: 'ghunna' }, { q: 1, kind: 'k', pos: 7, rule: 'ghunna' }, { q: 1, kind: 'k', pos: 9, rule: 'madd' },
+    { q: 2, kind: 'k', pos: 1, rule: 'ghunna' }, { q: 2, kind: 'k', pos: 3 }, { q: 2, kind: 'k', pos: 4 }];
+  // q1: ghunna once + madd once = 2; q2: ghunna 1 + two taps without a rule 2 = 3
+  const r = examScore(taps, rubric);
+  assert.deepEqual(r.questions, { 1: 2, 2: 3 }); assert.equal(r.total, 5);
+  // without perRule every tap counts
+  assert.equal(examScore(taps.map((t) => ({ ...t, kind: 'j' })), rubric).total, 4);
+});
+
 console.log(`\n${n} checks passed`);

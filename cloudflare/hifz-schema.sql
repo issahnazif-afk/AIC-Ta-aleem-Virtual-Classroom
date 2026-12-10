@@ -97,7 +97,8 @@ CREATE TABLE IF NOT EXISTS exam_tap (
   q INTEGER NOT NULL,
   kind TEXT NOT NULL,
   pos TEXT,
-  t_ms INTEGER
+  t_ms INTEGER,
+  rule TEXT                             -- the tajweed rule of a lahn khafi mark (counted once per question and rule)
 );
 CREATE INDEX IF NOT EXISTS exam_tap_exam ON exam_tap (exam_id, q);
 
