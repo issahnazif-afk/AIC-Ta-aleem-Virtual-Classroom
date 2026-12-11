@@ -117,10 +117,19 @@ export function createEngine({ stage, SR, level = 'intermediate', reciter, gende
   }
 
   // ── starting ────────────────────────────────────────────────
-  async function startHifz(range, { questionsN = null, span = null } = {}) {
+  // fixed: one question over the whole range, from its first ayah (the Hifz Halqa's pre-assessment: the passage is
+  // drawn by the server, the Sheikh recites its opening words and the student carries on to its end from memory)
+  async function startHifz(range, { questionsN = null, span = null, fixed = false } = {}) {
     mode = 'hifz'; byHeart = false;
     scopeAyahs = await loadScope(range);
     if (!scopeAyahs.length) throw new Error('There are no ayahs in that range.');
+    if (fixed) {
+      questions = [{ start: 0, end: scopeAyahs.length - 1, span: 0, standard: false }];
+      qi = -1;
+      startedAt = Date.now();
+      nextQuestion();
+      return { questions: 1 };
+    }
     const pages = new Set(scopeAyahs.map((x) => x.ay.page)).size;
     let n = questionsN ? Math.min(20, Math.max(1, questionsN)) : Math.min(10, Math.max(1, Math.round(pages / 2)));
     const sp = span || 5;

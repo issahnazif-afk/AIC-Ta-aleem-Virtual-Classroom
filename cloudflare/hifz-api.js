@@ -19,7 +19,8 @@
 // and then the Phase 1 rules hold: a passed sabaq stays provisional until the Ustadh confirms it.
 // Licence rule: certificates never rest on model scoring alone. A juz exam the Sheikh ran is scored with examScore and
 // the D1 rubric, but its certificate is issued only by a human staff member's signature (exam .../certify, staff token).
-import { examScore, EXAM_TAPS } from '../src/lib/session.mjs';
+import { examScore, EXAM_TAPS, gradeOf } from '../src/lib/session.mjs';
+import * as E from '../src/lib/hifz/enrol.mjs';
 import { listenerOf, halqaListener, settingsOf, bandOfAge, sheikhTaps, LISTENERS } from '../src/lib/hifz/sheikh.mjs';
 import * as P from '../src/lib/hifz/plan.mjs';
 import { readMap, writeMap, memorisedOf, juzStrip, juzSummary } from '../src/lib/hifz/map.mjs';
@@ -58,7 +59,7 @@ export function normaliseCode(s) {
 const one = (env, sql, ...a) => env.HIFZ.prepare(sql).bind(...a).first();
 const all = async (env, sql, ...a) => (await env.HIFZ.prepare(sql).bind(...a).all()).results ?? [];
 const run = (env, sql, ...a) => env.HIFZ.prepare(sql).bind(...a).run();
-async function audit(env, who, action, target) { await run(env, 'INSERT INTO audit (who, action, target) VALUES (?, ?, ?)', who === SHEIKH ? 'sheikh' : `${who.role}:${who.user}`, action, String(target ?? '').slice(0, 200)); }
+async function audit(env, who, action, target) { await run(env, 'INSERT INTO audit (who, action, target) VALUES (?, ?, ?)', who === SHEIKH ? 'sheikh' : who.kind === 'child' || who.kind === 'adult' ? `student:${who.learner}` : `${who.role}:${who.user}`, action, String(target ?? '').slice(0, 200)); }
 // the Sheikh as an actor: in the audit ('sheikh'), on plans it sets (set_by 'sheikh') and as an exam's examiner
 const SHEIKH = { kind: 'sheikh', role: 'sheikh', user: 'sheikh', scope: [] };
 async function setting(env, key) {
@@ -151,10 +152,13 @@ async function juzPassed(env, learner, j) {
 }
 // a member the Sheikh places at the default start (Juz 30, the band from age) so they can begin at once; the Ustadh can
 // re-place them. Only a member never placed (no placement row), in a Sheikh halqa.
+// (A pre-assessment's result, heard_by 'sheikh-placement', is not a placement by the Ustadh: its start juz is used.)
 async function autoPlace(env, h, learner) {
-  if (await one(env, "SELECT id FROM lesson WHERE learner = ? AND part = 'placement'", learner)) return false;
+  if (await one(env, "SELECT id FROM lesson WHERE learner = ? AND part = 'placement' AND (heard_by IS NULL OR heard_by != 'sheikh-placement')", learner)) return false;
   const person = await one(env, 'SELECT age_band FROM person WHERE id = ?', learner);
-  const plan = P.normalisePlan({ band: bandOfAge(person?.age_band, h.audience), start: 'juz30' });
+  const pre = await one(env, "SELECT start_juz, assessment_json FROM request WHERE learner = ? AND status IN ('pending', 'approved') AND start_juz IS NOT NULL ORDER BY id DESC LIMIT 1", learner);
+  const dir = safeJson(pre?.assessment_json)?.result?.direction === 'from-start' ? 'from-start' : 'from-end';
+  const plan = P.normalisePlan({ band: bandOfAge(person?.age_band, h.audience), start: E.VARIANT[dir], from: P.startFromJuz(pre?.start_juz, dir) });
   await run(env, "INSERT INTO lesson (learner, day, part, range_from, range_to, heard_by, verdict, note) VALUES (?, ?, 'placement', '1:1', '1:1', 'sheikh', 'pass', ?)",
     learner, utcDay(), `Default start by the Sheikh: ${P.BANDS[plan.band].name}, Juz 30 first. The Ustadh can re-place.`);
   await run(env, "UPDATE member SET status = 'active', band = ?, start_variant = ?, days_per_week = ? WHERE halqa_id = ? AND learner = ?", plan.band, plan.start, plan.daysPerWeek, h.id, learner);
@@ -213,6 +217,19 @@ async function route(request, env, url, who) {
   if (path === '/me/exam' && GET) return meExam(env, who);
   if (path === '/me/exam/start' && POST) return meExamStart(request, env, who);
   if (path === '/me/exam/answer' && POST) return meExamAnswer(request, env, who);
+  if (path === '/me/ear' && POST) return meEar(request, env, who);
+
+  // ── joining by oneself (phase 1c): the student's request and pre-assessment, and the staff's Requests card ──
+  if (path === '/me/enrol' && GET) return meEnrol(env, who);
+  if (path === '/me/enrol' && POST) return meEnrolCreate(request, env, who);
+  if (path === '/me/enrol/begin' && POST) return meEnrolBegin(env, who);
+  if (path === '/me/enrol/answer' && POST) return meEnrolAnswer(request, env, who);
+  if (path === '/me/enrol/withdraw' && POST) return meEnrolWithdraw(env, who);
+  if (path === '/me/enrol/seen' && POST) return meEnrolSeen(env, who);
+  if (path === '/enrol/requests' && GET) return enrolList(env, who, url);
+  if ((m = /^\/enrol\/request\/(\d+)\/(approve|decline)$/.exec(path)) && POST) return enrolDecide(request, env, who, Number(m[1]), m[2]);
+  if (path === '/enrol/approve-all' && POST) return enrolApproveAll(env, who);
+  if (path === '/enrol/settings' && POST) return enrolSettings(request, env, who);
 
   // ── head: halqas and members ──
   if (path === '/halqas' && GET) {
@@ -265,6 +282,8 @@ async function route(request, env, url, who) {
     const name = clean(b.name, 60), age = AGE_BANDS.includes(b.age) ? b.age : kind === 'a' ? 'adult' : null;
     if (name || age) await run(env, "INSERT INTO person (id, name, age_band) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = COALESCE(excluded.name, person.name), age_band = COALESCE(excluded.age_band, person.age_band), updated = datetime('now')", learner, name || null, age);
     await audit(env, who, 'member.add', `${h.id} ${learner}`);
+    // a request to join that was waiting is answered by this
+    await run(env, "UPDATE request SET status = 'approved', section = ?, decided = datetime('now'), decided_by = ? WHERE learner = ? AND status IN ('assessing', 'pending')", h.id, who.user, learner);
     const mem = await one(env, 'SELECT status FROM member WHERE halqa_id = ? AND learner = ?', h.id, learner);
     const placed = mem?.status === 'placement' && halqaListener(h) === 'sheikh' ? await autoPlace(env, h, learner) : false;
     return [200, { ok: true, learner, placed }];
@@ -472,12 +491,12 @@ async function examState(env, learner, map, gateJ) {
 }
 async function meToday(env, who, day) {
   let mem = await memberOf(env, who);
-  if (!mem) return [200, { ok: true, member: false }];
+  if (!mem) return [200, { ok: true, member: false, enrol: await enrolView(env, await latestRequest(env, who.learner)) }];
   const listener = listenerOf(mem, mem);
   if (mem.status === 'placement' && listener === 'sheikh' && (await autoPlace(env, { id: mem.halqa_id, audience: mem.audience }, who.learner))) mem = await memberOf(env, who);
   const person = await one(env, 'SELECT name, age_band FROM person WHERE id = ?', who.learner);
-  const ustadh = await one(env, 'SELECT name, gender FROM person WHERE id = ?', `s:${mem.ustadh_id}`);
-  const base = { ok: true, member: true, listener, halqa: { name: mem.halqa_name, ustadh: `${honorific(ustadh?.gender)} ${ustadh?.name || mem.ustadh_id}` }, young: person?.age_band === 'u10', day };
+  // students are never told which member of staff teaches or approves them: the halqa's name, and "Your Ustadh"
+  const base = { ok: true, member: true, listener, ear: E.earOf(mem.ear), halqa: { name: mem.halqa_name, ustadh: 'Your Ustadh' }, young: person?.age_band === 'u10', day, welcome: await welcomeOf(env, who.learner, mem) };
   if (mem.status === 'placement') return [200, { ...base, placement: true, parts: [] }];
   if (mem.status !== 'active') return [200, { ...base, paused: true, parts: [] }];
   const { t, plan, map, lessons } = await todayFor(env, who.learner, day, { gate: listener === 'sheikh' });
@@ -612,7 +631,7 @@ async function roster(env, h, day) {
   const out = [];
   for (const mem of mems) {
     const listener = listenerOf(h, mem);
-    const row = { learner: mem.learner, name: nm[mem.learner]?.name ?? mem.learner.slice(2), age: nm[mem.learner]?.age_band ?? null, status: mem.status, band: mem.band, daysPerWeek: mem.days_per_week, consent: !!mem.consent_by, listener, stepIn: !!Number(mem.ustadh_hears) };
+    const row = { learner: mem.learner, name: nm[mem.learner]?.name ?? mem.learner.slice(2), age: nm[mem.learner]?.age_band ?? null, status: mem.status, band: mem.band, daysPerWeek: mem.days_per_week, consent: !!mem.consent_by, listener, ear: E.earOf(mem.ear), stepIn: !!Number(mem.ustadh_hears) };
     if (mem.status === 'active') {
       const { t, map, lessons, plan } = await todayFor(env, mem.learner, day, { gate: listener === 'sheikh' });
       row.examGate = t.brakes.examGate ?? null;
@@ -662,7 +681,7 @@ async function card(env, mem, who, day) {
   for (let k = 1; k <= 30; k++) if (P.juzReady(map.confirmed, k)) ready.push(k);
   const placement = await one(env, "SELECT day, verdict, note, heard_by FROM lesson WHERE learner = ? AND part = 'placement' ORDER BY id DESC LIMIT 1", learner);
   return [200, { ok: true, learner, name: nm[learner]?.name ?? learner.slice(2), age: nm[learner]?.age_band ?? null,
-    listener: listenerOf(mem, mem), halqaListener: halqaListener(mem), stepIn: !!Number(mem.ustadh_hears),
+    listener: listenerOf(mem, mem), halqaListener: halqaListener(mem), ear: E.earOf(mem.ear), stepIn: !!Number(mem.ustadh_hears),
     member: { halqa: mem.halqa_id, halqaName: mem.halqa_name, status: mem.status, band: mem.band, start: mem.start_variant, daysPerWeek: mem.days_per_week, consent: mem.consent_by, joined: mem.joined },
     placement, plan, linesPerDay: P.linesPerDay(plan), versions,
     today: Object.fromEntries(P.PARTS.map((k) => [k, t[k] ? { ...rangeOut(t[k]), done: !!t[k].done, verdict: t[k].verdict ?? null, halved: !!t[k].halved } : null])), brakes: t.brakes,
@@ -836,4 +855,321 @@ async function examAction(request, env, who, ex, action) {
   }
   fail(404, 'Not found.');
 }
+// ── joining by oneself (phase 1c): the request, the automated pre-assessment and the placement ──
+// The rules are in src/lib/hifz/enrol.mjs; everything is decided here: the passages are drawn here, each recitation is
+// judged here from its tally (numbers only), and the result (held ajza, where new lessons begin, the section) is
+// worked out here. Students read and write only their own request; they never see a staff name.
+const isStudent = (who) => who.kind === 'child' || who.kind === 'adult';
+const OPEN = "status IN ('assessing', 'pending')";
+const latestRequest = (env, learner) => one(env, 'SELECT * FROM request WHERE learner = ? ORDER BY id DESC LIMIT 1', learner);
+const openRequest = (env, learner) => one(env, `SELECT * FROM request WHERE learner = ? AND ${OPEN} ORDER BY id DESC LIMIT 1`, learner);
+const asOf = (r) => safeJson(r?.assessment_json) ?? {};
+const saveAs = (env, r, a) => run(env, 'UPDATE request SET assessment_json = ? WHERE id = ?', JSON.stringify(a), r.id);
+// the actor for "Approve automatically": the head who switched it on (audited as auto:<head>)
+const AUTO = (user) => ({ kind: 'auto', role: 'auto', user, scope: ['*'] });
+async function enrolSettingsOf(env) {
+  const auto = await one(env, "SELECT json, updated_by FROM settings WHERE key = 'enrol.autoApprove'");
+  const max = Number(await setting(env, 'enrol.sectionMax'));
+  return { autoApprove: !!safeJson(auto?.json)?.on, autoBy: auto?.updated_by || null, sectionMax: max >= 2 && max <= 200 ? Math.round(max) : 15 };
+}
+const tallyOf = (tl = {}) => { const t = {}; for (const k of ['words', 'first', 'wrong', 'prompt', 'hint', 'unclear', 'back', 'tajweed']) t[k] = Math.max(0, Math.min(100000, Math.round(Number(tl?.[k]) || 0))); return t; };
+const shortName = (v) => { const p = clean(v, 80).split(/\s+/).filter(Boolean); return p.length ? (p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0]).slice(0, 40) : null; };
+
+// the next thing to recite in the pre-assessment. With draw, a passage is drawn when one is needed (only inside an open
+// sitting); without, nothing changes. → { kind: 'reading' | 'memory' | 'later' | 'done', begin?, range?, ... }
+function stepOf(a, r, day, draw = false) {
+  const open = a.sitting?.day === day && !!a.sitting.open;
+  if (a.reading?.passed == null) {
+    if (!open || (!a.reading?.range && !draw)) return { kind: 'reading', begin: true };
+    if (!a.reading?.range) a.reading = { range: E.drawReading(rand) };
+    const g = a.reading.range;
+    return { kind: 'reading', range: { s1: g.s1, a1: g.a1, s2: g.s2, a2: g.a2 }, lines: Math.round(g.lines * 4) / 4, listener: 'base' };
+  }
+  if (a.reading.passed === false) return { kind: 'done' };
+  const ear = E.strongEar(r.listener);
+  if (a.current) {
+    const q = a.current.passages.find((p) => !a.current.results.some((x) => x.q === p.q));
+    if (!open) return { kind: 'memory', begin: true, juz: a.current.juz };
+    return { kind: 'memory', juz: a.current.juz, q: q.q, of: a.current.passages.length, range: P.toKeys(q), lines: Math.round(q.lines * 4) / 4, listener: ear, tested: (a.juz ?? []).length };
+  }
+  const j = E.nextJuz(a.juz ?? [], r.claim, r.direction);
+  if (j == null) return { kind: 'done' };
+  if (!open) return { kind: 'memory', begin: true, juz: j };
+  if ((a.sitting.juz ?? 0) >= E.SITTING_JUZ) { a.sitting.open = false; return { kind: 'later', juz: j }; }
+  if (!draw) return { kind: 'memory', begin: true, juz: j };
+  a.current = { juz: j, passages: P.drawQuestions(j, E.PASSAGES_A_JUZ, rand), results: [] };
+  a.sitting.juz = (a.sitting.juz ?? 0) + 1;
+  return stepOf(a, r, day, false);
+}
+async function enrolView(env, r, extra = {}) {
+  if (!r) return null;
+  const a = asOf(r), day = utcDay();
+  const out = { ...extra };
+  if (r.status === 'assessing') {
+    out.next = stepOf(structuredClone(a), r, day, false);
+    out.sittingsLeft = Math.max(0, E.SITTINGS_A_DAY - (a.sittings ?? []).filter((d) => d === day).length);
+  }
+  if (r.status === 'approved' && r.section) out.section = (await one(env, 'SELECT name FROM halqa WHERE id = ?', r.section))?.name ?? null;
+  return E.studentView(r, out);
+}
+// "You're in!": shown once, on the home after approval
+async function welcomeOf(env, learner, mem) {
+  const r = await one(env, "SELECT * FROM request WHERE learner = ? AND status = 'approved' ORDER BY id DESC LIMIT 1", learner);
+  if (!r || r.section !== mem.halqa_id || asOf(r).welcomed) return null;
+  return { id: r.id, section: mem.halqa_name, startJuz: r.start_juz ?? null };
+}
+
+async function meEnrol(env, who) {
+  if (!isStudent(who)) fail(403, 'For a student\'s own sign-in.');
+  const mem = await memberOf(env, who);
+  return [200, { ok: true, member: !!mem, request: await enrolView(env, await latestRequest(env, who.learner)) }];
+}
+async function meEnrolCreate(request, env, who) {
+  if (!isStudent(who)) fail(403, 'For a student\'s own sign-in.');
+  if (await memberOf(env, who)) fail(409, 'You are already in a Hifz Halqa.');
+  if (await openRequest(env, who.learner)) fail(409, 'You have already asked to join. Ta\'aleem\'s Sheikhs will look at your request.');
+  const b = await body(request);
+  const days = Math.round(Number(b.days));
+  if (!(days >= 3 && days <= 7)) fail(400, 'Choose how many days a week: 3 to 7.');
+  const claim = E.claimOf(b.claim);
+  if (!claim) fail(400, 'Choose how much you hold already.');
+  const listener = E.EARS.includes(b.listener) ? b.listener : E.DEFAULT_EAR;
+  const direction = E.directionOf(b.direction);
+  const g = { m: 'm', f: 'f', boy: 'm', girl: 'f', brother: 'm', sister: 'f', male: 'm', female: 'f' }[String(b.gender ?? '').toLowerCase()] ?? null;
+  const person = await one(env, 'SELECT name, age_band, gender FROM person WHERE id = ?', who.learner);
+  const gender = g ?? (person?.gender === 'm' || person?.gender === 'f' ? person.gender : null);
+  if (!gender) fail(400, who.kind === 'child' ? 'Choose boy or girl.' : 'Choose brother or sister.');
+  const level = who.kind === 'child' && Number(b.level) >= 1 && Number(b.level) <= 4 ? Math.round(Number(b.level)) : null;
+  const age = who.kind === 'adult' ? 'adult' : AGE_BANDS.includes(b.age) && b.age !== 'adult' ? b.age : person?.age_band && person.age_band !== 'adult' ? person.age_band : E.ageOfLevel(level ?? 3);
+  const parent = who.kind === 'child' && USER_RE.test(clean(b.parent, 64).toLowerCase()) ? clean(b.parent, 64).toLowerCase() : null;
+  try {
+    await run(env, "INSERT INTO request (learner, kind, name, level, age_band, gender, listener, days, claim, direction, parent, status, assessment_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'assessing', ?)",
+      who.learner, who.kind, shortName(b.name) || person?.name || null, level, age, gender, listener, days, claim, direction, parent, JSON.stringify({ sittings: [], juz: [] }));
+  } catch { fail(409, 'You have already asked to join. Ta\'aleem\'s Sheikhs will look at your request.'); }   // one open request (request_open)
+  const r = await openRequest(env, who.learner);
+  await audit(env, who, 'enrol.request', `${who.learner} ${claim} ${direction} ${listener}`);
+  return [200, { ok: true, request: await enrolView(env, r) }];
+}
+// a sitting: at most 3 a day; the same sitting carries on if it is still open today
+async function meEnrolBegin(env, who) {
+  if (!isStudent(who)) fail(403, 'For a student\'s own sign-in.');
+  const r = await openRequest(env, who.learner);
+  if (!r || r.status !== 'assessing') fail(409, 'There is no check to do.');
+  const a = asOf(r), day = utcDay();
+  a.sittings = a.sittings ?? []; a.juz = a.juz ?? [];
+  if (!(a.sitting?.day === day && a.sitting.open)) {
+    if (a.sittings.filter((d) => d === day).length >= E.SITTINGS_A_DAY) fail(429, 'That is enough for today. You can carry on tomorrow.');
+    a.sittings.push(day);
+    a.sittings = a.sittings.slice(-30);
+    a.sitting = { day, open: true, juz: 0 };
+  }
+  const step = stepOf(a, r, day, true);
+  if (step.kind === 'done') return finishAssessment(env, r, a);
+  await saveAs(env, r, a);
+  return [200, { ok: true, step, request: await enrolView(env, { ...r, assessment_json: JSON.stringify(a) }) }];
+}
+async function meEnrolAnswer(request, env, who) {
+  if (!isStudent(who)) fail(403, 'For a student\'s own sign-in.');
+  const r = await openRequest(env, who.learner);
+  if (!r || r.status !== 'assessing') fail(409, 'There is no check to do.');
+  const a = asOf(r), day = utcDay(), b = await body(request);
+  if (!(a.sitting?.day === day && a.sitting.open)) fail(409, 'Press Start to carry on.');
+  const tally = tallyOf(b.tally);
+  let result;
+  if (b.step === 'reading') {
+    if (!a.reading?.range || a.reading.passed != null) fail(409, 'That is not the passage to read now.');
+    const grades = (await setting(env, 'enrol.reading'))?.grades;
+    const grade = gradeOf(tally, { none: 'No recitation' });
+    const passed = (Array.isArray(grades) && grades.length ? grades : E.READING_PASS).includes(grade);
+    a.reading = { ...a.reading, passed, words: tally.words, first: tally.first };
+    if (!passed) a.readingFirst = true;
+    result = { passed };
+  } else if (b.step === 'memory') {
+    const c = a.current;
+    const q = c?.passages.find((p) => !c.results.some((x) => x.q === p.q));
+    if (!q || Number(b.q) !== q.q) fail(409, 'That is not the passage to recite now.');
+    const rule = await setting(env, 'sabaq.pass');
+    if (!rule) fail(503, 'The Hifz Halqa is not set up yet.');
+    const pass = P.verdictOf(tally, q.lines, rule) === 'pass';
+    c.results.push({ q: q.q, pass, words: tally.words, wrong: tally.wrong, given: tally.prompt + tally.hint });
+    // a juz is held when both passages pass; the first one missed ends it (and that side of the memory check)
+    if (!pass || c.results.length >= c.passages.length) { a.juz.push({ juz: c.juz, held: pass && c.results.every((x) => x.pass) }); a.current = null; }
+    result = { passed: pass };
+  } else fail(400, 'Unknown step.');
+  const step = stepOf(a, r, day, true);
+  if (step.kind === 'done') return finishAssessment(env, r, a, result);
+  await saveAs(env, r, a);
+  return [200, { ok: true, result, step, request: await enrolView(env, { ...r, assessment_json: JSON.stringify(a) }) }];
+}
+// the result, worked out here: held ajza credited, the start juz, the section; then approved at once when the head
+// has switched on "Approve automatically" and the reading passed
+async function finishAssessment(env, r, a, result = null) {
+  const pl = E.placementOf(a.juz ?? [], { readingFirst: !!a.readingFirst, direction: r.direction });
+  const { held, startJuz } = pl;
+  a.held = held; a.result = { direction: pl.direction, end: pl.end, start: pl.start, note: pl.note }; a.done = nowIso(); a.current = null;
+  if (a.sitting) a.sitting.open = false;
+  if (held.length) {
+    const map = await getMap(env, r.learner);
+    for (const j of held) { const g = P.juzRange(j); P.setBits(map.confirmed, g, true); P.setBits(map.heard, g, true); }
+    await putMap(env, r.learner, map);
+  }
+  const first = held.length ? P.juzRange(pl.direction === 'from-start' ? held[0] : held[held.length - 1]) : null;
+  await run(env, "INSERT INTO lesson (learner, day, part, range_from, range_to, heard_by, listener, verdict, note) VALUES (?, ?, 'placement', ?, ?, 'sheikh-placement', ?, ?, ?)",
+    r.learner, utcDay(), first ? keyStr(first.from) : '1:1', first ? keyStr(first.to) : '1:1', E.strongEar(r.listener), a.readingFirst ? 'repeat' : 'pass',
+    a.readingFirst ? `Pre-assessment: reading first (the preparation track), then Juz ${startJuz}` : `Pre-assessment: reading passed; ${held.length ? `held Juz ${E.juzList(held)}` : 'no juz held yet'}; new lessons ${pl.direction === 'from-start' ? 'from the beginning' : 'from the end'}, from ${startJuz ? `Juz ${startJuz}` : 'the start (all held)'}${pl.note ? `. ${pl.note}` : ''}`);
+  const sec = await suggestSection(env, r);
+  await run(env, "UPDATE request SET status = 'pending', assessment_json = ?, start_juz = ?, section = ? WHERE id = ?", JSON.stringify(a), startJuz, sec.new ? `new:${sec.audience}:${sec.gender}` : sec.id, r.id);
+  await audit(env, SHEIKH, 'enrol.assess', `${r.learner} held=${held.join(',') || '-'} start=${startJuz ?? '-'}${a.readingFirst ? ' reading-first' : ''}`);
+  let fresh = await one(env, 'SELECT * FROM request WHERE id = ?', r.id);
+  const st = await enrolSettingsOf(env);
+  if (st.autoApprove && !a.readingFirst && st.autoBy) {
+    try { await approve(env, AUTO(st.autoBy), fresh, {}); } catch (e) { if (!(e instanceof Fail)) throw e; }
+    fresh = await one(env, 'SELECT * FROM request WHERE id = ?', r.id);
+  }
+  return [200, { ok: true, result, step: { kind: 'done' }, request: await enrolView(env, fresh) }];
+}
+async function meEnrolWithdraw(env, who) {
+  if (!isStudent(who)) fail(403, 'For a student\'s own sign-in.');
+  const r = await openRequest(env, who.learner);
+  if (!r) fail(404, 'There is no request to withdraw.');
+  await run(env, "UPDATE request SET status = 'withdrawn', decided = datetime('now'), decided_by = ? WHERE id = ?", who.learner, r.id);
+  await audit(env, who, 'enrol.withdraw', who.learner);
+  return [200, { ok: true }];
+}
+async function meEnrolSeen(env, who) {
+  if (!isStudent(who)) fail(403, 'For a student\'s own sign-in.');
+  const r = await one(env, "SELECT * FROM request WHERE learner = ? AND status = 'approved' ORDER BY id DESC LIMIT 1", who.learner);
+  if (r) await saveAs(env, r, { ...asOf(r), welcomed: nowIso() });
+  return [200, { ok: true }];
+}
+// the member's own listener for the daily parts (exams always use at least the Sheikh listener)
+async function meEar(request, env, who) {
+  const mem = await memberOf(env, who);
+  if (!mem) fail(403, 'You are not in a halqa yet.');
+  const ear = (await body(request)).ear;
+  if (!E.EARS.includes(ear)) fail(400, 'Choose a listener.');
+  await run(env, 'UPDATE member SET ear = ? WHERE halqa_id = ? AND learner = ?', ear, mem.halqa_id, mem.learner);
+  return [200, { ok: true, ear }];
+}
+
+// ── the section: an existing halqa with room (audience, gender; mixed only for children under 12), or a new one ──
+async function sections(env) {
+  return all(env, "SELECT h.id, h.name, h.audience, h.gender, h.ustadh_id, (SELECT COUNT(*) FROM member m WHERE m.halqa_id = h.id AND m.status != 'left') AS members FROM halqa h ORDER BY h.name");
+}
+async function suggestSection(env, r) {
+  const { sectionMax } = await enrolSettingsOf(env);
+  return E.sectionFor(await sections(env), r, sectionMax);
+}
+async function createSection(env, actor, s) {
+  let id;
+  for (let i = 0; i < 5 && !id; i++) { const c = `hq-${randomCode(6).toLowerCase()}`; if (!(await one(env, 'SELECT id FROM halqa WHERE id = ?', c))) id = c; }
+  await run(env, 'INSERT INTO halqa (id, name, audience, gender, ustadh_id, org, settings_json) VALUES (?, ?, ?, ?, ?, NULL, ?)', id, s.name, s.audience, s.gender, actor.user, JSON.stringify({ listener: 'sheikh' }));
+  await audit(env, actor, 'halqa.create', `${id} ustadh=${actor.user} (new section for a request)`);
+  return one(env, 'SELECT * FROM halqa WHERE id = ?', id);
+}
+const canOpenSection = (who) => who.kind === 'auto' || (who.role === 'head' && who.scope.includes('*'));
+// approve: the member joins the section (the suggested one, or the one chosen), placed by the pre-assessment, with the
+// listener they chose; consent is recorded as the approving staff member for now. Audited.
+async function approve(env, who, r, { halqa: halqaId = null, startJuz = null, direction = null } = {}) {
+  if (r.status !== 'pending') fail(409, r.status === 'assessing' ? 'The check is not finished yet.' : 'This request is not waiting.');
+  const other = await one(env, "SELECT halqa_id FROM member WHERE learner = ? AND status != 'left'", r.learner);
+  if (other) fail(409, `Already in halqa ${other.halqa_id}.`);
+  let h;
+  if (halqaId) {
+    if (!HALQA_RE.test(String(halqaId))) fail(400, 'Unknown halqa.');
+    h = await one(env, 'SELECT * FROM halqa WHERE id = ?', halqaId);
+    if (!h) fail(404, 'That halqa was not found.');
+  } else {
+    const s = await suggestSection(env, r);
+    if (s.new) { if (!canOpenSection(who)) fail(403, 'Only the head can open a new section.'); h = await createSection(env, who, s); }
+    else h = await one(env, 'SELECT * FROM halqa WHERE id = ?', s.id);
+  }
+  if (who.kind === 'staff' && !covers(who, h)) fail(403, 'That halqa is not in your scope.');
+  if (h.audience === 'adults' && r.kind === 'child') fail(400, 'An adults\' halqa takes adult accounts only.');
+  const sj = Number(startJuz);
+  const start = sj >= 1 && sj <= 30 ? Math.round(sj) : r.start_juz;
+  // the direction new lessons go: the pre-assessment's (or the one staff chose), kept on member.start_variant
+  const dir = direction === 'from-start' || direction === 'from-end' ? direction : asOf(r).result?.direction === 'from-start' ? 'from-start' : 'from-end';
+  const plan = P.normalisePlan({ band: bandOfAge(r.age_band, h.audience), start: E.VARIANT[dir], from: P.startFromJuz(start, dir), daysPerWeek: r.days });
+  await run(env, `INSERT INTO member (halqa_id, learner, status, band, start_variant, days_per_week, consent_by, ear) VALUES (?, ?, 'active', ?, ?, ?, ?, ?)
+    ON CONFLICT (halqa_id, learner) DO UPDATE SET status = 'active', band = excluded.band, start_variant = excluded.start_variant, days_per_week = excluded.days_per_week, consent_by = excluded.consent_by, ear = excluded.ear`,
+  h.id, r.learner, plan.band, dir, plan.daysPerWeek, who.user, E.earOf(r.listener));
+  await run(env, "INSERT INTO person (id, name, age_band, gender) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = COALESCE(person.name, excluded.name), age_band = COALESCE(person.age_band, excluded.age_band), gender = COALESCE(excluded.gender, person.gender), updated = datetime('now')", r.learner, r.name, r.age_band, r.gender);
+  await savePlan(env, who, r.learner, plan, start !== r.start_juz ? `Placed from the pre-assessment; start changed to Juz ${start}` : 'Placed from the pre-assessment');
+  await run(env, "UPDATE request SET status = 'approved', decided = datetime('now'), decided_by = ?, section = ?, start_juz = ? WHERE id = ?", who.kind === 'auto' ? 'auto' : who.user, h.id, start ?? null, r.id);
+  await audit(env, who, 'enrol.approve', `${r.learner} ${h.id} juz=${start ?? '-'} ${dir} ear=${E.earOf(r.listener)}`);
+  return h;
+}
+
+// ── staff: the Requests card ──
+// the head sees every request; an Ustadh sees those whose suggested section is in their scope; an examiner none
+async function staffRequests(env, who, where = OPEN) {
+  if (!isStaff(who) || !['head', 'ustadh'].includes(who.role)) fail(403, 'For the head or an Ustadh.');
+  const rows = await all(env, `SELECT * FROM request WHERE ${where} ORDER BY id LIMIT 300`);
+  if (who.role === 'head') return rows;
+  const hs = await sections(env);
+  return rows.filter((r) => { const h = hs.find((x) => x.id === r.section); return h && covers(who, h); });
+}
+async function requestOut(env, r, hs, max) {
+  const a = asOf(r);
+  let sec = null;
+  if (r.status === 'pending') { const s = E.sectionFor(hs, r, max); sec = { id: s.id ?? null, name: s.name, new: !!s.new }; }
+  else if (r.section) sec = { id: r.section, name: hs.find((h) => h.id === r.section)?.name ?? r.section, new: String(r.section).startsWith('new:') };
+  return { id: r.id, learner: r.learner, username: r.learner.slice(2), name: r.name, kind: r.kind, level: r.level, age: r.age_band, gender: r.gender, listener: r.listener, days: r.days,
+    claim: r.claim, claimText: E.claimText(r.claim), direction: r.direction, directionText: E.DIRECTION_INFO[E.directionOf(r.direction)].short,
+    goes: a.result?.direction ?? null, heldEnd: a.result?.end ?? [], heldStart: a.result?.start ?? [], note: a.result?.note ?? '',
+    heldText: E.juzList(a.held ?? (a.juz ?? []).filter((x) => x.held).map((x) => x.juz)), parent: r.parent, status: r.status, reading: a.reading?.passed ?? null, readingFirst: !!a.readingFirst, held: a.held ?? (a.juz ?? []).filter((x) => x.held).map((x) => x.juz),
+    tested: (a.juz ?? []).length, startJuz: r.start_juz, section: sec, created: r.created, reason: r.reason };
+}
+async function enrolList(env, who, url) {
+  const st = url.searchParams.get('status');
+  const where = st === 'pending' ? "status = 'pending'" : st === 'decided' ? "status IN ('approved', 'declined', 'withdrawn') AND decided >= datetime('now', '-30 days')" : OPEN;
+  const rows = await staffRequests(env, who, where);
+  const hs = await sections(env), set = await enrolSettingsOf(env);
+  const out = [];
+  for (const r of rows) out.push(await requestOut(env, r, hs, set.sectionMax));
+  return [200, { ok: true, requests: out, counts: { pending: out.filter((r) => r.status === 'pending').length, assessing: out.filter((r) => r.status === 'assessing').length },
+    settings: { autoApprove: set.autoApprove, sectionMax: set.sectionMax }, sections: hs.filter((h) => covers(who, h)).map((h) => ({ id: h.id, name: h.name, audience: h.audience, gender: h.gender, members: h.members })) }];
+}
+async function enrolDecide(request, env, who, id, action) {
+  const r = (await staffRequests(env, who, `id = ${Number(id) | 0}`))[0];
+  if (!r) fail(404, 'That request was not found.');
+  const b = await body(request);
+  if (action === 'decline') {
+    if (r.status !== 'pending' && r.status !== 'assessing') fail(409, 'This request is not waiting.');
+    const reason = clean(b.reason, 200) || null;
+    await run(env, "UPDATE request SET status = 'declined', reason = ?, decided = datetime('now'), decided_by = ? WHERE id = ?", reason, who.user, r.id);
+    await audit(env, who, 'enrol.decline', r.learner);
+    return [200, { ok: true }];
+  }
+  const h = await approve(env, who, r, { halqa: clean(b.halqa, 40) || null, startJuz: b.startJuz ?? null, direction: b.direction ?? null });
+  return [200, { ok: true, halqa: { id: h.id, name: h.name } }];
+}
+// every waiting request whose reading passed ("reading first" always waits for a person)
+async function enrolApproveAll(env, who) {
+  const rows = (await staffRequests(env, who, "status = 'pending'")).filter((r) => !asOf(r).readingFirst);
+  const done = [], skipped = [];
+  for (const r of rows) {
+    try { await approve(env, who, await one(env, 'SELECT * FROM request WHERE id = ?', r.id), {}); done.push(r.id); }
+    catch (e) { if (!(e instanceof Fail)) throw e; skipped.push({ id: r.id, why: e.message }); }
+  }
+  return [200, { ok: true, approved: done.length, ids: done, skipped }];
+}
+async function enrolSettings(request, env, who) {
+  if (!isStaff(who) || who.role !== 'head') fail(403, 'Only the head can change this.');
+  const b = await body(request);
+  if (b.autoApprove != null) {
+    await run(env, "INSERT INTO settings (key, json, updated_by, updated) VALUES ('enrol.autoApprove', ?, ?, datetime('now')) ON CONFLICT (key) DO UPDATE SET json = excluded.json, updated_by = excluded.updated_by, updated = excluded.updated", JSON.stringify({ on: !!b.autoApprove }), who.user);
+    await audit(env, who, 'enrol.autoApprove', b.autoApprove ? 'on' : 'off');
+  }
+  if (b.sectionMax != null) {
+    const n = Math.round(Number(b.sectionMax));
+    if (!(n >= 2 && n <= 200)) fail(400, 'A section takes 2 to 200 students.');
+    await run(env, "INSERT INTO settings (key, json, updated_by, updated) VALUES ('enrol.sectionMax', ?, ?, datetime('now')) ON CONFLICT (key) DO UPDATE SET json = excluded.json, updated_by = excluded.updated_by, updated = excluded.updated", String(n), who.user);
+    await audit(env, who, 'enrol.sectionMax', String(n));
+  }
+  const s = await enrolSettingsOf(env);
+  return [200, { ok: true, settings: { autoApprove: s.autoApprove, sectionMax: s.sectionMax } }];
+}
+
 export { juzOf };

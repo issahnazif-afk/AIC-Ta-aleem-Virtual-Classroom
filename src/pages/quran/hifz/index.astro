@@ -40,12 +40,12 @@ const surahs = JSON.stringify(getMeta().surahs.map((s: any) => ({ en: s.en ?? s.
       room = mountHalaqah(roomRoot, {
         audience: 'adult', gender: a?.gender ?? '', reciters: JSON.parse(roomRoot.dataset.reciters || '[]'), defaultReciter: roomRoot.dataset.default,
         localAsr: !!document.body.dataset.localAsr,
-        range: launch.range, listen: launch.listen, check: launch.check, byHeart: launch.byHeart, locked: true,
+        range: launch.range, listen: launch.listen, check: launch.check, byHeart: launch.byHeart, listener: launch.listener, opening: launch.opening, locked: true,
         onExit: back,
         onDone: async (res: any) => {
           const t = res.tally;
           // the adult's own log, as for any Learn with the Sheikh session (Base.astro sends it with their account)
-          if (t.words) document.dispatchEvent(new CustomEvent('ql:test-result', { detail: {
+          if (t.words && launch.part !== 'enrol') document.dispatchEvent(new CustomEvent('ql:test-result', { detail: {
             kind: launch.exam ? 'Hifz Halqa: juz exam with the Sheikh' : `Hifz Halqa: ${launch.part} · ${LISTEN[res.listen]?.name ?? ''}`, passage: res.passage, questions: '', words: t.words, rightPct: res.pct,
             prompts: t.prompt, hints: t.hint, grade: '', revise: (res.weakAyahs ?? []).join(', '),
           } }));
@@ -53,7 +53,8 @@ const surahs = JSON.stringify(getMeta().surahs.map((s: any) => ({ en: s.en ?? s.
         },
       });
     }
-    if (a) view = mountAdultHifz(root, { token: a.token, username: a.username, surahs: JSON.parse(root.dataset.surahs || '[]'), onRecite, certUrl: (c: string) => site(`certificate/#${c}`) });
+    if (a) view = mountAdultHifz(root, { token: a.token, username: a.username, name: a.name ?? '', gender: a.gender ?? '', surahs: JSON.parse(root.dataset.surahs || '[]'), onRecite,
+      onPractise: () => location.assign(site('quran/learn/')), homeUrl: site('quran/app/'), certUrl: (c: string) => site(`certificate/#${c}`) });
     else root.textContent = 'Sign in to see your Hifz Halqa.';
     addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !root.hidden) view?.refresh(); });
   </script>

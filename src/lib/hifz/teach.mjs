@@ -12,6 +12,7 @@
 import { hifzCall, localDay } from './api.mjs';
 import { BANDS, START_VARIANTS, juzTitle } from './plan.mjs';
 import { rangeLabel } from './today.mjs';
+import { EAR_INFO, START_ORDER, FORWARD } from './enrol.mjs';
 import { store } from '../client.mjs';
 
 const KEY = 'hifz-staff';
@@ -21,13 +22,14 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const btn = (cls, text, on) => { const b = el('button', cls, text); b.type = 'button'; if (on) b.addEventListener('click', on); return b; };
 const AGE = { u10: 'Under 10', '10-11': 'Age 10–11', '12-14': 'Age 12–14', '15+': '15 and over', adult: 'Adult' };
 const PART = { sabaq: 'New', sabqi: 'Recent', manzil: 'Old', ard: "'Ard", placement: 'Placement' };
+const EAR_SHORT = { 'sheikh-h': '+ harakat', base: 'gentle', none: 'no correction' };
 const VERDICT = { pass: 'Waiting for the Ustadh', repeat: 'To repeat', confirmed: 'Confirmed', sent_back: 'Sent back' };
 const key = (s) => { const [a, b] = String(s).split(':').map(Number); return { s: a, a: b }; };
 const fromTo = (f, t) => { const a = key(f), b = key(t); return { s1: a.s, a1: a.a, s2: b.s, a2: b.a }; };
 const fmtDate = (d) => (d ? new Date(String(d).replace(' ', 'T') + (String(d).length <= 10 ? 'T12:00' : 'Z')).toLocaleDateString('en-CA', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) => `#exam=${id}` } = {}) {
-  const S = { halqas: [], halqa: null, roster: null, queue: [], heard: [], sel: null, card: null };
+  const S = { halqas: [], halqa: null, roster: null, queue: [], heard: [], sel: null, card: null, req: null };
   const call = async (path, opts = {}) => {
     const r = await hifzCall(path, { token: staffMe()?.token, ...opts });
     if (r.status === 401) { staffOut(); draw(); }
@@ -78,9 +80,10 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     const me = staffMe();
     if (!me) return signIn();
     if (!root.childElementCount || root.querySelector('.hz-signin')) { root.replaceChildren(el('div', 'hz-wrap')); root.firstChild.append(el('p', 'hz-msg', 'Loading the halqa…')); }
-    const h = await call('/halqas');
+    const [h, rq] = await Promise.all([call('/halqas'), me.role === 'examiner' ? { ok: false } : call('/enrol/requests')]);
     if (!h.ok) { root.firstChild?.replaceChildren(el('p', 'hz-msg err', h.message)); return; }
     S.halqas = h.halqas;
+    S.req = rq.ok ? rq : null;
     const want = store.get('hifz-halqa', '');
     S.halqa = S.halqas.find((x) => x.id === want) ?? S.halqas[0] ?? null;
     if (!S.halqa) return empty();
@@ -96,7 +99,10 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     const head = el('div', 'hz-hq-head'), t = el('div');
     t.append(el('p', 'hz-kicker', 'Hifz Halqa'), el('h1', null, 'No halqa yet'));
     head.append(t, actions());
-    w.append(head, el('p', 'hz-empty', staffMe().role === 'head' ? 'Create the first halqa and name its Ustadh (you can name yourself).' : 'The head has not given you a halqa yet. Ask them to add your username to a halqa, or to your scope in the Staff tab.'));
+    const rc = requestsCard();
+    w.append(head);
+    if (rc) w.append(rc);
+    w.append(el('p', 'hz-empty', staffMe().role === 'head' ? 'Create the first halqa and name its Ustadh (you can name yourself).' : 'The head has not given you a halqa yet. Ask them to add your username to a halqa, or to your scope in the Staff tab.'));
     root.replaceChildren(w);
   }
   function actions() {
@@ -179,7 +185,7 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
         else if (qs.length && me.role !== 'examiner') act.append(btn('hz-btn small', 'Hear', pick(() => root.querySelector('#hz-confirm')?.scrollIntoView({ block: 'center' }))));
         else if (m.dohr) act.append(btn('hz-btn small', 'Review', pick()));
         else act.append(btn('hz-btn small', 'Open', pick()));
-        tr.append(who, el('td', null, m.listener === 'ustadh' ? 'You' : 'Sheikh'), el('td', null, conf), el('td', null, m.status === 'active' ? `${m.week}/${m.daysPerWeek ?? '–'}` : '—'), el('td', `flag ${fc}`, flag), act);
+        tr.append(who, el('td', null, m.listener === 'ustadh' ? 'You' : `Sheikh${m.ear && m.ear !== 'sheikh' ? ` · ${EAR_SHORT[m.ear]}` : ''}`), el('td', null, conf), el('td', null, m.status === 'active' ? `${m.week}/${m.daysPerWeek ?? '–'}` : '—'), el('td', `flag ${fc}`, flag), act);
         body.append(tr);
       }
       tb.append(body); wrap.append(tb); qc.append(wrap);
@@ -196,7 +202,10 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     const kpi = (title, n, rest, extra) => { const d = el('div', 'hz-kpi'); d.append(el('p', null, title)); const v = el('div'); v.append(el('b', null, String(n)), el('span', null, rest)); d.append(v); if (extra) d.append(extra); return d; };
     k.append(kpi('Today at home', all3, `of ${act.length} done all three`), kpi('Heard by the Sheikh', heardN, heardN === 1 ? 'lesson this week' : 'lessons this week'),
       kpi('Waiting for you', waiting, waiting === 1 ? 'student' : 'students'));
-    w.append(head, grid, k);
+    const rc = requestsCard();
+    w.append(head);
+    if (rc) w.append(rc);
+    w.append(grid, k);
     if (r.toSign?.length && me.role !== 'examiner') w.append(readyToSign());
     if (r.exams?.length) {
       const ex = el('section', 'hz-card'); ex.style.marginTop = '24px';
@@ -206,6 +215,79 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
       ex.append(ul); w.append(ex);
     }
     root.replaceChildren(w);
+  }
+
+  // ── Requests: students who asked to join, with the Sheikh's pre-assessment and a suggested section ──
+  function requestsCard() {
+    const me = staffMe(), q = S.req;
+    if (!q || me.role === 'examiner') return null;
+    const c = el('section', 'hz-card hz-reqs'); c.id = 'hz-requests';
+    const hh = el('div', 'hz-card-h'), t = el('h2', null, 'Requests');
+    const n = q.counts?.pending ?? 0;
+    t.append(el('span', `hz-badge${n ? '' : ' zero'}`, String(n)));
+    t.lastChild.setAttribute('aria-label', `${n} waiting`);
+    hh.append(t, el('span', null, 'Students who asked to join. The Sheikh has checked their reading and what they hold.'));
+    c.append(hh);
+    const bar = el('div', 'hz-reqs-bar');
+    const ready = q.requests.filter((r) => r.status === 'pending' && !r.readingFirst);
+    if (ready.length) bar.append(btn('hz-btn primary small', `Approve all (${ready.length})`, async (ev) => {
+      if (!confirm(`Approve ${ready.length} request${ready.length === 1 ? '' : 's'} whose reading passed, each into the suggested section?`)) return;
+      ev.target.disabled = true; const r = await call('/enrol/approve-all', { method: 'POST', body: {} }); ev.target.disabled = false;
+      if (!r.ok) alert(r.message); else { if (r.skipped?.length) alert(`${r.approved} approved. Not approved: ${r.skipped.map((x) => x.why).join('; ')}`); load(); }
+    }));
+    if (me.role === 'head') {
+      const sw = el('label', 'hz-auto');
+      const cb = Object.assign(el('input'), { type: 'checkbox', checked: !!q.settings?.autoApprove });
+      cb.addEventListener('change', async () => { const r = await call('/enrol/settings', { method: 'POST', body: { autoApprove: cb.checked } }); if (!r.ok) { cb.checked = !cb.checked; alert(r.message); } else q.settings = r.settings; });
+      sw.append(cb, el('span', null, 'Approve automatically'), el('small', 'hz-muted', `(a finished check whose reading passed joins its suggested section at once; "reading first" always waits) · a section takes ${q.settings?.sectionMax ?? 15}`));
+      bar.append(sw);
+    }
+    if (bar.childElementCount) c.append(bar);
+    if (!q.requests.length) { c.append(el('p', 'hz-empty', 'No requests waiting. Students ask to join from their Hifz Halqa tile.')); return c; }
+    const wrap = el('div', 'hz-tablewrap'), tb = el('table', 'hz-table hz-reqtable');
+    tb.innerHTML = '<thead><tr><th>Student</th><th>Who</th><th>Listener · days</th><th>Began</th><th>Reading</th><th>Holds</th><th>Start</th><th>Section</th><th><span class="visually-hidden">Action</span></th></tr></thead>';
+    const body = el('tbody');
+    for (const r of q.requests) {
+      const tr = el('tr');
+      const who = el('td', 'who'); who.append(el('b', null, r.name || r.username), el('small', 'hz-muted', ` ${r.username}`));
+      const kind = `${r.kind === 'child' ? `Child${r.level ? `, Level ${r.level}` : ''} · ${AGE[r.age] ?? r.age ?? ''}` : 'Adult'} · ${r.gender === 'f' ? (r.kind === 'child' ? 'Girl' : 'Sister') : r.kind === 'child' ? 'Boy' : 'Brother'}${r.parent ? ` · parent ${r.parent}` : ''}`;
+      const reading = r.status === 'assessing' ? (r.reading == null ? 'Not yet' : r.reading ? 'Passed' : 'Reading first') : r.readingFirst ? 'Reading first' : 'Passed';
+      const holds = r.status === 'assessing' ? `Checking… (${r.tested} juz so far)` : r.held?.length ? `Held: ${r.heldText}` : r.claim === 'none' ? 'Nothing yet' : `Nothing yet (${r.claimText.toLowerCase()} claimed)`;
+      const goes = r.goes ? (r.goes === 'from-start' ? ', forward' : ', from the end') : '';
+      const act = el('td', 'act');
+      if (r.status === 'pending') {
+        act.append(btn('hz-btn small primary', 'Approve', async (ev) => { ev.target.disabled = true; const x = await call(`/enrol/request/${r.id}/approve`, { method: 'POST', body: {} }); ev.target.disabled = false; if (x.ok) load(); else alert(x.message); }), document.createTextNode(' '),
+          btn('hz-btn small', 'Change', () => changeReq(r)), document.createTextNode(' '));
+      }
+      act.append(btn('hz-btn small', 'Decline', () => declineReq(r)));
+      const hc = el('td', null, holds);
+      if (r.note) hc.append(el('small', 'hz-muted hz-reqnote', r.note));
+      tr.append(who, el('td', null, kind), el('td', null, `${EAR_INFO[r.listener]?.name ?? r.listener} · ${r.days} days`), el('td', null, r.directionText ?? '—'),
+        el('td', reading === 'Passed' ? 'hz-pass' : reading === 'Reading first' ? 'hz-due' : null, reading), hc,
+        el('td', null, r.status === 'pending' ? (r.startJuz ? `Juz ${r.startJuz}${goes}` : 'All held') : '—'),
+        el('td', null, r.section ? `${r.section.name}${r.section.new ? ' (new)' : ''}` : '—'), act);
+      body.append(tr);
+    }
+    tb.append(body); wrap.append(tb); c.append(wrap);
+    return c;
+  }
+  function changeReq(r) {
+    const me = staffMe();
+    dialog(`Place ${r.name || r.username}`, (f) => {
+      const secs = (S.req.sections ?? []).filter((h) => r.kind === 'adult' || h.audience === 'children');
+      const opts = secs.map((h) => [h.id, `${h.name} (${h.members})`]);
+      if (r.section?.new && me.role === 'head') opts.unshift(['', `New: ${r.section.name}`]);
+      field(f, 'Section', select(opts, r.section?.id ?? ''), 'halqa');
+      const g = el('div', 'hz-grid2'); f.append(g);
+      field(g, 'Direction of new lessons', select([['from-end', 'From the end (Juz 30, 29, 28, then Al-Baqarah)'], ['from-start', 'From the beginning (forward)']], r.goes ?? 'from-end'), 'direction');
+      field(g, 'New lessons start at', select((r.goes === 'from-start' ? FORWARD : START_ORDER).map((j) => [j, juzTitle(j)]), r.startJuz ?? 30), 'startJuz');
+      f.append(el('p', 'hz-muted hz-small', `Began: ${r.directionText ?? '—'}. The Sheikh's check: ${r.held?.length ? `held ${r.heldText}` : 'no juz held yet'}.${r.note ? ` ${r.note}` : ''} The listener they chose (${EAR_INFO[r.listener]?.name ?? r.listener}) stays theirs.`));
+    }, (f) => call(`/enrol/request/${r.id}/approve`, { method: 'POST', body: { halqa: f.elements.halqa.value || null, startJuz: Number(f.elements.startJuz.value), direction: f.elements.direction.value } }), 'Approve');
+  }
+  function declineReq(r) {
+    dialog(`Decline ${r.name || r.username}'s request`, (f) => {
+      field(f, 'A short reason they will see (optional)', Object.assign(el('textarea'), { rows: 2, maxLength: 200, placeholder: 'e.g. Please finish the reading course first.' }), 'reason');
+    }, (f) => call(`/enrol/request/${r.id}/decline`, { method: 'POST', body: { reason: f.elements.reason.value } }), 'Decline');
   }
 
   // the two Step in lists
@@ -392,7 +474,7 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
     field(g, 'Band (new lesson)', select(Object.entries(BANDS).map(([k, b]) => [k, `${b.name} (${b.who})`]), p.band ?? 'b5'), 'band');
     field(g, 'Lines a day (the Ustadh\'s own number, optional)', Object.assign(el('input'), { type: 'number', min: 0.5, max: 60, step: 0.5, value: p.lines ?? '' }), 'lines');
     field(g, 'Start', select(Object.entries(START_VARIANTS).map(([k, t]) => [k, t.split(' (')[0].split(',')[0]]), p.start ?? 'juz30'), 'start');
-    field(g, 'From ayah (for "From an ayah"), e.g. 2:1', Object.assign(el('input'), { value: p.from ? `${p.from.s}:${p.from.a}` : '' }), 'from');
+    field(g, 'From ayah (for "From an ayah"; with Juz 30 first, where the order begins), e.g. 2:1', Object.assign(el('input'), { value: p.from ? `${p.from.s}:${p.from.a}` : '' }), 'from');
     field(g, 'Days a week', select([1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)]), p.daysPerWeek ?? 5), 'daysPerWeek');
     field(g, 'Recent revision: last lessons', select([0, 1, 2, 3, 4].map((n) => [n, String(n)]), p.sabqiLessons ?? 2), 'sabqiLessons');
     field(g, 'Old revision cycle (days)', Object.assign(el('input'), { type: 'number', min: 7, max: 120, value: p.cycleDays ?? 30 }), 'cycleDays');

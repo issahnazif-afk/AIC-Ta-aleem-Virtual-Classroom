@@ -27,7 +27,7 @@ export const BANDS = {
 };
 export const START_VARIANTS = {
   juz30: 'Juz 30 first (Al-Fatihah, then An-Nas back to An-Naba), then Juz 29 and 28, then Al-Baqarah onward',
-  baqarah: 'From Al-Baqarah onward, in mushaf order',
+  baqarah: 'From the beginning (Al-Fatihah, Al-Baqarah onward), in mushaf order',
   custom: 'From an ayah the Ustadh chooses, in mushaf order',
 };
 export const JUZ_NAMES = ['Alif Lam Mim', 'Sayaqul', 'Tilka ar-Rusul', 'Lan Tanalu', 'Wal-Muhsanat', 'La Yuhibbullah', 'Wa Idha Sami\'u', 'Wa Law Annana', 'Qal al-Mala\'', 'Wa\'lamu',
@@ -70,7 +70,12 @@ const surahStart = (s) => idx(s, 1), surahEnd = (s) => idx(s, AYAHS[s - 1]);
 
 // ── the memorisation order: segments [from, to] in the order they are learnt ──
 export function segments(plan) {
-  if (plan.start === 'baqarah') return [[0, TOTAL_AYAHS - 1]];
+  // from the beginning (Al-Fatihah, Al-Baqarah, Al Imran …): forward in ayah order through the mushaf; with a starting
+  // ayah (plan.from: placed at a later juz by the pre-assessment) it begins there and comes round to Al-Fatihah last
+  if (plan.start === 'baqarah') {
+    const g = plan.from ? idx(plan.from.s, plan.from.a) : -1;
+    return g > 0 ? [[g, TOTAL_AYAHS - 1], [0, g - 1]] : [[0, TOTAL_AYAHS - 1]];
+  }
   if (plan.start === 'custom' && plan.from) {
     const g = idx(plan.from.s, plan.from.a);
     return g > 0 ? [[g, TOTAL_AYAHS - 1], [0, g - 1]] : [[0, TOTAL_AYAHS - 1]];
@@ -80,7 +85,25 @@ export function segments(plan) {
   const segs = [[surahStart(1), surahEnd(1)]];
   for (let s = 114; s >= 58; s--) segs.push([surahStart(s), surahEnd(s)]);
   segs.push([surahStart(2), surahEnd(57)]);
-  return segs;
+  // juz30 with a starting ayah (plan.from: a student placed at a later juz by the pre-assessment): the same order,
+  // begun at that ayah; whatever comes before it in the order follows at the end
+  const g = plan.start === 'juz30' && plan.from ? idx(plan.from.s, plan.from.a) : -1;
+  const at = g >= 0 ? segs.findIndex(([a, b]) => g >= a && g <= b) : -1;
+  if (at < 0 || (at === 0 && g === segs[0][0])) return segs;
+  const [a, b] = segs[at];
+  return [[g, b], ...segs.slice(at + 1), ...segs.slice(0, at), ...(g > a ? [[a, g - 1]] : [])];
+}
+// where new lessons begin for a student placed at Juz j: its first ayah in the student's order, or null for the
+// default start. from-end (juz30: Juz 30 first, then 29, 28, then Al-Baqarah onward): null for Juz 30 (Al-Fatihah, then
+// An-Nas); Juz 29 and 28 from their last surah back. from-start (baqarah, forward): null for Juz 1 (Al-Fatihah).
+export function startFromJuz(j, direction = 'from-end') {
+  j = Number(j);
+  if (direction === 'from-start') { if (!(j >= 2 && j <= 30)) return null; const k = keyOf(JUZ_START[j - 1]); return { s: k.s, a: k.a }; }
+  if (!(j >= 1 && j <= 29)) return null;
+  const s = j === 29 ? 77 : j === 28 ? 66 : null;   // Juz 29 and 28 are learnt from their last surah back
+  if (s) return { s, a: 1 };
+  const k = keyOf(j === 1 ? idx(2, 1) : JUZ_START[j - 1]);
+  return { s: k.s, a: k.a };
 }
 
 const has = (bits, g) => (bits[g >> 3] >> (g & 7)) & 1;

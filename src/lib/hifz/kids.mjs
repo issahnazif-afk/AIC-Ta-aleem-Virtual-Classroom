@@ -1,9 +1,10 @@
-// Today's hifz on the children's home (the My Hifz section) and the My Hifz screen (big cards, Levels 1–2 style).
+// Today's hifz on the children's home (the Hifz Halqa section) and the Hifz Halqa screen (big cards, Levels 1–2 style).
 // Shown only to a child in a halqa: the three parts from GET /api/hifz/me/today, each opened in one tap
 // (onOpen(part, step)), and a small map tile. Children under 10 see stars and Ready / Nearly / Not yet, no numbers.
 // In a Sheikh halqa (data.listener 'sheikh') the Sheikh hears and confirms the new lesson, and the juz exam is taken
 // with him from here (onExam(exam)); its certificate still comes from the Ustadh's signature.
 import { PART_INFO, rangeLabel, starText } from './today.mjs';
+import { earLine } from './join.mjs';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (cls, text) => { const b = el('button', cls, text); b.type = 'button'; return b; };
@@ -48,26 +49,39 @@ export function examBlock(data, { surahs, onExam, big = false }) {
   } else if (ex.state === 'notyet') {
     d.append(el('span', 'r', `Not yet. Revise the pages on your list. You can take the exam again in ${ex.wait} day${ex.wait === 1 ? '' : 's'}.`));
   } else if (ex.state === 'booked') {
-    d.append(el('span', 'r', `${data.halqa.ustadh} will hold this exam with you.`));
+    d.append(el('span', 'r', `Your Ustadh will hold this exam with you.`));
   }
   return d;
 }
 const nextJuz = (j) => (j === 30 ? 29 : j === 29 ? 28 : j === 28 ? 1 : j + 1);
 const sheikhHears = (data) => data.listener === 'sheikh';
 function stops(data, holder) {
-  if (data.placement) { holder.append(el('p', 'hz-note', `${data.halqa.ustadh} will hear you read first. Then your hifz starts here.`)); return true; }
+  if (data.placement) { holder.append(el('p', 'hz-note', `Your Ustadh will hear you read first. Then your hifz starts here.`)); return true; }
   if (data.paused) { holder.append(el('p', 'hz-note', 'Your hifz is paused for now.')); return true; }
   return false;
 }
 
-// the card on the home screen (Levels 3–4 layout, and the My Hifz section)
-export function renderTodayCard(root, data, { surahs, onOpen, onExam = () => {} }) {
+// "You're in!": once, the first time the home opens after the request was approved (onSeen marks it seen)
+export function welcomeBlock(data, onSeen, { big = false } = {}) {
+  if (!data.welcome) return null;
+  const w = el('div', `hz-welcome${big ? ' big' : ''}`);
+  w.append(el('p', 'hz-welcome-h', "You're in!"), el('p', null, `Your class: ${data.welcome.section}.`),
+    el('p', null, data.welcome.startJuz ? `You start at Juz ${data.welcome.startJuz}.` : 'You hold it all: your revision starts now.'));
+  const b = btn('hz-btn primary', "Let's begin"); b.addEventListener('click', () => onSeen?.());
+  w.append(b);
+  return w;
+}
+
+// the card on the home screen (Levels 3–4 layout, and the Hifz Halqa section)
+export function renderTodayCard(root, data, { surahs, onOpen, onExam = () => {}, onSeen, call }) {
   root.replaceChildren();
   const card = el('section', 'hz hz-today'); card.setAttribute('aria-labelledby', 'hz-today-h');
   const h = el('div', 'hz-today-h');
   const h2 = el('h2', null, "Today's hifz"); h2.id = 'hz-today-h';
-  h.append(h2, el('span', null, `Halqa of ${data.halqa.ustadh}${data.juz ? ` · Juz ${data.juz.juz}` : ''}`));
+  h.append(h2, el('span', null, `${data.halqa.name}${data.juz ? ` · Juz ${data.juz.juz}` : ''}`));
   card.append(h);
+  const wb = welcomeBlock(data, onSeen);
+  if (wb) card.append(wb);
   if (stops(data, card)) { root.append(card); return; }
   const grid = el('div', 'hz-parts');
   if (data.examGate && !data.dohr && !data.planPaused) {
@@ -77,7 +91,7 @@ export function renderTodayCard(root, data, { surahs, onOpen, onExam = () => {} 
   }
   if (data.dohr || data.planPaused) {
     const d = el('div', 'hz-part');
-    d.append(el('span', 'k', '1 · New'), el('span', 'r', 'Paused for now'), el('span', 's', data.dohr ? `Revise your old ones well first. ${data.halqa.ustadh} will start new lessons again.` : `${data.halqa.ustadh} has paused new lessons.`));
+    d.append(el('span', 'k', '1 · New'), el('span', 'r', 'Paused for now'), el('span', 's', data.dohr ? `Revise your old ones well first. Your Ustadh will start new lessons again.` : `Your Ustadh has paused new lessons.`));
     grid.append(d);
   }
   for (const p of data.parts) {
@@ -88,7 +102,7 @@ export function renderTodayCard(root, data, { surahs, onOpen, onExam = () => {} 
     if (st.done) {
       const ok = el('div', 'hz-done');
       if (data.young) { ok.append(el('span', 'hz-stars', starText(st.stars)), document.createTextNode(` ${st.word}`)); }
-      else ok.textContent = p.part === 'sabaq' ? (p.verdict === 'confirmed' ? (sheikhHears(data) ? 'Done · the Sheikh heard it' : 'Done · confirmed') : `Done · waiting for ${data.halqa.ustadh}`) : 'Done';
+      else ok.textContent = p.part === 'sabaq' ? (p.verdict === 'confirmed' ? (sheikhHears(data) ? 'Done · the Sheikh heard it' : 'Done · confirmed') : `Done · waiting for your Ustadh`) : 'Done';
       d.append(ok);
     } else if (p.part === 'sabaq' && !st.again && !learntToday(data.day, p)) {
       const b = btn('hz-btn accent', 'Learn it'); b.addEventListener('click', () => onOpen(p, 'learn'));
@@ -105,40 +119,26 @@ export function renderTodayCard(root, data, { surahs, onOpen, onExam = () => {} 
   card.append(grid);
   const eb = examBlock(data, { surahs, onExam });
   if (eb) card.append(eb);
-  if (data.notes?.length) { const n = el('p', 'hz-note'); n.append(el('b', null, `${data.halqa.ustadh} left you a note: `), document.createTextNode(data.notes[0].text)); card.append(n); }
+  if (data.notes?.length) { const n = el('p', 'hz-note'); n.append(el('b', null, 'Your Ustadh left you a note: '), document.createTextNode(data.notes[0].text)); card.append(n); }
   const f = el('div', 'hz-today-f');
-  f.append(el('span', null, sheikhHears(data) ? `The Sheikh hears you each day. ${data.halqa.ustadh} looks over your week.` : `Read your week to ${data.halqa.ustadh} in class.`));
+  f.append(el('span', null, sheikhHears(data) ? `The Sheikh hears you each day. Your Ustadh looks over your week.` : `Read your week to your Ustadh in class.`));
   if (data.week) f.append(el('span', null, data.young ? '●'.repeat(Math.min(7, data.week.days)) + '○'.repeat(Math.max(0, data.week.of - data.week.days)) : `${data.week.days} of ${data.week.of} days this week`));
   card.append(f);
   if (data.juz) card.append(stripTile(data));
+  if (call) card.append(earLine(data.ear, { call, kid: true, onChanged: (k) => { data.ear = k; } }));
   root.append(card);
 }
 
-// the My Hifz screen for a child not in a halqa: the hifz activities they already have, and how to join one
-//   items: [{ title, text, open }]
-export function renderJoin(root, { first, items = [] }) {
-  root.replaceChildren();
-  const wrap = el('div', 'hz hz-big');
-  wrap.append(el('p', 'hz-hello', `Your hifz, ${first}!`));
-  wrap.append(el('p', 'hz-note', 'Ask your Ustadh to add you to a Hifz Halqa. Then your hifz for each day shows here.'));
-  for (const it of items) {
-    const b = btn('hz-bigpart');
-    b.insertAdjacentHTML('afterbegin', it.icon ?? ICON.sabaq);
-    const t = el('span'); t.append(el('span', 'r', it.title), el('span', 's', it.text ?? ''));
-    b.append(t); b.addEventListener('click', () => it.open());
-    wrap.append(b);
-  }
-  root.append(wrap);
-}
-
 // the My Hifz screen: big cards, one tap each (Levels 1–2 picture home)
-export function renderBig(root, data, { surahs, onOpen, first, onExam = () => {} }) {
+export function renderBig(root, data, { surahs, onOpen, first, onExam = () => {}, onSeen, call }) {
   root.replaceChildren();
   const wrap = el('div', 'hz hz-big');
+  const wb = welcomeBlock(data, onSeen, { big: true });
+  if (wb) wrap.append(wb);
   if (stops(data, wrap)) { root.append(wrap); return; }
   const n = data.parts.length + (data.dohr ? 0 : 0);
   wrap.append(el('p', 'hz-hello', n === 3 ? `Three little steps today, ${first}!` : `Your hifz today, ${first}!`));
-  if (data.dohr || data.planPaused) wrap.append(el('p', 'hz-note', `No new lesson today. Say your old ones beautifully for ${sheikhHears(data) ? 'the Sheikh' : data.halqa.ustadh}.`));
+  if (data.dohr || data.planPaused) wrap.append(el('p', 'hz-note', `No new lesson today. Say your old ones beautifully for ${sheikhHears(data) ? 'the Sheikh' : 'your Ustadh'}.`));
   else if (data.examGate) wrap.append(el('p', 'hz-note', `Your new lessons wait for your Juz ${data.examGate} exam.`));
   for (const p of data.parts) {
     const info = PART_INFO[p.part], st = stateOf(p, data);
@@ -156,12 +156,13 @@ export function renderBig(root, data, { surahs, onOpen, first, onExam = () => {}
   const ard = el('div', 'hz-ard');
   ard.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg>';
   const tx = el('span');
-  if (sheikhHears(data)) tx.append(document.createTextNode('The Sheikh listens to you every day. '), el('b', null, `${data.halqa.ustadh}`), document.createTextNode(' looks over your week.'));
-  else tx.append(document.createTextNode('In class you read your week to '), el('b', null, `${data.halqa.ustadh}!`));
+  if (sheikhHears(data)) tx.append(document.createTextNode('The Sheikh listens to you every day. '), el('b', null, 'Your Ustadh'), document.createTextNode(' looks over your week.'));
+  else tx.append(document.createTextNode('In class you read your week to '), el('b', null, 'your Ustadh!'));
   ard.append(tx);
   const eb = examBlock(data, { surahs, onExam, big: true });
   if (eb) wrap.append(eb);
   wrap.append(ard);
   if (data.juz) wrap.append(stripTile(data));
+  if (call) wrap.append(earLine(data.ear, { call, kid: true, onChanged: (k) => { data.ear = k; } }));
   root.append(wrap);
 }

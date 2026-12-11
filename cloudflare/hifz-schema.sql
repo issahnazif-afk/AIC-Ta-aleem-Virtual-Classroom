@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS member (
   days_per_week INTEGER,
   consent_by TEXT,                         -- parent username, for a child
   ustadh_hears INTEGER NOT NULL DEFAULT 0, -- 1: the Ustadh steps in and hears this student himself (in a Sheikh halqa)
+  ear TEXT,                                -- the member's own listener for the daily parts: sheikh-h | sheikh | base | none (null: sheikh)
   joined TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (halqa_id, learner)
 );
@@ -181,3 +182,38 @@ CREATE INDEX IF NOT EXISTS lesson_part ON lesson (part, verdict);
 CREATE INDEX IF NOT EXISTS exam_scope ON exam (learner, scope, status);
 CREATE INDEX IF NOT EXISTS certificate_exam ON certificate (exam_id);
 CREATE INDEX IF NOT EXISTS lesson_confirmed ON lesson (confirmed_by, day);
+
+-- Phase 1c: joining by oneself. One row per request to join a halqa, with its automated pre-assessment. A learner has
+-- at most one open request (assessing or pending). Students see their own row only, without staff names.
+--   kind child | adult; age_band as in person; gender m | f; listener: the one chosen for the daily parts
+--   (sheikh-h | sheikh | base | none); claim none | some | juz:N; direction: where they began memorising
+--   (end | start | both | unsure); status assessing | pending | approved | declined |
+--   withdrawn; assessment_json: the reading check, the juz tested, the sittings (no audio, numbers only);
+--   start_juz: where new lessons begin; section: the suggested halqa id (or new:<audience>:<gender>), then the one
+--   approved into; reason: a short reason for a decline, which the student sees; decided_by: a Staff username or
+--   'auto' (Approve automatically)
+CREATE TABLE IF NOT EXISTS request (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  learner TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('child', 'adult')),
+  name TEXT,
+  level INTEGER,
+  age_band TEXT,
+  gender TEXT,
+  listener TEXT NOT NULL DEFAULT 'sheikh',
+  days INTEGER NOT NULL DEFAULT 5,
+  claim TEXT NOT NULL DEFAULT 'none',
+  direction TEXT NOT NULL DEFAULT 'unsure',
+  parent TEXT,
+  status TEXT NOT NULL DEFAULT 'assessing',
+  assessment_json TEXT,
+  start_juz INTEGER,
+  section TEXT,
+  reason TEXT,
+  created TEXT NOT NULL DEFAULT (datetime('now')),
+  decided TEXT,
+  decided_by TEXT
+);
+CREATE INDEX IF NOT EXISTS request_status ON request (status, id);
+CREATE UNIQUE INDEX IF NOT EXISTS request_open ON request (learner) WHERE status IN ('assessing', 'pending');
+CREATE INDEX IF NOT EXISTS request_learner ON request (learner, id);

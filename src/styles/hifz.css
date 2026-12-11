@@ -327,3 +327,72 @@
 .hz-ad-user { margin-top: 14px; font-size: 15px; }
 .hz-ad-room[hidden] { display: none; }
 @media (max-width: 600px) { .hz-ad { padding: 20px 16px 48px; } .hz-ad-map li { grid-template-columns: 60px 1fr 44px; } .hz-ad-map .nm { display: none; } }
+
+/* ── Phase 1c: joining by oneself (src/lib/hifz/join.mjs) and the Requests card on /teach/ ── */
+.hz-join { display: grid; gap: 18px; max-width: 640px; margin: 0 auto; padding: 4px 0 24px; }
+.hz-join-h h2 { font-size: 28px; font-weight: 700; }
+.hz-join-ar { font-size: 20px; color: var(--hz-muted); direction: rtl; text-align: left; }
+.hz-join-t { font-size: 22px; font-weight: 700; }
+.hz-join-brief { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.hz-join-brief li { position: relative; padding-left: 22px; font-size: 16px; line-height: 1.5; }
+.hz-join-brief li::before { content: ''; position: absolute; left: 4px; top: .6em; width: 8px; height: 8px; border-radius: 50%; background: var(--hz-green); }
+.hz-join-who { font-size: 16px; font-weight: 600; color: var(--hz-green); background: var(--hz-surface); border-radius: 10px; padding: 12px 14px; }
+.hz .hz-btn.big { min-height: 56px; font-size: 18px; padding: 14px 26px; border-radius: 12px; }
+.hz-join > .hz-btn.big { justify-self: start; }
+.hz-join-q { display: grid; gap: 10px; }
+.hz-join-q h3 { font-size: 18px; font-weight: 700; }
+.hz-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.hz-pill { appearance: none; font-family: inherit; font-weight: 700; font-size: 20px; line-height: 1; min-width: 56px; min-height: 56px; border-radius: 12px; border: 2px solid var(--hz-line); background: #fff; color: var(--hz-green); cursor: pointer; }
+.hz-pill.wide { min-width: 120px; font-size: 18px; }
+.hz-pill[aria-checked="true"], .hz-ear[aria-checked="true"], .hz-claim[aria-checked="true"] { border-color: var(--hz-green); background: var(--hz-tint); box-shadow: inset 0 0 0 1px var(--hz-green); }
+.hz-ears { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.hz-ear { appearance: none; font-family: inherit; text-align: left; display: grid; gap: 4px; padding: 14px 16px; min-height: 84px; border-radius: 12px; border: 2px solid var(--hz-line); background: #fff; color: var(--hz-ink); cursor: pointer; }
+.hz-ear b { font-size: 16px; color: var(--hz-green); }
+.hz-ear span { font-size: 14px; color: var(--hz-muted); line-height: 1.35; }
+.hz-claims { display: flex; flex-wrap: wrap; gap: 10px; }
+.hz-claim { appearance: none; font-family: inherit; font-weight: 600; font-size: 16px; line-height: 1.2; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--hz-line); background: #fff; color: var(--hz-green); cursor: pointer; }
+.hz .hz-juzsel { width: auto; min-height: 36px; padding: 4px 8px; font-size: 16px; border: 1px solid var(--hz-line2); border-radius: 8px; background: #fff; }
+.hz-join-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.hz-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hz-steps li { display: grid; gap: 2px; border-radius: 12px; padding: 12px 14px; background: var(--hz-surface); border: 2px solid transparent; }
+.hz-steps li b { color: var(--hz-green); font-size: 15px; }
+.hz-steps li span { font-size: 13px; color: var(--hz-muted); }
+.hz-steps li.now { border-color: var(--hz-green); background: #fff; }
+.hz-steps li.done b::after { content: ' ✓'; color: var(--hz-pass); }
+.hz-stepcard { display: grid; gap: 10px; justify-items: start; border: 1px solid var(--hz-line); border-radius: 14px; padding: 20px; background: #fff; }
+.hz-stepcard h3 { font-size: 20px; font-weight: 700; }
+.hz-stepcard p { font-size: 16px; line-height: 1.5; }
+.hz-thanks { display: grid; gap: 10px; border-radius: 14px; padding: 22px; background: var(--hz-surface); }
+.hz-thanks p { font-size: 16px; line-height: 1.5; }
+.hz-thanks .hz-thanks-big { font-size: 26px; font-weight: 700; color: var(--hz-green); }
+.hz-join.kid .hz-join-brief li { font-size: 18px; }
+.hz-join.young .hz-join-brief li { font-size: 22px; font-weight: 600; color: var(--hz-green); }
+.hz-join.young .hz-join-h h2 { font-size: 32px; }
+.hz-join.kid .hz-ear b { font-size: 18px; }
+.hz-join.kid .hz-ear span { font-size: 15px; }
+.hz-welcome { display: grid; gap: 6px; justify-items: start; border-radius: 14px; padding: 18px 20px; background: var(--hz-green); color: #fff; margin: 12px 0; }
+.hz-welcome p { color: #fff; font-size: 16px; }
+.hz-welcome .hz-welcome-h { font-size: 26px; font-weight: 700; }
+.hz-welcome.big .hz-welcome-h { font-size: 32px; }
+.hz-welcome.big p { font-size: 20px; }
+.hz .hz-welcome .hz-btn.primary { background: #fff; color: var(--hz-green); border-color: #fff; margin-top: 6px; }
+.hz-earline { margin-top: 12px; display: grid; gap: 10px; }
+.hz-earline .hz-ears { grid-template-columns: 1fr; }
+.hz-ad-side .hz-earline { margin-top: 6px; }
+.hz-reqs { margin-bottom: 24px; }
+.hz-reqs .hz-card-h h2 { display: inline-flex; align-items: center; gap: 10px; }
+.hz-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; background: var(--hz-green); color: #fff; font-size: 14px; font-weight: 700; }
+.hz-badge.zero { background: var(--hz-surface); color: var(--hz-muted); }
+.hz-reqs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 12px 0; }
+.hz-auto { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; color: var(--hz-green); }
+.hz-auto input { width: 20px; height: 20px; accent-color: var(--hz-green); }
+.hz-auto small { font-weight: 400; font-size: 13px; }
+.hz-reqtable td.who b { display: block; }
+.hz-reqtable td.act { white-space: nowrap; }
+@media (max-width: 560px) {
+  .hz-ears, .hz-steps { grid-template-columns: 1fr; }
+  .hz-join-h h2 { font-size: 24px; }
+}
+.hz-reqnote { display: block; margin-top: 4px; font-size: 12px; max-width: 260px; }
+.hz .hz-reqs .hz-badge { color: #fff; }
+.hz .hz-reqs .hz-badge.zero { color: var(--hz-muted); }

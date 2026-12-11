@@ -120,7 +120,8 @@ await ok('acceptance 1: the Ustadh places a child; the plan shows the band\'s sa
   assert.ok(c.today.manzil && c.today.manzil.lines > 0);
   assert.equal(c.placement.heard_by, 'yusuf');
   today = await get(`/me/today?day=${day}`, T.amina);
-  assert.equal(today.member, true); assert.equal(today.young, true); assert.equal(today.halqa.ustadh, 'Ustadh Yusuf');
+  assert.equal(today.member, true); assert.equal(today.young, true); assert.equal(today.halqa.ustadh, 'Your Ustadh');   // phase 1c: never a staff name on a student's screen
+  assert.equal(JSON.stringify(today).includes('Yusuf'), false);
   assert.deepEqual(today.parts.map((p) => p.part), ['sabaq', 'manzil']);   // no sabqi before the first lessons
   assert.equal(JSON.stringify(today).includes('deduct'), false);   // no rubric to a student
   assert.equal(JSON.stringify(today).includes('maxHifzErrors'), false);
@@ -344,7 +345,7 @@ await ok('the owner as head creates a halqa, names themselves its Ustadh, and te
   await post(`/exam/${b.id}/grade`, owner);
   const c = await post(`/exam/${b.id}/certify`, owner, {});
   assert.equal((await get(`/verify/${c.code}`)).examiner, 'Ustadh Issah');
-  assert.equal((await get('/me/today', token(`zayd|${later}`))).halqa.ustadh, 'Ustadh Issah');
+  assert.equal((await get('/me/today', token(`zayd|${later}`))).halqa.ustadh, 'Your Ustadh');
 });
 
 // ── phase 1b: the Sheikh listens ──

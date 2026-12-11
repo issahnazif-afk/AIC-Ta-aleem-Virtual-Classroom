@@ -15,6 +15,10 @@
 //   LEVELS key). With locked: true the room opens straight on that range with those settings, the setup screen is
 //   skipped, "Read again" repeats the same range, and onDone always gets the result (with locked and range on it).
 //   byHeart (with locked): the words are hidden and appear as they are recited (from memory).
+//   listener (optional): the listener to use ('sheikh-h' | 'sheikh' | 'base' | 'none'; the Hifz Halqa member's own
+//   choice); without it, 'Sheikh corrects' uses the Sheikh listener and the others the gentle one.
+//   opening (with locked): the Hifz-test style. The Sheikh recites the opening words of the range and the reader
+//   carries on to its end from memory (the pre-assessment's memory check). "Hear this ayah" and hints are hidden.
 import { getJson, store } from './client.mjs';
 import { createEngine, TEACH_AT } from './engine.mjs';
 import { getSpeechRecognition } from './speech.mjs';
@@ -38,6 +42,9 @@ export function mountHalaqah(root, opts = {}) {
   const { audience = 'kids', level = 1, reciters = [], defaultReciter = reciters[0]?.id, localAsr = false, onDone, onExit } = opts;
   const locked = !!(opts.locked && opts.range);
   const byHeart = locked && !!opts.byHeart;   // a locked launch can hide the text: recited from memory (Hifz Halqa)
+  const opening = locked && !!opts.opening;
+  const EARS = ['sheikh-h', 'sheikh', 'base', 'none'];
+  const earFor = (listen) => (EARS.includes(opts.listener) ? opts.listener : listen === 'correct' ? 'sheikh' : 'base');
   const gender = sex(opts.gender);
   const kids = audience === 'kids';
   const young = kids && level <= 2;
@@ -197,14 +204,15 @@ export function mountHalaqah(root, opts = {}) {
     if (!SR) { err.textContent = 'Listening needs Chrome or Edge on a computer, with a microphone.'; if (locked) { setup.hidden = false; row.hidden = false; } return; }
     setup.hidden = true; report.hidden = true; room.hidden = false;
     room.dataset.listen = last.listen;
-    title.textContent = LISTEN[last.listen].name;
-    hint.hidden = !LEVELS[last.check].hints;
+    title.textContent = opening ? 'From memory' : LISTEN[last.listen].name;
+    hint.hidden = opening || !LEVELS[last.check].hints;
+    hear.hidden = opening;
     // 'Sheikh corrects' listens with the Qāf Sheikh listener (word by word in order: a skipped ayah is not passed over)
-    engine = createEngine({ stage, SR, level: last.check, reciter: last.reciter, gender, ui, young, listen: last.listen, readFirst: !!last.readFirst, listener: last.listen === 'correct' ? 'sheikh' : 'base' });
+    engine = createEngine({ stage, SR, level: last.check, reciter: last.reciter, gender, ui, young, listen: last.listen, readFirst: !!last.readFirst, listener: earFor(last.listen) });
     started = Date.now();
     clearInterval(timer);
     timer = setInterval(() => { const s = Math.floor((Date.now() - started) / 1000); clock.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 1000);
-    try { await engine.startReading(range, byHeart); }
+    try { if (opening) await engine.startHifz(range, { fixed: true }); else await engine.startReading(range, byHeart); }
     catch (e) { room.hidden = true; setup.hidden = false; err.textContent = e.message || 'Could not start.'; }
     room.scrollIntoView({ block: 'start' });
   }

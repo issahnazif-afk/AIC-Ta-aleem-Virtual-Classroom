@@ -4,7 +4,8 @@
 // the watch list) · My map · Exams · Certificates. Each part opens the Learn with the Sheikh room on the page, locked on
 // the range (onRecite(launch)); the page posts the result back with postResult. No audio ever leaves the device.
 import { hifzCall, localDay } from './api.mjs';
-import { PART_INFO, rangeLabel, launchOf, lessonPayload } from './today.mjs';
+import { PART_INFO, rangeLabel, launchOf, examLaunch, lessonPayload } from './today.mjs';
+import { mountJoin, earLine } from './join.mjs';
 import { JUZ_NAMES } from './plan.mjs';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -12,12 +13,17 @@ const btn = (cls, text, on) => { const b = el('button', cls, text); b.type = 'bu
 const TABS = [['today', 'Today'], ['map', 'My map'], ['exams', 'Exams'], ['certs', 'Certificates']];
 const STEPS = { sabaq: 'Listen to the Sheikh and repeat after him (Teach me), then recite it from memory.', sabqi: 'Your last lessons, from memory.', manzil: 'Every page you hold comes round in turn.' };
 
-export function mountAdultHifz(root, { token, username = '', surahs = [], onRecite, certUrl = (c) => `/certificate/#${c}` }) {
+export function mountAdultHifz(root, { token, username = '', name = '', gender = '', surahs = [], onRecite, onPractise = null, homeUrl = '/', certUrl = (c) => `/certificate/#${c}` }) {
   const S = { tab: (location.hash.slice(1) || 'today'), today: null, map: null, msg: '' };
   if (!TABS.some(([k]) => k === S.tab)) S.tab = 'today';
   root.classList.add('hz', 'hz-ad');
   const call = (path, opts = {}) => hifzCall(path, { token, ...opts });
   const label = (r) => rangeLabel(r, surahs);
+  // not in a halqa yet: the brief, the request and the pre-assessment (join.mjs), drawn into the page body
+  let join = null;
+  const joinRoot = el('div', 'hz-ad-joinwrap');
+  const joinView = () => join ?? (join = mountJoin(joinRoot, { call, kind: 'adult', bare: true, name, gender: /^f/i.test(gender) ? 'f' : /^m/i.test(gender) ? 'm' : '',
+    onRecite, onPractise, onLater: () => location.assign(homeUrl), onMember: () => { if (S.today && !S.today.member) load(); } }));
 
   async function load() {
     if (!root.childElementCount) root.append(el('p', 'hz-msg', 'Loading your halqa…'));
@@ -31,7 +37,7 @@ export function mountAdultHifz(root, { token, username = '', surahs = [], onReci
     const t = S.today, h = el('div', 'hz-ad-head'), w = el('div');
     const ar = el('p', 'hz-ar hz-ad-ar', 'حلقة التحفيظ'); ar.lang = 'ar'; ar.dir = 'rtl';
     w.append(ar, el('h1', null, 'Hifz Halqa'));
-    if (t?.member) w.append(el('p', 'hz-muted hz-small', `${t.halqa.name} · Halqa of ${t.halqa.ustadh}`));
+    if (t?.member) w.append(el('p', 'hz-muted hz-small', t.halqa.name));
     h.append(w);
     if (t?.member && !t.placement && !t.paused) {
       const nav = el('nav', 'hz-ad-tabs'); nav.setAttribute('aria-label', 'Halqa');
@@ -49,12 +55,9 @@ export function mountAdultHifz(root, { token, username = '', surahs = [], onReci
   function draw() {
     const t = S.today, body = el('div', 'hz-ad-body');
     if (!t.member) {
-      const c = el('section', 'hz-card hz-ad-join');
-      c.append(el('h2', null, 'Join a Hifz Halqa: ask your Ustadh to add you'),
-        el('p', 'hz-muted', 'In a halqa the Sheikh hears your new lesson and revision each day, keeps your hifz map, and holds your juz exams. Your Ustadh adds you with your username, and can step in at any time.'));
-      const u = el('p', 'hz-ad-user'); u.append(document.createTextNode('Your username: '), el('b', null, username || '—')); c.append(u);
-      body.append(c);
-    } else if (t.placement) body.append(el('p', 'hz-note', `${t.halqa.ustadh} will hear you read first. Then your hifz starts here.`));
+      joinView().show(t.enrol ?? null);
+      body.append(joinRoot);
+    } else if (t.placement) body.append(el('p', 'hz-note', `Your Ustadh will hear you read first. Then your hifz starts here.`));
     else if (t.paused) body.append(el('p', 'hz-note', 'Your hifz is paused for now.'));
     else if (S.tab === 'map') body.append(mapTab());
     else if (S.tab === 'exams') body.append(examsTab());
@@ -68,10 +71,16 @@ export function mountAdultHifz(root, { token, username = '', surahs = [], onReci
   function todayTab() {
     const t = S.today, sheikh = t.listener === 'sheikh';
     const wrap = el('div', 'hz-ad-grid'), main = el('div', 'hz-ad-main'), side = el('aside', 'hz-ad-side');
+    if (t.welcome) {   // "You're in!": once, after the request was approved
+      const w = el('section', 'hz-welcome');
+      w.append(el('p', 'hz-welcome-h', "You're in!"), el('p', null, `Your class: ${t.welcome.section}.`), el('p', null, t.welcome.startJuz ? `You start at Juz ${t.welcome.startJuz}.` : 'You hold it all: your revision starts now.'),
+        btn('hz-btn primary', "Let's begin", async () => { t.welcome = null; draw(); await call('/me/enrol/seen', { method: 'POST', body: {} }); }));
+      main.append(w);
+    }
     if (t.notes?.length) {
-      const n = el('section', 'hz-ad-note'); n.setAttribute('aria-label', `Note from ${t.halqa.ustadh}`);
-      n.append(el('span', 'hz-av', (t.halqa.ustadh.split(' ')[1] || 'U')[0]));
-      const d = el('div'); d.append(el('p', 'b', `${t.halqa.ustadh} left you a note`), el('p', null, `“${t.notes[0].text}”`));
+      const n = el('section', 'hz-ad-note'); n.setAttribute('aria-label', 'Note from your Ustadh');
+      n.append(el('span', 'hz-av', 'U'));
+      const d = el('div'); d.append(el('p', 'b', 'Your Ustadh left you a note'), el('p', null, `“${t.notes[0].text}”`));
       n.append(d); main.append(n);
     }
     const hh = el('div', 'hz-ad-today-h');
@@ -81,13 +90,13 @@ export function mountAdultHifz(root, { token, username = '', surahs = [], onReci
     const ul = el('ul', 'hz-ad-parts');
     let accent = false;
     if (t.examGate && !t.dohr) ul.append(note(`New lessons begin again when you pass the Juz ${t.examGate} exam. Your revision goes on as usual.`));
-    if (t.dohr || t.planPaused) ul.append(note(t.dohr ? `No new lesson today: revise your old pages well first. ${sheikh ? 'The Sheikh' : t.halqa.ustadh} starts new lessons again after that.` : `${t.halqa.ustadh} has paused new lessons.`));
+    if (t.dohr || t.planPaused) ul.append(note(t.dohr ? `No new lesson today: revise your old pages well first. ${sheikh ? 'The Sheikh' : 'Your Ustadh'} starts new lessons again after that.` : `Your Ustadh has paused new lessons.`));
     for (const p of t.parts) {
       const info = PART_INFO[p.part], li = el('li');
       li.append(el('span', `n${p.done ? ' ok' : ''}`, p.done ? '✓' : String(info.n)));
       const d = el('div', 'w');
       d.append(el('p', 'k', `${info.title} · ${info.ar === 'سَبَق' ? 'Sabaq' : info.ar === 'سَبْقِي' ? 'Sabqi' : 'Manzil'}`), el('p', 'r', label(p)));
-      if (p.done) d.append(el('p', 'ok', p.part === 'sabaq' ? (p.verdict === 'confirmed' ? (sheikh ? 'Done · heard and confirmed by the Sheikh' : 'Done · confirmed') : `Done · waiting for ${t.halqa.ustadh}`) : 'Done · heard by the Sheikh'));
+      if (p.done) d.append(el('p', 'ok', p.part === 'sabaq' ? (p.verdict === 'confirmed' ? (sheikh ? 'Done · heard and confirmed by the Sheikh' : 'Done · confirmed') : `Done · waiting for your Ustadh`) : 'Done · heard by the Sheikh'));
       else if (p.verdict === 'repeat') d.append(el('p', 'due', 'Not yet: read it again, then recite once more.'));
       else d.append(el('p', 'hz-muted hz-small', `${p.lines} line${p.lines === 1 ? '' : 's'}${p.halved ? ' (a shorter lesson today)' : ''}. ${STEPS[p.part]}`));
       li.append(d);
@@ -103,10 +112,11 @@ export function mountAdultHifz(root, { token, username = '', surahs = [], onReci
     }
     if (!t.parts.length && !t.dohr) ul.append(note('Nothing to recite today.'));
     main.append(ul, el('p', 'hz-muted hz-small', sheikh
-      ? `The Sheikh hears your new lesson and confirms it at once. ${t.halqa.ustadh} looks over your week and can step in at any time. Your voice is never recorded.`
-      : `What the Sheikh hears today stays provisional: ${t.halqa.ustadh} confirms it at the 'ard. Your voice is never recorded.`));
-    // the side: the juz exam, this juz, the watch list
+      ? `The Sheikh hears your new lesson and confirms it at once. Your Ustadh looks over your week and can step in at any time. Your voice is never recorded.`
+      : `What the Sheikh hears today stays provisional: your Ustadh confirms it at the 'ard. Your voice is never recorded.`));
+    // the side: the juz exam, this juz, the watch list, the listener
     side.append(examCard());
+    const ec = el('section', 'hz-card'); ec.append(el('h3', null, 'Your listener'), earLine(t.ear, { call, onChanged: (k) => { t.ear = k; } })); side.append(ec);
     if (t.juz) {
       const s = el('section', 'hz-card');
       s.append(el('h3', null, t.juz.title));
@@ -128,13 +138,13 @@ export function mountAdultHifz(root, { token, username = '', surahs = [], onReci
   const note = (text) => { const li = el('li', 'note'); li.append(el('p', 'hz-muted', text)); return li; };
   function examCard() {
     const ex = S.today.exam, s = el('section', 'hz-card hz-ad-exam');
-    if (!ex) { s.append(el('h3', null, 'Juz exam'), el('p', 'hz-muted hz-small', S.today.listener === 'sheikh' ? 'When a whole juz is confirmed, you take its exam with the Sheikh here: three questions, from memory.' : `${S.today.halqa.ustadh} holds your juz exams with you.`)); return s; }
+    if (!ex) { s.append(el('h3', null, 'Juz exam'), el('p', 'hz-muted hz-small', S.today.listener === 'sheikh' ? 'When a whole juz is confirmed, you take its exam with the Sheikh here: three questions, from memory.' : 'Your Ustadh holds your juz exams with you.')); return s; }
     s.append(el('h3', null, `${ex.title} exam`));
     if (ex.state === 'ready') s.append(el('p', 'hz-small', `You hold all of Juz ${ex.juz}. Three questions, each about half a page, from memory. The Sheikh listens.`), btn('hz-btn primary', 'Start the exam', () => exam(ex)));
     else if (ex.state === 'open' && ex.q) s.append(el('p', 'hz-small', `Question ${ex.q.q} of ${ex.of}: begin from ${surahs[ex.q.s1 - 1]?.en ?? `Surah ${ex.q.s1}`}, ayah ${ex.q.a1}, and carry on from memory.`), btn('hz-btn primary', `Recite question ${ex.q.q}`, () => exam(ex)));
     else if (ex.state === 'passed') { s.classList.add('done'); s.append(el('p', 'hz-pass', 'Passed with the Sheikh. Your certificate comes when your Ustadh signs it.')); }
     else if (ex.state === 'notyet') s.append(el('p', 'hz-small', `Not yet. Revise the pages on your watch list. You can take the exam again in ${ex.wait} day${ex.wait === 1 ? '' : 's'}.`));
-    else if (ex.state === 'booked') s.append(el('p', 'hz-small', `${S.today.halqa.ustadh} will hold this exam with you.`));
+    else if (ex.state === 'booked') s.append(el('p', 'hz-small', 'Your Ustadh will hold this exam with you.'));
     return s;
   }
 
@@ -181,19 +191,20 @@ export function mountAdultHifz(root, { token, username = '', surahs = [], onReci
 
   // ── reciting: the room on the page, then the result back to the halqa ──
   function open(p, step) {
-    const l = launchOf(p.part, step, { young: false });
+    const l = launchOf(p.part, step, { young: false, ear: S.today?.ear });
     onRecite({ ...l, part: p.part, step, range: { s1: p.s1, a1: p.a1, s2: p.s2, a2: p.a2 } });
   }
   async function exam(ex) {
     let e = ex;
     if (ex.state === 'ready') { const r = await call('/me/exam/start', { method: 'POST', body: { juz: ex.juz } }); if (!r.ok) { alert(r.message); return; } e = r.exam; }
     if (e?.state !== 'open' || !e.q) return;
-    onRecite({ listen: 'correct', byHeart: true, check: 'ijazah', counts: true, part: 'exam', exam: { id: e.id, q: e.q.q }, range: { s1: e.q.s1, a1: e.q.a1, s2: e.q.s2, a2: e.q.a2 } });
+    onRecite({ ...examLaunch(S.today?.ear), part: 'exam', exam: { id: e.id, q: e.q.q }, range: { s1: e.q.s1, a1: e.q.a1, s2: e.q.s2, a2: e.q.a2 } });
   }
   // the room's result (halaqah.mjs onDone) → the message shown under it
   async function postResult(launch, res, sessionRef = '') {
+    if (launch.part === 'enrol') return joinView().postResult(launch, res);   // the pre-assessment
     if (!launch.counts) return 'Well done. Now recite it from memory: press Done, then Recite.';
-    const body = lessonPayload({ part: launch.part === 'exam' ? 'sabaq' : launch.part, range: launch.range, res, sessionRef, day: S.today?.day ?? localDay() });
+    const body = lessonPayload({ part: launch.part === 'exam' ? 'sabaq' : launch.part, range: launch.range, res, sessionRef, day: S.today?.day ?? localDay(), listener: launch.listener === 'none' ? 'base' : launch.listener ?? 'sheikh' });
     if (launch.exam) {
       const x = await call('/me/exam/answer', { method: 'POST', body: { id: launch.exam.id, q: launch.exam.q, tally: body.tally, ayahs: Number(res.ayahCount) || 0 } });
       if (!x.ok) return x.message;
@@ -201,7 +212,7 @@ export function mountAdultHifz(root, { token, username = '', surahs = [], onReci
     }
     const r = await call('/me/lesson', { method: 'POST', body });
     if (!r.ok) return r.message;
-    if (r.verdict === 'pass') return launch.part === 'sabaq' ? (r.heardBy === 'sheikh' ? 'The Sheikh heard it. Well done.' : `Well done. ${S.today?.halqa?.ustadh ?? 'Your Ustadh'} will hear it at the 'ard.`) : 'Well revised.';
+    if (r.verdict === 'pass') return launch.part === 'sabaq' ? (r.heardBy === 'sheikh' ? 'The Sheikh heard it. Well done.' : `Well done. Your Ustadh will hear it at the 'ard.`) : 'Well revised.';
     return 'Not yet. Read it again from the mushaf, then recite once more.';
   }
 
