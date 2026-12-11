@@ -429,4 +429,21 @@ await ok('both ends, end to end: the end side then the beginning side; every hel
   assert.deepEqual(u.last.request.held, [30]); assert.equal(u.last.request.startJuz, 29);
 });
 
+await ok('Remove: only the head takes an approved member out; their record stays; they see the brief again and may ask to join again', async () => {
+  assert.equal((await post('/halqa/hq-boys/member/remove', T.yusuf, { learner: 'c:hamza' })).status, 403);   // an Ustadh cannot
+  assert.equal((await post('/halqa/hq-boys/member/remove', kid('hamza'), { learner: 'c:hamza' })).status, 403);   // nor the student
+  const r = await post('/halqa/hq-boys/member/remove', T.head, { learner: 'c:hamza' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(HIFZ.db.prepare("SELECT status FROM member WHERE learner = 'c:hamza' AND halqa_id = 'hq-boys'").get().status, 'left');
+  assert.ok(!(await get(`/halqa/hq-boys/roster?day=${day}`, T.head)).members.some((x) => x.learner === 'c:hamza'));
+  assert.ok(mapOf('c:hamza'));   // the map is kept
+  const v = await sget('/me/enrol', kid('hamza'));
+  assert.equal(v.member, false); assert.equal(v.request.status, 'withdrawn');
+  assert.equal((await sget(`/me/today?day=${day}`, kid('hamza'))).member, false);
+  assert.ok((await get('/audit?target=c:hamza', T.head)).audit.some((x) => x.action === 'member.remove'));
+  assert.equal((await post('/halqa/hq-boys/member/remove', T.head, { learner: 'c:hamza' })).status, 404);   // once
+  const again = await spost('/me/enrol', kid('hamza'), { days: 5, claim: 'none', direction: 'from-end', gender: 'boy' });
+  assert.equal(again.ok, true, JSON.stringify(again));   // may ask to join again
+});
+
 console.log(`\n${n} checks passed`);

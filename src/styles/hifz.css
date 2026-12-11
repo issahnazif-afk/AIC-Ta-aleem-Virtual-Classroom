@@ -396,3 +396,6 @@
 .hz-reqnote { display: block; margin-top: 4px; font-size: 12px; max-width: 260px; }
 .hz .hz-reqs .hz-badge { color: #fff; }
 .hz .hz-reqs .hz-badge.zero { color: var(--hz-muted); }
+
+.hz .hz-btn.danger { margin-top: 18px; width: 100%; color: #B42318; border-color: #E4B4AE; background: #fff; }
+.hz .hz-btn.danger:hover { background: #FBEDEB; }

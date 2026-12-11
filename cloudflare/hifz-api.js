@@ -301,8 +301,10 @@ async function route(request, env, url, who) {
     const h = await halqaFor(env, who, m[1], ['head']);
     const learner = String((await body(request)).learner ?? '');
     if (!LEARNER_RE.test(learner)) fail(400, 'Unknown student.');
-    const r = await run(env, "UPDATE member SET status = 'left' WHERE halqa_id = ? AND learner = ?", h.id, learner);
+    const r = await run(env, "UPDATE member SET status = 'left' WHERE halqa_id = ? AND learner = ? AND status != 'left'", h.id, learner);
     if (!r.meta?.changes) fail(404, 'That student is not in this halqa.');
+    // close their approved request too, so their screen goes back to the brief and they can ask to join again
+    await run(env, "UPDATE request SET status = 'withdrawn', reason = 'Removed from the halqa', decided = datetime('now'), decided_by = ? WHERE learner = ? AND status = 'approved'", who.user, learner);
     await audit(env, who, 'member.remove', `${h.id} ${learner}`);
     return [200, { ok: true }];
   }

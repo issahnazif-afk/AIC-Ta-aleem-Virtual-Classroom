@@ -50,7 +50,23 @@ function loadHarakat() {
   return hready;
 }
 // Start loading the model as soon as the page opens, so it is ready before the reader starts.
-export const preloadTracker = () => getWorker();
+// The model holds about 300–450 MB. It is freed after 5 minutes without reciting (2 minutes with the tab hidden), so a
+// tab left open does not keep it, and loads again from the browser's cache the next time the reader starts. On a
+// device short of memory, a tab that keeps it is the one the browser kills first (STATUS_BREAKPOINT, Dec 2026).
+const IDLE_FREE = (typeof globalThis !== 'undefined' && globalThis.__qaafIdleFree) || 5 * 60 * 1000, HIDDEN_FREE = 2 * 60 * 1000;   // (__qaafIdleFree: tests only)
+let freeTimer = null;
+const live = new Set();   // every reader listening now, including one still finding its place
+const anyListening = () => { for (const r of live) if (!r.running) live.delete(r); return live.size > 0; };
+function freeModel() {
+  freeTimer = null;
+  if (anyListening() || current?.running || !worker || !loaded) return;
+  try { worker.terminate(); } catch {}
+  worker = null; ready = null; hready = null; hdone = null; loaded = false;
+}
+function scheduleFree(ms = IDLE_FREE) { clearTimeout(freeTimer); freeTimer = worker ? setTimeout(freeModel, ms) : null; }
+const keepModel = () => { clearTimeout(freeTimer); freeTimer = null; };
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (anyListening() || !worker) return; scheduleFree(document.hidden ? HIDDEN_FREE : IDLE_FREE); });
+export const preloadTracker = () => getWorker().then((w) => { if (!anyListening()) scheduleFree(); return w; });
 // Which listener the tracker uses: 'base' (lenient: a wrong or left-out word is marked and the reader goes on) or
 // 'sheikh' (the Qāf Sheikh listener: word by word in order; the reader is held at a wrong or jumped word). Set by the
 // page before it starts listening; it applies from the next start.
@@ -140,7 +156,7 @@ export class TrackRecognition {
 
   async start() {
     if (this.running) return;
-    this.running = true;
+    this.running = true; live.add(this); keepModel();
     this.results = [];
     this.prepareAudio();
     // No text to follow yet (the Recite page's "start anywhere"): the browser's own speech recognition finds the
@@ -332,7 +348,7 @@ export class TrackRecognition {
     // the microphone stays open a little while (the Sheikh speaks, then listens again): see scheduleRelease
     if (this.ctx && this.ctx !== mic.ctx) this.ctx.close().catch(() => {});
     this.stream = null; this.ctx = null;
-    scheduleRelease();
+    live.delete(this); scheduleRelease(); if (!anyListening()) scheduleFree();
     setTimeout(() => this.onend?.(), 0);
   }
   abort() { this.stop(); }

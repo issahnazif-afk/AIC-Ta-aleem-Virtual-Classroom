@@ -410,6 +410,16 @@ export function mountHalqaTab(root, { logUrl = '', surahs = [], examUrl = (id) =
       box.append(vis);
       const two = el('div', 'hz-two'); two.append(btn('hz-btn', 'Edit plan', planEditor), btn('hz-btn', 'Placement', placement)); box.append(two);
     }
+    // the head can take a student out of this halqa (their record stays; they can ask to join again later)
+    if (me.role === 'head' && S.halqa) {
+      const rm = btn('hz-btn danger', 'Remove from this halqa', async () => {
+        if (!confirm(`Remove ${r.name || 'this student'} from ${S.halqa.name}? Their lessons and map are kept, and they can ask to join again.`)) return;
+        rm.disabled = true;
+        const y = await call(`/halqa/${encodeURIComponent(S.halqa.id)}/member/remove`, { method: 'POST', body: { learner: r.learner } });
+        if (y.ok) { S.sel = null; box.replaceChildren(el('p', 'hz-msg', `${r.name || 'The student'} was removed from ${S.halqa.name}.`)); load(); } else { rm.disabled = false; alert(y.message); }
+      });
+      box.append(rm);
+    }
     // lists
     box.append(el('h4', null, 'Weak pages and mutashabihat'));
     const ul = el('ul', 'hz-list');
